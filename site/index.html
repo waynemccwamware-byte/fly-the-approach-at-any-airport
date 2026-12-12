@@ -1191,7 +1191,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const q = norm($('q').value.trim());
     if (q.length < 3) return;
     if (/^[A-Z0-9]{3,5}$/.test(q)){
-      const li = document.createElement('li'); li.className = 'icao-note'; li.style.cursor = 'default';
+      const li = document.createElement('li'); li.className = 'icao-note code-row'; li.style.cursor = 'default';
       li.textContent = ES ? `Buscando ${q}…` : `Looking up ${q}…`;
       ul.appendChild(li); icaoTry(q, li, my);
     }
@@ -1625,9 +1625,12 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const ul = $('results'), rows = APTQ_CACHE[q].slice().sort((a, b) => (b.country === 'MX') - (a.country === 'MX'));
     if (!rows.length) return;
     const none = ul.querySelector('li.none'); if (none) none.remove();
-    const first = ul.firstChild;
+    // v0.3: an exact code match (the "Looking up…" row) stays on top; name matches go under it
+    const code = ul.querySelector('li.code-row'), first = code ? code.nextSibling : ul.firstChild;
+    const have = new Set([...ul.querySelectorAll('li[data-id]')].map(x => x.dataset.id));
     for (const a of rows){
-      const li = document.createElement('li'); li.className = 'icao-go'; li.tabIndex = 0; li.setAttribute('role', 'option');
+      if (have.has(a.ident)) continue;
+      const li = document.createElement('li'); li.className = 'icao-go'; li.tabIndex = 0; li.setAttribute('role', 'option'); li.dataset.id = a.ident;
       li.innerHTML = icaoRowHtml(a.icao || a.ident, a.name, [a.muni, a.country].filter(Boolean).join(', '), true);
       li.addEventListener('click', () => openIcao(a.ident));
       li.addEventListener('keydown', e => { if (e.key === 'Enter') openIcao(a.ident); });
@@ -1640,8 +1643,9 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       // the airport must carry the typed code (ICAO, IATA, FAA/local or GPS), or it isn't this search's answer
       const A = d && d.airport;
       if (A && ![A.ident, A.icao, A.iata, A.local, A.gps].some(c => norm(c || '') === q)){ li.remove(); return; }
-      if (!d.found || !d.airport){ li.className = 'icao-note'; li.innerHTML = ES ? `<b>${esc(q)}</b> no está en la lista de aeródromos mexicanos de la AFAC ni en OurAirports.` : `<b>${esc(q)}</b> isn't in AFAC's list of Mexican aerodromes or in OurAirports.`; return; }
-      li.className = 'icao-go'; li.style.cursor = ''; li.tabIndex = 0; li.setAttribute('role', 'option');
+      if (!d.found || !d.airport){ if (li.nextSibling){ li.remove(); return; } li.className = 'icao-note'; li.innerHTML = ES ? `<b>${esc(q)}</b> no está en la lista de aeródromos mexicanos de la AFAC ni en OurAirports.` : `<b>${esc(q)}</b> isn't in AFAC's list of Mexican aerodromes or in OurAirports.`; return; }
+      li.className = 'icao-go code-row'; li.style.cursor = ''; li.tabIndex = 0; li.setAttribute('role', 'option'); li.dataset.id = d.airport.ident;
+      ul.querySelectorAll(`li[data-id="${CSS.escape(d.airport.ident)}"]:not(.code-row)`).forEach(x => x.remove());
       li.innerHTML = icaoRowHtml(d.airport.ident, d.airport.name, [d.airport.muni, d.airport.country].filter(Boolean).join(', '), true);
       li.onclick = () => pickIcao(d); li.onkeydown = e => { if (e.key === 'Enter') pickIcao(d); };
     }).catch(e => { if (li.isConnected){ li.className = 'icao-note'; li.textContent = (ES ? 'No se pudo buscar en OurAirports: ' : 'Couldn\'t look it up in OurAirports: ') + e.message; } });
