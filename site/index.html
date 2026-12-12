@@ -279,6 +279,8 @@
   .v3-fp-row > span{ width:92px; font-size:12px; color:var(--text-muted); }
   .v3-fp-row.dim button, .v3-fp-row.dim em{ opacity:.4; }   /* the approach type not chosen (pattern vs straight-in); still tappable to switch */
   .v3-fp-row em{ font-size:11.5px; color:var(--text-muted); font-style:normal; }
+  .v3-fp-row button.pat-pub{ border:2px dashed #33d1ff; }   /* v0.3: published pattern side, as on the map */
+  .v3-fp-row button.pat-np{ border:2px dotted #1f8fb0; }   /* v0.3: not published: only as ATC assigns or approves */
   .v3-fbar button{ min-height:36px; padding:0 11px; border-radius:8px; border:1px solid #3a4454; background:rgba(16,20,26,.85); color:#33d1ff; font:600 13px 'IBM Plex Sans', sans-serif; cursor:pointer; }
   .v3-fp button{ min-height:32px; padding:0 10px; border-radius:8px; border:1px solid #3a4454; background:rgba(16,20,26,.85); color:#33d1ff; font:600 12.5px 'IBM Plex Sans', sans-serif; cursor:pointer; }
   .v3-fp button[aria-pressed=true], .v3-fbar button[aria-pressed=true]{ background:rgba(20,40,52,.95); border-color:#33d1ff; }
@@ -496,7 +498,10 @@
   /* ==== end §3d ==== */
   /* v0.3: sample airports right of the search box (Wayne) */
   .q-row .samples { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-  .q-row .btn.sample { padding: 6px 10px; font-size: 13px; }
+  .q-row .btn.sample { padding: 6px 10px; font-size: 13px; border-color: var(--amber); color: var(--amber); }
+  /* v0.3 (Wayne): Fly the approach as a solid amber button */
+  #btnFly { background: var(--amber); border-color: var(--amber); color: #1a1200; font-weight: 600; }
+  #btnFly:hover { background: #ffb940; border-color: #ffb940; color: #1a1200; }
   @media (max-width: 640px){ .q-row { flex-wrap: wrap; } .q-row .samples { width: 100%; } }
 </style>
 <!-- GGP-FOOTER-CSS START v1.20 · 11-Dec-2026 · shared footer styles + language core, App Conventions §5b · master: Control Panel repo tools/ggp-footer -->
@@ -820,7 +825,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       <div class="step-body">
         <h2><span class="afac-only" data-es="Vista previa; luego mándalo a tu EFB o simulador">Preview, then send to your EFB or sim</span><span class="icao-only" data-es="Vista previa y Volar la aproximación">Preview and Fly the approach</span></h2>
         <p class="status warn" id="aptWarn" hidden></p>
-        <p class="hint icao-only" data-es="Solo orientativo. El circuito usa el lado y la altitud publicados donde los hay (FAA, EE. UU.); si no, los valores de la app, por ambos lados. En un aeropuerto controlado vuela el circuito que asigne el ATC o el publicado.">Advisory only. The pattern uses the published side and altitude where they exist (FAA, US); otherwise the app's defaults, both sides. At a controlled airport, fly the circuit ATC assigns or the published one.</p>
+        <p class="hint icao-only" data-es="Solo orientativo. Ambos lados del circuito se dibujan. Rayas: el lado que publica la FAA (EE. UU.). Puntos: un lado no publicado, que solo se vuela si el ATC lo asigna o lo aprueba. La altitud es la TPA publicada donde la hay; si no, 1,000 ft sobre el campo.">Advisory only. Both sides of the pattern are drawn. Dashed: the side the FAA publishes (US). Dotted: a side that isn't published, flown only when ATC assigns or approves it. Altitude is the published TPA where there is one; otherwise 1,000 ft above the field.</p>
         <p class="embed-note afac-only" data-es="<b>Solo orientativo</b> · para conciencia situacional · no apto para navegación. Pista, circuito y aproximaciones visuales calculados con datos de la AFAC, OpenStreetMap y un modelo de terreno."><b>Advisory only</b> · for situational awareness · not for navigation. Runway, pattern and visual approaches worked out from AFAC, OpenStreetMap and a terrain model.</p>
         <p class="embed-note icao-only" data-es="<b>Solo orientativo</b> · para conciencia situacional · no apto para navegación. Pistas de OurAirports; circuito con los valores de esta app (en un aeropuerto controlado, sigue al ATC y el circuito publicado); aproximaciones visuales con un modelo de terreno."><b>Advisory only</b> · for situational awareness · not for navigation. Runways from OurAirports; pattern to this app's defaults (at a controlled airport, follow ATC and the published circuit); visual approaches from a terrain model.</p>
         <div class="map" id="map" role="region" aria-label="Preview map of the airfield KML" data-es-aria-label="Mapa de vista previa del KML del aeródromo"></div>
@@ -861,7 +866,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
               <li><b>It's a snapshot as of the day you send it.</b> Permits and AFAC's list change. Send it again before each trip.</li>
               <li><b>Download ForeFlight's own maps</b> (and satellite imagery, if you use it) for the area. Otherwise these layers draw over a blank map.</li>
             </ul></div>
-          <div class="opts"><label><input type="checkbox" id="optPat" checked> <span data-es="Circuitos de tránsito (rayas: lado publicado · puntos: valor de la app)">Traffic patterns (dashed: published side · dotted: app default)</span></label><label><span data-es="Ancho del circuito">Pattern width</span> <input class="fld small" id="patW" inputmode="decimal" value="0.75" style="width:60px" aria-label="Pattern width in nautical miles" data-es-aria-label="Ancho del circuito en millas náuticas"> NM</label></div>
+          <div class="opts"><label><input type="checkbox" id="optPat" checked> <span data-es="Circuitos de tránsito (rayas: lado publicado · puntos: no publicado, solo con el ATC)">Traffic patterns (dashed: published side · dotted: not published, ATC only)</span></label><label><span data-es="Ancho del circuito">Pattern width</span> <input class="fld small" id="patW" inputmode="decimal" value="0.75" style="width:60px" aria-label="Pattern width in nautical miles" data-es-aria-label="Ancho del circuito en millas náuticas"> NM</label></div>
           <p class="status pat-note" id="patNote" hidden></p>
           <div class="opts"><label><input type="checkbox" id="optVis"> <span data-es="Aproximaciones visuales (orientativas)">Visual approaches (advisory)</span></label><label id="visLenRow" hidden><span data-es="Largo del final">Final length</span> <input class="fld small" id="visLen" inputmode="decimal" value="5" style="width:56px" aria-label="Visual approach final length in nautical miles" data-es-aria-label="Largo del final de la aproximación visual en millas náuticas"> NM</label></div>
           <p class="vis-note" id="visNote" hidden data-es="<b>Solo orientativas</b> · para conciencia situacional · no aptas para navegación · <button class=&quot;linkbtn&quot; type=&quot;button&quot; id=&quot;visShow&quot;>precaución completa</button>"><b>Advisory only</b> · for situational awareness · not for navigation · <button class="linkbtn" type="button" id="visShow">full caution</button></p>
@@ -1534,7 +1539,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       add('ok', (ES ? `FAA (NASR, ciclo del ${fmtDate(r.nasr.cycle.effective, lang)}): ${runways.length === 1 ? 'una pista' : runways.length + ' pistas'} con extremos y elevaciones medidos: ` : `FAA (NASR, cycle of ${fmtDate(r.nasr.cycle.effective, lang)}): ${runways.length === 1 ? 'a runway' : runways.length + ' runways'} with surveyed ends and elevations: `) + byK.map(desc).join(' · ') + '.');
       const pub = byK.map(x => `RWY ${esc(x.labA)} ${x.rtA ? tx('right', 'derecha') : tx('left', 'izquierda')} · RWY ${esc(x.labB)} ${x.rtB ? tx('right', 'derecha') : tx('left', 'izquierda')}`).join('; ');
       const tpa = nasrTpaMsl(r.nasr);
-      add('info', (ES ? 'Circuito publicado (FAA): ' : 'Published traffic (FAA): ') + pub + '. ' + (tpa != null ? (ES ? `TPA publicada ${tpa.toLocaleString('en-US')} ft MSL.` : `Published TPA ${tpa.toLocaleString('en-US')} ft MSL.`) : (ES ? 'La FAA no da TPA aquí: se usan 1,000 ft sobre el campo.' : 'The FAA gives no TPA here: 1,000 ft above the field is used.')) + (ES ? ' Solo se dibuja y se vuela el lado publicado.' : ' Only the published side is drawn and flown.'));
+      add('info', (ES ? 'Circuito publicado (FAA): ' : 'Published traffic (FAA): ') + pub + '. ' + (tpa != null ? (ES ? `TPA publicada ${tpa.toLocaleString('en-US')} ft MSL.` : `Published TPA ${tpa.toLocaleString('en-US')} ft MSL.`) : (ES ? 'La FAA no da TPA aquí: se usan 1,000 ft sobre el campo.' : 'The FAA gives no TPA here: 1,000 ft above the field is used.')) + (ES ? ' El lado publicado va en rayas; el otro, en puntos, solo si el ATC lo asigna o lo aprueba.' : ' The published side is dashed; the other side is dotted, flown only when ATC assigns or approves it.'));
       const vg = byK.flatMap(x => [x.vgA ? `RWY ${esc(x.labA)} ${x.vgA.toFixed(2)}°${x.tchA ? ' / TCH ' + Math.round(x.tchA) + ' ft' : ''}` : '', x.vgB ? `RWY ${esc(x.labB)} ${x.vgB.toFixed(2)}°${x.tchB ? ' / TCH ' + Math.round(x.tchB) + ' ft' : ''}` : '']).filter(Boolean);
       if (vg.length) add('info', (ES ? 'Indicadores visuales de pendiente (FAA): ' : 'Visual glide path indicators (FAA): ') + vg.join(', ') + (ES ? '. La aproximación visual de la app sigue en 3.00° / 50 ft.' : '. The app\'s visual approach stays at 3.00° / 50 ft.'));
     } else if (src === 'oa'){
@@ -2248,7 +2253,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
         // v0.3 (Wayne): published (FAA) side dashed in cyan; the app's default pattern dotted in a darker cyan
         P.lines.forEach((l, i) => { const pub = P.linePub[i];
           L.polyline(ll(l), pub ? { color:PAT_COLOR, weight:1.7, dashArray:'9 6', opacity:.95 } : { color:PAT_DEF_COLOR, weight:2.4, dashArray:'1 6', lineCap:'round', opacity:1 })
-            .bindTooltip(esc(P.name) + '<br>' + (pub ? tx('Published side (FAA)', 'Lado publicado (FAA)') : tx('App default, not published', 'Valor de la app, no publicado')) + '<br>' + esc(patTpa())).addTo(overlay); });
+            .bindTooltip(esc(P.name) + '<br>' + (pub ? tx('Published side (FAA)', 'Lado publicado (FAA)') : tx('Not published: fly only when ATC assigns or approves it', 'No publicado: solo si el ATC lo asigna o lo aprueba')) + '<br>' + esc(patTpa())).addTo(overlay); });
         P.arrows.forEach((x, i) => { const c = P.arrowPub[i] ? PAT_COLOR : PAT_DEF_COLOR; L.polyline(ll(patArrow(x, 90)), { color:c, weight:1.7, opacity:.95, interactive:false }).addTo(overlay); });
         P.dots.forEach(d => { const c = P.dotPub ? PAT_COLOR : PAT_DEF_COLOR; L.circleMarker(d, { radius:4, color:c, weight:2, fillColor:c, fillOpacity:1, interactive:false }).addTo(overlay); });
         if (tpaLabel()) P.dots.forEach(d => L.marker(d, { interactive:false, icon:L.divIcon({ className:'tpa-lbl', html:esc(tpaLabel()), iconSize:[150, 14], iconAnchor:[-6, 16] }) }).addTo(overlay));
@@ -2293,7 +2298,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       const key = (rec.des || '') + rec.name;
       if (fitFor !== key){ fitFor = key; map.fitBounds(L.latLngBounds(fitPts(Ly)), { padding:[24, 24], maxZoom:17 }); }
     }
-    $('legend').innerHTML = `<span><i style="background:${Ly.C.rwy}"></i>${tx('Runway', 'Pista')} (${Ly.C.label})</span><span><i style="background:${Ly.C.ramp}"></i>${tx('Ramp / taxiways', 'Plataforma / rodajes')}</span>${Ly.box ? `<span><i style="background:${Ly.C.box};opacity:.6"></i>${tx('Airfield box', 'Recuadro del aeródromo')} (+${Ly.margin} m)</span>` : ''}<span><i style="background:transparent;border:2px solid #3fa7a0;border-radius:50%"></i>${rec.icao ? tx('Airport reference point', 'Punto de referencia del aeropuerto') : tx('AFAC point', 'Punto de la AFAC')}</span>${rec.icao ? '' : `<span><b style="color:#7fd6ee;margin-right:5px">+</b>${tx('ForeFlight waypoint (runway midpoint)', 'Waypoint de ForeFlight (mitad de la pista)')}</span>`}${$('paneXP').hidden && patterns().some(P => P.linePub.some(x => x)) ? `<span><i style="background:transparent;border-top:2px dashed ${PAT_COLOR};height:0;margin-top:6px"></i>${tx('Traffic pattern, published side (FAA)', 'Circuito de tránsito, lado publicado (FAA)')}</span>` : ''}${$('paneXP').hidden && patterns().some(P => P.linePub.some(x => !x)) ? `<span><i style="background:transparent;border-top:3px dotted ${PAT_DEF_COLOR};height:0;margin-top:6px"></i>${tx('Traffic pattern, app default (not published)', 'Circuito de tránsito, valor de la app (no publicado)')}</span>` : ''}${$('paneXP').hidden && visReady() ? `<span><i style="background:transparent;border-top:3px dashed ${VIS_COLOR};height:0;margin-top:6px"></i>${tx('Visual approaches (advisory)', 'Aproximaciones visuales (orientativas)')}</span>` : ''}${obsNear().length ? `<span>${OBS_SVG(10)}${tx('Obstacle, FAA list (MSL, AGL)', 'Obstáculo, lista de la FAA (MSL, AGL)')}</span>` : ''}<span id="legXp" style="display:contents"></span>`;
+    $('legend').innerHTML = `<span><i style="background:${Ly.C.rwy}"></i>${tx('Runway', 'Pista')} (${Ly.C.label})</span><span><i style="background:${Ly.C.ramp}"></i>${tx('Ramp / taxiways', 'Plataforma / rodajes')}</span>${Ly.box ? `<span><i style="background:${Ly.C.box};opacity:.6"></i>${tx('Airfield box', 'Recuadro del aeródromo')} (+${Ly.margin} m)</span>` : ''}<span><i style="background:transparent;border:2px solid #3fa7a0;border-radius:50%"></i>${rec.icao ? tx('Airport reference point', 'Punto de referencia del aeropuerto') : tx('AFAC point', 'Punto de la AFAC')}</span>${rec.icao ? '' : `<span><b style="color:#7fd6ee;margin-right:5px">+</b>${tx('ForeFlight waypoint (runway midpoint)', 'Waypoint de ForeFlight (mitad de la pista)')}</span>`}${$('paneXP').hidden && patterns().some(P => P.linePub.some(x => x)) ? `<span><i style="background:transparent;border-top:2px dashed ${PAT_COLOR};height:0;margin-top:6px"></i>${tx('Traffic pattern, published side (FAA)', 'Circuito de tránsito, lado publicado (FAA)')}</span>` : ''}${$('paneXP').hidden && patterns().some(P => P.linePub.some(x => !x)) ? `<span><i style="background:transparent;border-top:3px dotted ${PAT_DEF_COLOR};height:0;margin-top:6px"></i>${tx('Traffic pattern, not published (only as ATC assigns or approves)', 'Circuito de tránsito, no publicado (solo si el ATC lo asigna o lo aprueba)')}</span>` : ''}${$('paneXP').hidden && visReady() ? `<span><i style="background:transparent;border-top:3px dashed ${VIS_COLOR};height:0;margin-top:6px"></i>${tx('Visual approaches (advisory)', 'Aproximaciones visuales (orientativas)')}</span>` : ''}${obsNear().length ? `<span>${OBS_SVG(10)}${tx('Obstacle, FAA list (MSL, AGL)', 'Obstáculo, lista de la FAA (MSL, AGL)')}</span>` : ''}<span id="legXp" style="display:contents"></span>`;
     sources(Ly);
     if (rec.icao) showWarns(icaoWarns());   // v0.1
     visPanel();
@@ -2503,13 +2508,13 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const bx = 1.33 * w, Fa = dest(pr.a, h + 180, bx), Fb = dest(pr.b, h, bx);    // base-to-final turns on the extended centerline
     // v1.27 (Wayne, LCS): a quadrant (midfield downwind → base → final → threshold) that fails the pattern terrain check
     // (patCheck) is left out everywhere: 2-D, 3-D and the ForeFlight / Garmin output. Until the check has run, all are drawn.
-    const ok = k => pubOk(k) && (!patChk || patChk.key !== patKey() || patChk.status !== 'ok' || patChk.q[k].ok);   // v0.1: and only the published side (NASR)
+    const ok = k => (!patChk || patChk.key !== patKey() || patChk.status !== 'ok' || patChk.q[k].ok);   // v0.1: and only the published side (NASR)
     // v0.3 (Wayne): a leg is "published" when the FAA (NASR) gives that runway end's pattern side; the rest are the app's defaults
-    const isPub = end => !!pubSide(end);
+    const isPub = k => k.length === 1 ? !!pubSide(k) : pubSide(k[0]) === k[1];   // 'A' = end has a published side; 'AL' = this quadrant is the published one
     const out = [-90, 90].map(o => {
       const Pa = dest(Fa, h + o, w), Pb = dest(Fb, h + o, w), M = mid(Pa, Pb);
       const qa = ok(o < 0 ? 'AL' : 'AR'), qb = ok(o < 0 ? 'BR' : 'BL');   // landing A on the h+o side = A's left (o -90) or right; landing B the opposite
-      const pa = isPub('A'), pb = isPub('B');
+      const pa = isPub(o < 0 ? 'AL' : 'AR'), pb = isPub(o < 0 ? 'BR' : 'BL');
       return {
         linePub: [...(qa ? [pa, pa] : []), ...(qb ? [pb, pb] : [])], arrowPub: [...(qa ? [pa] : []), ...(qb ? [pb] : [])], dotPub: (qa && pa) || (qb && pb),
         name: ES ? `circuito RWY ${A} por la ${o < 0 ? 'izquierda' : 'derecha'} / RWY ${B} por la ${o < 0 ? 'derecha' : 'izquierda'}` : `RWY ${A} ${o < 0 ? 'left' : 'right'} / RWY ${B} ${o < 0 ? 'right' : 'left'} traffic`,
@@ -2790,11 +2795,8 @@ ${visNearHtml(e)}
       g.ends[i ? 'B' : 'A'] = { max, why: e.state === 'none' ? (ES ? `el terreno rebasa la trayectoria de 3° a ${e.warn.d} NM` : `terrain penetrates the 3° path ${e.warn.d} NM out`) + obsWhy(e.warn) : e.gatePen != null ? (ES ? `el terreno rompe la superficie de franqueamiento a ${e.gatePen} NM` : `terrain breaks the clearance surface ${e.gatePen} NM out`) : '' };
     });
     if (patChk && patChk.status === 'ok' && patChk.key === patKey()) Object.entries(patChk.q).forEach(([k, v]) => {
-      if (!pubOk(k)) return;   // v0.1: set below
       g.pats[k] = { ok: v.ok, why: v.ok ? '' : (ES ? `terreno a ${v.c < 0 ? `${-v.c} ft sobre` : `${v.c} ft bajo`} la trayectoria en el ${PAT_LEG[v.leg][1]}` : `terrain ${v.c < 0 ? `${-v.c} ft above` : `only ${v.c} ft below`} the path on ${PAT_LEG[v.leg][0]}`) };
     });
-    ['AL', 'AR', 'BL', 'BR'].forEach(k => { if (!pubOk(k)){ const sd = pubSide(k[0]), lab = k[0] === 'A' ? pr.labA : pr.labB;
-      g.pats[k] = { ok: false, why: ES ? `la FAA publica circuito por la ${sd === 'R' ? 'derecha' : 'izquierda'} para la RWY ${lab}` : `the FAA publishes ${sd === 'R' ? 'right' : 'left'} traffic for RWY ${lab}` }; } });   // v0.1
     return g;
   }
   // ---------- v0.72: 3-D view (site/view3d.js, loaded on first use) ----------
@@ -2826,7 +2828,7 @@ ${visNearHtml(e)}
       // v1.27: what Fly the approach may offer: per runway end, the farthest straight-in final the visual-approach terrain
       // check allows (0 = none) and why; and which pattern quadrants pass the pattern terrain check
       gate: flyGate(),
-      patPub: { A: !!pubSide('A'), B: !!pubSide('B') },   // v0.3: which runway ends' pattern side the FAA publishes (Fly the approach notes it)
+      patPub: Object.fromEntries(['AL', 'AR', 'BL', 'BR'].map(k => [k, pubSide(k[0]) === k[1] ? 'pub' : pubSide(k[0]) ? 'other' : 'none'])),   // v0.3: which runway ends' pattern side the FAA publishes (Fly the approach notes it)
       // v0.77: no AFAC elevation (e.g. GRA): the 3-D view works the TPA out from the terrain model at the runway (Wayne: GRA's pattern was missing in 3-D)
       pattern: sides.length ? { legs: sides.flatMap(P => P.lines), pub: sides.flatMap(P => P.linePub), tpaM: tpaFt() != null ? tpaFt() * 0.3048 : null, label: tpaLabel(), dot: sides[sides.length - 1].dots[0] } : null,
       visuals: !xp && visReady() ? vis.ends.map(e => ({ id: e.id, thr: e.thr, crs: e.crs, back: e.back, thrFt: e.thrFt, len: e.len, pen: e.pen, warn: e.warn ? { d: e.warn.d, p: e.warn.p, terrFt: e.warn.terrFt, c: e.warn.c, obs: e.warn.obs || null } : null, state: e.state, marks: e.marks.map(m => ({ d: m.d, alt: m.alt })) })) : [],
@@ -2839,7 +2841,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.56'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.57'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
