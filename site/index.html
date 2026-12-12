@@ -1555,8 +1555,8 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     r.surf = prim ? prim.surface : '';
     $('checks').innerHTML = checks.join('');
     const warn = checks.some(c => c.startsWith('<li class="warn"'));
-    setSum('stepGeo', prim ? (src === 'oa' ? tx('Runways from OurAirports', 'Pistas de OurAirports') : tx('Runways from OpenStreetMap', 'Pistas de OpenStreetMap')) + (osm ? (osm.aprons.length + osm.taxi.length ? tx(' · ramp/taxiways mapped', ' · plataforma/rodajes en el mapa') : tx(' · no ramp mapped', ' · sin plataforma en el mapa')) : '') : tx('No runway yet', 'Aún sin pista'),
-      warn ? 'warn' : (prim ? 'ok' : ''), prim ? (src === 'oa' ? 'OurAirports' : 'OSM') + ' · ' + runways.length + ' RWY' : tx('No runway', 'Sin pista'));
+    setSum('stepGeo', prim ? (src === 'nasr' ? tx('Runways from the FAA (NASR)', 'Pistas de la FAA (NASR)') : src === 'oa' ? tx('Runways from OurAirports', 'Pistas de OurAirports') : tx('Runways from OpenStreetMap', 'Pistas de OpenStreetMap')) + (osm ? (osm.aprons.length + osm.taxi.length ? tx(' · ramp/taxiways mapped', ' · plataforma/rodajes en el mapa') : tx(' · no ramp mapped', ' · sin plataforma en el mapa')) : '') : tx('No runway yet', 'Aún sin pista'),
+      warn ? 'warn' : (prim ? 'ok' : ''), prim ? (src === 'nasr' ? 'FAA' : src === 'oa' ? 'OurAirports' : 'OSM') + ' · ' + runways.length + ' RWY' : tx('No runway', 'Sin pista'));
     const rf = $('lnkRefresh'); if (rf) rf.addEventListener('click', e => { e.preventDefault(); fetchOsm(true); });
     geoMsg('', '');
     geo = prim ? { runways, prim } : null;
