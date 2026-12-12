@@ -1645,7 +1645,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       if (A && ![A.ident, A.icao, A.iata, A.local, A.gps].some(c => norm(c || '') === q)){ li.remove(); return; }
       if (!d.found || !d.airport){ if (li.nextSibling){ li.remove(); return; } li.className = 'icao-note'; li.innerHTML = ES ? `<b>${esc(q)}</b> no está en la lista de aeródromos mexicanos de la AFAC ni en OurAirports.` : `<b>${esc(q)}</b> isn't in AFAC's list of Mexican aerodromes or in OurAirports.`; return; }
       li.className = 'icao-go code-row'; li.style.cursor = ''; li.tabIndex = 0; li.setAttribute('role', 'option'); li.dataset.id = d.airport.ident;
-      ul.querySelectorAll(`li[data-id="${CSS.escape(d.airport.ident)}"]:not(.code-row)`).forEach(x => x.remove());
+      $('results').querySelectorAll(`li[data-id="${CSS.escape(d.airport.ident)}"]:not(.code-row)`).forEach(x => x.remove());
       li.innerHTML = icaoRowHtml(d.airport.ident, d.airport.name, [d.airport.muni, d.airport.country].filter(Boolean).join(', '), true);
       li.onclick = () => pickIcao(d); li.onkeydown = e => { if (e.key === 'Enter') pickIcao(d); };
     }).catch(e => { if (li.isConnected){ li.className = 'icao-note'; li.textContent = (ES ? 'No se pudo buscar en OurAirports: ' : 'Couldn\'t look it up in OurAirports: ') + e.message; } });
@@ -3786,7 +3786,7 @@ b{ color:#f5a623; }
   let t = null;
   // clearing the box (typing it empty or the ✕) resets everything below
   function resetAll(){
-    rec = null; osm = null; manualEnds = null; geo = null; picking = 0; icaoMode(false); icaoSeq++;   // v1.50 if (editEnds) setEdit(false); $('undoLine').hidden = true;
+    rec = null; osm = null; manualEnds = null; geo = null; picking = 0; icaoMode(false); icaoSeq++; qSeq++;   // v1.50 if (editEnds) setEdit(false); $('undoLine').hidden = true;
     $('results').innerHTML = ''; $('nearBtn').hidden = true;
     ['stepRec', 'stepFF', 'stepGeo', 'stepOut'].forEach(id => $(id).hidden = true);
     xpObjs = []; xpFor = null; if (xpLayer) xpLayer.clearLayers();
