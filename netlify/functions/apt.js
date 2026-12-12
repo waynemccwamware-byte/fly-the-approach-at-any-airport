@@ -59,7 +59,9 @@ const json = (code, body, cache) => ({
   headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, cache ? {
     'Cache-Control': 'public, max-age=3600',
     'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=604800',
-    'Netlify-Vary': 'query=id',
+    // one rule for every answer from this function: the cache keys on both id and q (12-Dec-2026: with query=id on
+    // code answers and query=q on name answers, the edge cache served one search's answer for another, e.g. KSB for KSBA)
+    'Netlify-Vary': 'query=id|q',
   } : { 'Cache-Control': 'no-store' }),
   body: JSON.stringify(body),
 });
@@ -92,7 +94,7 @@ exports.handler = async (event) => {
       const c = await load();
       if (!index || index.at !== c.at) index = Object.assign(buildIndex(c.apt), { at: c.at });
       const hits = index.filter(x => words.every(w => x.text.includes(w))).sort((a, b) => a.rank - b.rank).slice(0, 8).map(x => x.row);
-      return { ...json(200, { rows: hits }, true), headers: { ...json(200, {}, true).headers, 'Netlify-Vary': 'query=q' } };
+      return json(200, { rows: hits }, true);
     } catch (e) { return json(502, { error: String(e.message || e) }); }
   }
   const id = String(qs.id || '').trim().toUpperCase();
