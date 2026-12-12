@@ -496,7 +496,10 @@
   /* ==== end §3d ==== */
   /* v0.3: sample airports right of the search box (Wayne) */
   .q-row .samples { display: inline-flex; gap: 6px; flex-wrap: wrap; }
-  .q-row .btn.sample { padding: 6px 10px; font-size: 13px; }
+  .q-row .btn.sample { padding: 6px 10px; font-size: 13px; border-color: var(--amber); color: var(--amber); }
+  /* v0.3 (Wayne): Fly the approach as a solid amber button */
+  #btnFly { background: var(--amber); border-color: var(--amber); color: #1a1200; font-weight: 600; }
+  #btnFly:hover { background: #ffb940; border-color: #ffb940; color: #1a1200; }
   @media (max-width: 640px){ .q-row { flex-wrap: wrap; } .q-row .samples { width: 100%; } }
 </style>
 <!-- GGP-FOOTER-CSS START v1.20 · 11-Dec-2026 · shared footer styles + language core, App Conventions §5b · master: Control Panel repo tools/ggp-footer -->
