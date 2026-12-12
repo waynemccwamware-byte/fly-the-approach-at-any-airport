@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.56 (12-Dec-2026, Wayne): optional data.pattern.pub and data.patPub (Fly the Approach): app-default pattern legs drawn as darker-cyan dots, Fly panel says published or default.
    v1.53 (12-Dec-2026, Wayne): runway profile smoothed over ~250 m (not a straight line) and pinned to published end elevations
    where given; painted threshold stripes (paved) and runway numbers/letters at each threshold.
    v1.52 (12-Dec-2026, Wayne, MMLT / MMTJ): terrain graded under every runway (line fit along the centerline, blended back over
@@ -495,8 +496,13 @@
         const tpaM = data.pattern.tpaM != null ? data.pattern.tpaM : (hAt(A[0], A[1]) + hAt(B[0], B[1])) / 2 + 1000 / FT;
         const lbl = data.pattern.tpaM != null ? data.pattern.label : `TPA ≈ ${fmt(r10(tpaM * FT))}' (${tx('terrain', 'terreno')})`;
         const y = Y(tpaM);
-        if (!my.flying) data.pattern.legs.forEach(([p, q]) => { const P = toXZ(p), Q = toXZ(q); over.add(dashed([P[0], y, P[1]], [Q[0], y, Q[1]], 150, 100, 0x33d1ff, 9)); });
-        else data.pattern.legs.forEach(([p, q]) => { const P = toXZ(p), Q = toXZ(q); rods([P[0], y, P[1]], [Q[0], y, Q[1]], 150, 100, 0x33d1ff); });   // v1.25: see-through while flying
+        // v1.56 (Wayne, Fly the Approach v0.3): with data.pattern.pub, published legs (FAA) stay cyan dashes and the app's
+        // default legs are short dots in a darker cyan; without it (Mexican Airstrips) every leg is drawn as before
+        const pubL = i => !data.pattern.pub || data.pattern.pub[i];
+        if (!my.flying) data.pattern.legs.forEach(([p, q], i) => { const P = toXZ(p), Q = toXZ(q);
+          over.add(pubL(i) ? dashed([P[0], y, P[1]], [Q[0], y, Q[1]], 150, 100, 0x33d1ff, 9) : dashed([P[0], y, P[1]], [Q[0], y, Q[1]], 28, 72, 0x1f8fb0, 11)); });
+        else data.pattern.legs.forEach(([p, q], i) => { const P = toXZ(p), Q = toXZ(q);
+          if (pubL(i)) rods([P[0], y, P[1]], [Q[0], y, Q[1]], 150, 100, 0x33d1ff); else rods([P[0], y, P[1]], [Q[0], y, Q[1]], 28, 72, 0x1f8fb0); });   // v1.25: see-through while flying
         if (lbl && data.pattern.dot){ const D = toXZ(data.pattern.dot); over.add(label(lbl, '#ffffff', D[0], y + 40, D[1])); }
       }
       V.forEach(v => {
@@ -1046,6 +1052,7 @@
       return `<div class="v3-fp-box"><h3>${tx('Fly the approach', 'Volar la aproximación')}</h3>
         <div class="v3-fp-row"><span>${tx('Runway', 'Pista')}</span>${E.map((x, i) => bt('rw', i, 'RWY ' + x.id)).join('')}</div>
         <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Pattern', 'Circuito')}</span>${bt('kind', 'L', tx('Left traffic', 'Izquierda'))}${bt('kind', 'R', tx('Right traffic', 'Derecha'))}</div>
+        ${data.patPub && /^[LR]$/.test(FP.kind) ? `<p class="v3-fp-note">${data.patPub[AB(FP.rw)] ? tx('Pattern side: published (FAA).', 'Lado del circuito: publicado (FAA).') : tx('Pattern: the app\'s default, not published. Check the AIP / Chart Supplement.', 'Circuito: valor de la app, no publicado. Consulta el AIP / Chart Supplement.')}</p>` : ''}
         <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Entry', 'Entrada')}</span>${bt('entry', '45', tx('45° to downwind', '45° a favor del viento'))}${bt('entry', 'mid', tx('Cross midfield', 'Cruce a medio campo'))}</div>
         <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? ' dim' : ''}"><span>${tx('Straight-in', 'Directa')}</span>${bt('kind', '5', tx('5 NM final', 'Final 5 NM'))}${bt('kind', '3', tx('3 NM', '3 NM'))}${bt('kind', '1', tx('1 NM', '1 NM'))}</div>
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
