@@ -494,6 +494,10 @@
     .row3 > .step.collapsed .step-body > .sec-head{ padding-left:0; padding-top:0; min-height:0; }
   }
   /* ==== end §3d ==== */
+  /* v0.3: sample airports right of the search box (Wayne) */
+  .q-row .samples { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .q-row .btn.sample { padding: 6px 10px; font-size: 13px; }
+  @media (max-width: 640px){ .q-row { flex-wrap: wrap; } .q-row .samples { width: 100%; } }
 </style>
 <!-- GGP-FOOTER-CSS START v1.20 · 11-Dec-2026 · shared footer styles + language core, App Conventions §5b · master: Control Panel repo tools/ggp-footer -->
 <script>
@@ -743,7 +747,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       <div class="step-body">
         <h2 data-es="Busca el aeropuerto">Find the airport</h2>
         <p class="hint" data-es="Por código OACI (LFLJ, KSBA), código FAA o IATA (SBA, LTO) o nombre (Loreto, Innsbruck). Aeropuertos de todo el mundo de OurAirports; en EE. UU. también los datos de la FAA (NASR).">By ICAO code (LFLJ, KSBA), FAA or IATA code (SBA, LTO) or name (Loreto, Innsbruck). Airports worldwide from OurAirports; for the US, the FAA's own data (NASR) too.</p>
-        <div class="q-row"><input class="fld wide" id="q" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KSBA, LFLJ, Loreto…" aria-label="Search airports" data-es-aria-label="Buscar aeropuertos" data-es-placeholder="KSBA, LFLJ, Loreto…"><button class="btn primary" id="nearBtn" type="button" hidden title="Other airstrips around this one on a map, with distance and bearing" data-es-title="Otras pistas alrededor de esta en un mapa, con distancia y rumbo" data-es="Pistas cercanas">Nearby airstrips</button></div>
+        <div class="q-row"><input class="fld wide" id="q" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KSBA, LFLJ, Loreto…" aria-label="Search airports" data-es-aria-label="Buscar aeropuertos" data-es-placeholder="KSBA, LFLJ, Loreto…"><button class="btn primary" id="nearBtn" type="button" hidden title="Other airstrips around this one on a map, with distance and bearing" data-es-title="Otras pistas alrededor de esta en un mapa, con distancia y rumbo" data-es="Pistas cercanas">Nearby airstrips</button><span class="samples" aria-label="Sample airports" data-es-aria-label="Aeropuertos de ejemplo"><button class="btn sample" type="button" data-icao="KTEX" title="Telluride, Colorado (KTEX), field at 9,078 ft">Telluride</button><button class="btn sample" type="button" data-icao="LOWI" title="Innsbruck, Austria (LOWI), in a valley in the Alps">Innsbruck</button><button class="btn sample" type="button" data-icao="VNLK" title="Lukla, Nepal (VNLK), the sloping strip below Everest">Lukla</button></span></div>
         <ul class="results" id="results" role="listbox" aria-label="Matching aerodromes"></ul>
         <div class="meta1"><span class="status" id="listStatus" role="status" aria-live="polite"></span><span class="hint" data-es="¿Hiciste aquí un zip de escenario de X-Plane? <button class=&quot;linkbtn&quot; id=&quot;xpOpen1&quot; type=&quot;button&quot;>Ábrelo para seguir editando</button>">X-Plane scenery zip made here? <button class="linkbtn" id="xpOpen1" type="button">Open it to keep editing</button></span></div>
         <input type="file" id="xpFile" accept=".zip,.dat,.dsf,.json,application/zip" multiple hidden>
@@ -1402,7 +1406,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const icaoMode = on => { document.documentElement.classList.add('icao');   // v0.1: always on here
     if (!on){ const e = $('rwySel'); if (e){ e.hidden = true; e.innerHTML = ''; } } };
   async function aptLookup(id){
-    const r = await fetch('/.netlify/functions/apt?id=' + encodeURIComponent(id));
+    const r = await fetch('/.netlify/functions/apt2?id=' + encodeURIComponent(id));
     const d = await r.json(); if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
     return d;
   }
@@ -1618,7 +1622,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const APTQ_CACHE = {};
   async function icaoNameSearch(q, my){
     if (!(q in APTQ_CACHE)){
-      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/apt?q=' + encodeURIComponent(q))).json()).rows || []; }
+      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/apt2?q=' + encodeURIComponent(q))).json()).rows || []; }
       catch (e){ APTQ_CACHE[q] = []; }
     }
     if (my !== qSeq || norm($('q').value.trim()) !== q) return;
@@ -3797,6 +3801,10 @@ b{ color:#f5a623; }
   }
   const onQuery = () => { clearTimeout(t); if (!$('q').value.trim()){ try { localStorage.removeItem(LAST_KEY); } catch(e){} resetAll(); return; } t = setTimeout(search, 120); };
   $('q').addEventListener('input', onQuery);
+  // v0.3: sample airport buttons fill the box and open the airport
+  document.querySelectorAll('.btn.sample').forEach(b => b.addEventListener('click', () => {
+    clearTimeout(t); qSeq++; $('q').value = b.dataset.icao; $('results').innerHTML = ''; openIcao(b.dataset.icao);
+  }));
   $('q').addEventListener('search', onQuery);
   $('q').addEventListener('keydown', e => { if (e.key === 'Enter'){ const li = $('results').querySelector('li'); if (li) li.click(); } });
   $('btnShare').addEventListener('click', share);
