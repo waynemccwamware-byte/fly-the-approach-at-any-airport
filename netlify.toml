@@ -1,0 +1,9 @@
+# Fly the Approach — at any Airport — deployed by Netlify from this GitHub repo (main branch).
+# No build step: Netlify publishes site/ as-is; the functions use no npm packages.
+[build]
+  publish = "site"
+  command = ""
+
+[functions]
+  directory = "netlify/functions"
+
