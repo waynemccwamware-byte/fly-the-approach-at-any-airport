@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- Fly the Approach — at any Airport v0.2 (12-Dec-2026): NASR's TPA read as height above the field (live data: 541 of 19,450 US airports carry one, mostly 800 / 1,000 / 1,500). -->
+<!-- v0.3 (12-Dec-2026): a slow lookup for an earlier search (KSB while typing KSBA) can no longer take over the list. -->
 <!-- Fly the Approach — at any Airport v0.1 (12-Dec-2026, Wayne): derived from Mexican Airstrips for your EFB and Sim v1.54 (its ICAO preview mode made the whole app). Any airport OurAirports holds, worldwide: runways (OurAirports; FAA NASR for US airports; OpenStreetMap ends where it matches), traffic pattern (published side and TPA from NASR where given, else app defaults on both sides) and visual approaches with terrain checks, 3-D view, painted runway markings, graded runway profile, Fly the approach. No ForeFlight / Garmin Pilot / X-Plane output. Shared with Mexican Airstrips: site/view3d.js, site/pfd.js (App Conventions §3g; keep in step). The AFAC / ForeFlight / X-Plane code paths of the parent page are still in the file but never run here (html.icao is always set); trim later. -->
 <html lang="en">
 <head>
@@ -728,7 +729,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.2</span>
+    <span class="ver mono">v0.3</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1181,16 +1182,20 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   }
 
   // v0.1: airport search — a 3–5 character code is looked up by id (ICAO, FAA, IATA); 3+ characters also search names
+  // v0.3: every search gets a number; an answer that comes back for an older search (e.g. "KSB" while
+  // the box now says "KSBA") is dropped, so a slow reply can't take over the list (Wayne, 12-Dec-2026).
+  let qSeq = 0;
   function search(){
+    const my = ++qSeq;
     const ul = $('results'); ul.innerHTML = '';
     const q = norm($('q').value.trim());
     if (q.length < 3) return;
     if (/^[A-Z0-9]{3,5}$/.test(q)){
       const li = document.createElement('li'); li.className = 'icao-note'; li.style.cursor = 'default';
       li.textContent = ES ? `Buscando ${q}…` : `Looking up ${q}…`;
-      ul.appendChild(li); icaoTry(q, li);
+      ul.appendChild(li); icaoTry(q, li, my);
     }
-    icaoNameSearch(q);
+    icaoNameSearch(q, my);
   }
 
   const pad2 = s => /^\d$/.test(String(s).trim()) ? '0' + String(s).trim() : String(s).trim();
@@ -1611,12 +1616,12 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
 
   // v1.51: name search for ICAO airports (OurAirports via apt.js ?q=, any country, Mexico's first), shown at the top of the list
   const APTQ_CACHE = {};
-  async function icaoNameSearch(q){
+  async function icaoNameSearch(q, my){
     if (!(q in APTQ_CACHE)){
       try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/apt?q=' + encodeURIComponent(q))).json()).rows || []; }
       catch (e){ APTQ_CACHE[q] = []; }
     }
-    if (norm($('q').value.trim()) !== q) return;
+    if (my !== qSeq || norm($('q').value.trim()) !== q) return;
     const ul = $('results'), rows = APTQ_CACHE[q].slice().sort((a, b) => (b.country === 'MX') - (a.country === 'MX'));
     if (!rows.length) return;
     const none = ul.querySelector('li.none'); if (none) none.remove();
@@ -1629,9 +1634,12 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       ul.insertBefore(li, first);
     }
   }
-  function icaoTry(q, li){
+  function icaoTry(q, li, my){
     aptLookup(q).then(d => {
-      if (norm($('q').value.trim()) !== q || !li.isConnected) return;
+      if (my !== qSeq || norm($('q').value.trim()) !== q || !li.isConnected) return;
+      // the airport must carry the typed code (ICAO, IATA, FAA/local or GPS), or it isn't this search's answer
+      const A = d && d.airport;
+      if (A && ![A.ident, A.icao, A.iata, A.local, A.gps].some(c => norm(c || '') === q)){ li.remove(); return; }
       if (!d.found || !d.airport){ li.className = 'icao-note'; li.innerHTML = ES ? `<b>${esc(q)}</b> no está en la lista de aeródromos mexicanos de la AFAC ni en OurAirports.` : `<b>${esc(q)}</b> isn't in AFAC's list of Mexican aerodromes or in OurAirports.`; return; }
       li.className = 'icao-go'; li.style.cursor = ''; li.tabIndex = 0; li.setAttribute('role', 'option');
       li.innerHTML = icaoRowHtml(d.airport.ident, d.airport.name, [d.airport.muni, d.airport.country].filter(Boolean).join(', '), true);
