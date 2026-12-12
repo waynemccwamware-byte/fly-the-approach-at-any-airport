@@ -279,6 +279,8 @@
   .v3-fp-row > span{ width:92px; font-size:12px; color:var(--text-muted); }
   .v3-fp-row.dim button, .v3-fp-row.dim em{ opacity:.4; }   /* the approach type not chosen (pattern vs straight-in); still tappable to switch */
   .v3-fp-row em{ font-size:11.5px; color:var(--text-muted); font-style:normal; }
+  .v3-fp-row button.pat-pub{ border:2px dashed #33d1ff; }   /* v0.3: published pattern side, as on the map */
+  .v3-fp-row button.pat-np{ border:2px dotted #1f8fb0; }   /* v0.3: not published: only as ATC assigns or approves */
   .v3-fbar button{ min-height:36px; padding:0 11px; border-radius:8px; border:1px solid #3a4454; background:rgba(16,20,26,.85); color:#33d1ff; font:600 13px 'IBM Plex Sans', sans-serif; cursor:pointer; }
   .v3-fp button{ min-height:32px; padding:0 10px; border-radius:8px; border:1px solid #3a4454; background:rgba(16,20,26,.85); color:#33d1ff; font:600 12.5px 'IBM Plex Sans', sans-serif; cursor:pointer; }
   .v3-fp button[aria-pressed=true], .v3-fbar button[aria-pressed=true]{ background:rgba(20,40,52,.95); border-color:#33d1ff; }
@@ -2839,7 +2841,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.56b'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.57'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
