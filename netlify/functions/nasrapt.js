@@ -170,6 +170,15 @@ exports.handler = async (event) => {
     }
     const st = await ensure(auth, haveBlobs);
     if (q.action === 'meta') return reply(200, { meta: st.meta, stored: haveBlobs });
+    if (q.action === 'tpastats') {   // how NASR's TPA relates to field elevation (MSL or above the field?)
+      const keys = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''); let n = 0, withTpa = 0, below = 0, near1000 = 0; const sample = [];
+      for (const k of keys) { let sh = st.shards ? st.shards[k] : null;
+        if (!sh && haveBlobs) { const t = await blobsRequest('get', auth, st.pre + 's-' + k).catch(() => null); sh = t ? JSON.parse(t) : null; }
+        for (const a of Object.values(sh || {})) { if (a.alias) continue; n++; if (a.tpa == null) continue; withTpa++;
+          if (a.elev != null && a.tpa < a.elev) below++; if (a.elev != null && Math.abs(a.tpa - a.elev - 1000) <= 60) near1000++;
+          if (sample.length < 40 && a.elev > 1500) sample.push([a.id, a.elev, a.tpa]); } }
+      return reply(200, { n, withTpa, tpaBelowField: below, tpaAbout1000AboveField: near1000, highFieldSample: sample });
+    }
     if (!id) return reply(400, { error: 'Give id' });
     const a = await lookup(auth, haveBlobs, st, id);
     return reply(200, { cycle: { effective: st.meta.effective, until: st.meta.until }, found: !!a, airport: a }, 'public, max-age=3600, s-maxage=86400');
