@@ -1,6 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
-   v1.56 (12-Dec-2026, Wayne): optional data.pattern.pub and data.patPub (Fly the Approach): app-default pattern legs drawn as darker-cyan dots, Fly panel says published or default.
+   v1.56 (12-Dec-2026, Wayne): optional data.pattern.pub and data.patPub {AL,AR,BL,BR: pub|other|none} (Fly the Approach): unpublished pattern legs drawn as darker-cyan dots, Fly panel says published or ATC-only.
    v1.53 (12-Dec-2026, Wayne): runway profile smoothed over ~250 m (not a straight line) and pinned to published end elevations
    where given; painted threshold stripes (paved) and runway numbers/letters at each threshold.
    v1.52 (12-Dec-2026, Wayne, MMLT / MMTJ): terrain graded under every runway (line fit along the centerline, blended back over
@@ -1052,7 +1052,7 @@
       return `<div class="v3-fp-box"><h3>${tx('Fly the approach', 'Volar la aproximación')}</h3>
         <div class="v3-fp-row"><span>${tx('Runway', 'Pista')}</span>${E.map((x, i) => bt('rw', i, 'RWY ' + x.id)).join('')}</div>
         <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Pattern', 'Circuito')}</span>${bt('kind', 'L', tx('Left traffic', 'Izquierda'))}${bt('kind', 'R', tx('Right traffic', 'Derecha'))}</div>
-        ${data.patPub && /^[LR]$/.test(FP.kind) ? `<p class="v3-fp-note">${data.patPub[AB(FP.rw)] ? tx('Pattern side: published (FAA).', 'Lado del circuito: publicado (FAA).') : tx('Pattern: the app\'s default, not published. Check the AIP / Chart Supplement.', 'Circuito: valor de la app, no publicado. Consulta el AIP / Chart Supplement.')}</p>` : ''}
+        ${data.patPub && /^[LR]$/.test(FP.kind) ? (st => `<p class="v3-fp-note">${st === 'pub' ? tx('Pattern side: published (FAA).', 'Lado del circuito: publicado (FAA).') : st === 'other' ? tx('Not the published side: fly it only when ATC assigns or approves it.', 'No es el lado publicado: vuélalo solo si el ATC lo asigna o lo aprueba.') : tx('Pattern not published: fly it only when ATC assigns or approves it, or as the AIP / Chart Supplement says.', 'Circuito no publicado: vuélalo solo si el ATC lo asigna o lo aprueba, o según el AIP / Chart Supplement.')}</p>`)(data.patPub[AB(FP.rw) + FP.kind]) : ''}
         <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Entry', 'Entrada')}</span>${bt('entry', '45', tx('45° to downwind', '45° a favor del viento'))}${bt('entry', 'mid', tx('Cross midfield', 'Cruce a medio campo'))}</div>
         <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? ' dim' : ''}"><span>${tx('Straight-in', 'Directa')}</span>${bt('kind', '5', tx('5 NM final', 'Final 5 NM'))}${bt('kind', '3', tx('3 NM', '3 NM'))}${bt('kind', '1', tx('1 NM', '1 NM'))}</div>
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
