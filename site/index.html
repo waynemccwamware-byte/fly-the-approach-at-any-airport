@@ -1434,6 +1434,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   function pickIcao(d, linked){
     const a = d.airport, F = 0.3048;
     icaoSeq++;
+    want3d = QS.get('view') !== '2d';   // v0.3: every airport opens in 3-D (Wayne); ?view=2d keeps the map
     if (!linked) try { localStorage.setItem(LAST_KEY, JSON.stringify({ icao: a.ident })); } catch(e){}
     const oaRwys = (d.runways || []).filter(x => !x.closed && !/^H/i.test(x.le || '') && x.le_lat != null && x.he_lat != null).map((x, k) => ({
       k, id: null, a: [x.le_lat, x.le_lon], b: [x.he_lat, x.he_lon], labA: oaPad(x.le), labB: oaPad(x.he), ref: oaPad(x.le) + '/' + oaPad(x.he),
