@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- Fly the Approach — at any Airport v0.2 (12-Dec-2026): NASR's TPA read as height above the field (live data: 541 of 19,450 US airports carry one, mostly 800 / 1,000 / 1,500). -->
+<!-- v0.4 (12-Dec-2026): name search finds every airport, not only ICAO ones (Oceano -> L52); search rows say Airport, not ICAO airport (Wayne). -->
 <!-- v0.3 (12-Dec-2026): a slow lookup for an earlier search (KSB while typing KSBA) can no longer take over the list. -->
 <!-- Fly the Approach — at any Airport v0.1 (12-Dec-2026, Wayne): derived from Mexican Airstrips for your EFB and Sim v1.54 (its ICAO preview mode made the whole app). Any airport OurAirports holds, worldwide: runways (OurAirports; FAA NASR for US airports; OpenStreetMap ends where it matches), traffic pattern (published side and TPA from NASR where given, else app defaults on both sides) and visual approaches with terrain checks, 3-D view, painted runway markings, graded runway profile, Fly the approach. No ForeFlight / Garmin Pilot / X-Plane output. Shared with Mexican Airstrips: site/view3d.js, site/pfd.js (App Conventions §3g; keep in step). The AFAC / ForeFlight / X-Plane code paths of the parent page are still in the file but never run here (html.icao is always set); trim later. -->
 <html lang="en">
@@ -738,7 +739,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.3</span>
+    <span class="ver mono">v0.4</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1620,7 +1621,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   }
   // search: a row for an ICAO airport (Mexico's list, or any code OurAirports knows)
   function icaoRowHtml(code, name, where, short){
-    if (short) return `<span class="des">${esc(code)}</span>${esc(name)}<span class="sub">${tx('ICAO airport', 'Aeropuerto OACI')}${where ? ' · ' + esc(where) : ''} · ${tx('pattern, visual approaches, Fly the approach', 'circuito, aproximaciones visuales, Volar la aproximación')}</span>`;
+    if (short) return `<span class="des">${esc(code)}</span>${esc(name)}<span class="sub">${tx('Airport', 'Aeropuerto')}${where ? ' · ' + esc(where) : ''} · ${tx('pattern, visual approaches, Fly the approach', 'circuito, aproximaciones visuales, Volar la aproximación')}</span>`;
     return `<span class="des">${esc(code)}</span>${esc(name)}<span class="sub">${tx('ICAO airport', 'Aeropuerto OACI')}${where ? ' · ' + esc(where) : ''}. ${tx('Preview its runways, traffic pattern and visual approaches in 2-D and 3-D, and Fly the approach. No ForeFlight or X-Plane output: they already have ICAO airports.', 'Vista previa de sus pistas, circuito y aproximaciones visuales en 2-D y 3-D, y Volar la aproximación. Sin salida a ForeFlight ni X-Plane: ya tienen los aeropuertos OACI.')}</span>`;
   }
 
@@ -1628,7 +1629,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const APTQ_CACHE = {};
   async function icaoNameSearch(q, my){
     if (!(q in APTQ_CACHE)){
-      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/apt2?q=' + encodeURIComponent(q))).json()).rows || []; }
+      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/aptq?q=' + encodeURIComponent(q))).json()).rows || []; }
       catch (e){ APTQ_CACHE[q] = []; }
     }
     if (my !== qSeq || norm($('q').value.trim()) !== q) return;
