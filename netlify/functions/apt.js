@@ -77,10 +77,11 @@ function buildIndex(csv) {
     if (!/_airport"/.test(l)) continue;
     const r = parseLine(l.trim()), type = r[ix('type')];
     if (!(type in RANK)) continue;
-    const icao = r[ix('icao_code')], gps = r[ix('gps_code')];
-    if (!icao && !(gps && /^[A-Z]{4}$/.test(gps) && RANK[type] < 2)) continue;
-    out.push({ rank: RANK[type], text: fold([r[ix('name')], r[ix('municipality')], r[ix('keywords')]].join(' ')),
-      row: { ident: r[ix('ident')], icao: icao || gps, iata: r[ix('iata_code')], name: r[ix('name')], muni: r[ix('municipality')], country: r[ix('iso_country')] } });
+    const icao = r[ix('icao_code')], gps = r[ix('gps_code')], local = r[ix('local_code')], ident = r[ix('ident')];
+    // v0.4 (Fly the Approach, 12-Dec-2026, Wayne): every airport, not only ICAO ones, so a name finds small fields too
+    // (Oceano -> L52). The code shown is the ICAO code, else the local (FAA) code, else the GPS code, else OurAirports' ident.
+    out.push({ rank: RANK[type] + (icao ? 0 : 0.5), text: fold([r[ix('name')], r[ix('municipality')], r[ix('keywords')], local, ident].join(' ')),
+      row: { ident, icao: icao || local || gps || ident, iata: r[ix('iata_code')], name: r[ix('name')], muni: r[ix('municipality')], country: r[ix('iso_country')] } });
   }
   return out;
 }
