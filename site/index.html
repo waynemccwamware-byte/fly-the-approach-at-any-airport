@@ -3824,9 +3824,11 @@ b{ color:#f5a623; }
   if (window.GGPAirport){
     GGPAirport.attach($('q'), { label: tx('Airport', 'Aeropuerto'), placeholder: 'KSBA, LFLJ, Loreto…', lang: ES ? 'es' : '', afac: false,
       get: () => $('q').dataset.cur || '',
-      set: code => { clearTimeout(t); qSeq++; $('results').innerHTML = '';
+      // a picked OurAirports row opens by its OurAirports ident (unique: MX-1384), not by the code shown, which another
+      // airport can share (Wayne 13-Dec-2026: SQA opened Santa Ynez, whose IATA code is SQA; LCS opened a Chinese field)
+      set: (code, row) => { clearTimeout(t); qSeq++; $('results').innerHTML = '';
         if (!code){ try { localStorage.removeItem(LAST_KEY); } catch(e){} $('q').dataset.cur = ''; resetAll(); return; }
-        $('q').value = code; openIcao(code); } });
+        $('q').value = code; openIcao(row && row.src === 'OurAirports' && row.ident ? row.ident : code); } });
   } else {
     $('q').addEventListener('input', onQuery);
     $('q').addEventListener('search', onQuery);
