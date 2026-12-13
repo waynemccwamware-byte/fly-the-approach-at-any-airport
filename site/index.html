@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach — at any Airport v0.5 (13-Dec-2026, via Netlify preview; App Conventions §3j, Wayne): the airport box is the GeezerGeek Pilot shared airport field (ggp-airport.js from the Control Panel): FAA, openAIP, OurAirports by code or name, one list, as every app; no AFAC airstrips (this app opens OurAirports airports). -->
 <!-- Fly the Approach — at any Airport v0.2 (12-Dec-2026): NASR's TPA read as height above the field (live data: 541 of 19,450 US airports carry one, mostly 800 / 1,000 / 1,500). -->
 <!-- v0.4 (12-Dec-2026): name search finds every airport, not only ICAO ones (Oceano -> L52); search rows say Airport, not ICAO airport (Wayne). -->
 <!-- v0.3 (12-Dec-2026): a slow lookup for an earlier search (KSB while typing KSBA) can no longer take over the list. -->
@@ -14,6 +15,8 @@
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Fly the Approach">
+<!-- v0.5: shared airport field (App Conventions §3j). PREVIEW: Control Panel deploy preview 8; public: the Control Panel itself -->
+<script src="https://deploy-preview-8--geezer-geek-pilot-control-panel.netlify.app/ggp-airport.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -739,7 +742,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.4</span>
+    <span class="ver mono">v0.5</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1442,6 +1445,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     icaoSeq++;
     want3d = QS.get('view') !== '2d';   // v0.3: every airport opens in 3-D (Wayne); ?view=2d keeps the map
     if (!linked) try { localStorage.setItem(LAST_KEY, JSON.stringify({ icao: a.ident })); } catch(e){}
+    $('q').dataset.cur = $('q').value.trim() || a.ident;   // v0.5: the airport the shared field goes back to (words left unpicked)
     const oaRwys = (d.runways || []).filter(x => !x.closed && !/^H/i.test(x.le || '') && x.le_lat != null && x.he_lat != null).map((x, k) => ({
       k, id: null, a: [x.le_lat, x.le_lon], b: [x.he_lat, x.he_lon], labA: oaPad(x.le), labB: oaPad(x.he), ref: oaPad(x.le) + '/' + oaPad(x.he),
       surface: oaSurf(x.surface), surfRaw: x.surface, width: x.wid_ft ? x.wid_ft * F : null, lenFt: x.len_ft, widFt: x.wid_ft, lighted: x.lighted,
@@ -3814,13 +3818,24 @@ b{ color:#f5a623; }
     fitFor = null;
   }
   const onQuery = () => { clearTimeout(t); if (!$('q').value.trim()){ try { localStorage.removeItem(LAST_KEY); } catch(e){} resetAll(); return; } t = setTimeout(search, 120); };
-  $('q').addEventListener('input', onQuery);
+  // v0.5 (App Conventions §3j, Wayne 13-Dec-2026): the GeezerGeek Pilot shared airport field (ggp-airport.js from the Control
+  // Panel): same sources, ranking and behaviour as every other app. No AFAC airstrips here (this app opens OurAirports
+  // airports), so Mexican fields come from OurAirports. The old search stays as the fallback if the shared field didn't load.
+  if (window.GGPAirport){
+    GGPAirport.attach($('q'), { label: tx('Airport', 'Aeropuerto'), placeholder: 'KSBA, LFLJ, Loreto…', lang: ES ? 'es' : '', afac: false,
+      get: () => $('q').dataset.cur || '',
+      set: code => { clearTimeout(t); qSeq++; $('results').innerHTML = '';
+        if (!code){ try { localStorage.removeItem(LAST_KEY); } catch(e){} $('q').dataset.cur = ''; resetAll(); return; }
+        $('q').value = code; openIcao(code); } });
+  } else {
+    $('q').addEventListener('input', onQuery);
+    $('q').addEventListener('search', onQuery);
+    $('q').addEventListener('keydown', e => { if (e.key === 'Enter'){ const li = $('results').querySelector('li'); if (li) li.click(); } });
+  }
   // v0.3: sample airport buttons fill the box and open the airport
   document.querySelectorAll('.btn.sample').forEach(b => b.addEventListener('click', () => {
     clearTimeout(t); qSeq++; $('q').value = b.dataset.icao; $('results').innerHTML = ''; openIcao(b.dataset.icao);
   }));
-  $('q').addEventListener('search', onQuery);
-  $('q').addEventListener('keydown', e => { if (e.key === 'Enter'){ const li = $('results').querySelector('li'); if (li) li.click(); } });
   $('btnShare').addEventListener('click', share);
   $('btnOpenGP').addEventListener('click', () => { if (!$('btnOpenGP').classList.contains('dev-off')) openViaLink(); });
   $('btnPack').addEventListener('click', downloadPack);
