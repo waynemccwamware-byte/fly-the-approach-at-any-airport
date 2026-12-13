@@ -1415,7 +1415,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const icaoMode = on => { document.documentElement.classList.add('icao');   // v0.1: always on here
     if (!on){ const e = $('rwySel'); if (e){ e.hidden = true; e.innerHTML = ''; } } };
   async function aptLookup(id){
-    const r = await fetch('/.netlify/functions/apt2?id=' + encodeURIComponent(id));
+    const r = await fetch('/.netlify/functions/apt2?id=' + encodeURIComponent(id) + '&v=2');
     const d = await r.json(); if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
     return d;
   }
@@ -1633,7 +1633,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const APTQ_CACHE = {};
   async function icaoNameSearch(q, my){
     if (!(q in APTQ_CACHE)){
-      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/aptq?q=' + encodeURIComponent(q))).json()).rows || []; }
+      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/aptq?q=' + encodeURIComponent(q) + '&v=2')).json()).rows || []; }
       catch (e){ APTQ_CACHE[q] = []; }
     }
     if (my !== qSeq || norm($('q').value.trim()) !== q) return;
