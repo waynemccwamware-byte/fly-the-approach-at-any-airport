@@ -61,7 +61,7 @@ const json = (code, body, cache) => ({
     'Netlify-CDN-Cache-Control': 'public, durable, s-maxage=604800',
     // one rule for every answer from this function: the cache keys on both id and q (12-Dec-2026: with query=id on
     // code answers and query=q on name answers, the edge cache served one search's answer for another, e.g. KSB for KSBA)
-    'Netlify-Vary': 'query=id|q',
+    'Netlify-Vary': 'query=id|q|v',   // v: callers' cache generation (v=2 from 13-Dec-2026, after the local-code fix)
   } : { 'Cache-Control': 'no-store' }),
   body: JSON.stringify(body),
 });
@@ -102,9 +102,14 @@ exports.handler = async (event) => {
   if (!/^[A-Z0-9-]{3,8}$/.test(id)) return json(400, { error: 'bad id' });
   try {
     const c = await load();
-    const rows = linesWith(c.apt, id).filter(r => !/heliport|balloonport|closed/.test(r.type || ''));
-    const a = rows.find(r => r.ident === id) || rows.find(r => r.icao_code === id) || rows.find(r => r.gps_code === id) || rows.find(r => r.iata_code === id);
-    if (!a) return json(200, { id, found: false }, true);
+    // 13-Dec-2026 (Wayne: L05 Kern Valley, O79 Sierraville, O02 Nervino not found): FAA identifiers are OurAirports' local
+    // codes (KL05's local code is L05), which this didn't look at; and a 3-character US code may be filed with a K in front
+    const k = /^[A-Z0-9]{3}$/.test(id) ? 'K' + id : '';
+    const rows = [...linesWith(c.apt, id), ...(k ? linesWith(c.apt, k) : [])].filter(r => !/heliport|balloonport|closed/.test(r.type || ''));
+    const a = rows.find(r => r.ident === id) || rows.find(r => r.icao_code === id) || rows.find(r => r.gps_code === id)
+      || rows.find(r => r.local_code === id && r.iso_country === 'US') || rows.find(r => r.iata_code === id) || rows.find(r => r.local_code === id)
+      || (k && (rows.find(r => r.ident === k && r.iso_country === 'US') || rows.find(r => r.gps_code === k && r.iso_country === 'US')));
+    if (!a) return json(200, { id, found: false }, false);   // not cached: a miss shouldn't stick for a week
     const runways = linesWith(c.rwy, a.ident).filter(r => r.airport_ident === a.ident).map(r => ({
       le: r.le_ident, he: r.he_ident, len_ft: num(r.length_ft), wid_ft: num(r.width_ft), surface: r.surface || '',
       lighted: r.lighted === '1', closed: r.closed === '1',
