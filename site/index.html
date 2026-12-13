@@ -1629,7 +1629,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const APTQ_CACHE = {};
   async function icaoNameSearch(q, my){
     if (!(q in APTQ_CACHE)){
-      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/apt2?q=' + encodeURIComponent(q))).json()).rows || []; }
+      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/aptq?q=' + encodeURIComponent(q))).json()).rows || []; }
       catch (e){ APTQ_CACHE[q] = []; }
     }
     if (my !== qSeq || norm($('q').value.trim()) !== q) return;
