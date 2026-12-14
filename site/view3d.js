@@ -1,5 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.60 (14-Dec-2026, Wayne): obstacles drawn by FAA type from the shared site/obstacles.js (GGP_OBS.scene): lattice masts, pylons and
+   wires, stacks, buildings, wind turbines, tanks …, paint and lights from the FAA codes; barber pole only if obstacles.js is missing.
    v1.59 (14-Dec-2026, Wayne): a shared approach's engine sound starts in the Fly tap (silent on iPhone in v1.58).
    v1.58 (14-Dec-2026, Wayne): Share the approach: View3D.setShare(fn) adds a Share button to the Fly panel; View3D.preset({rwy,kind,entry,ac,gs})
    opens a shared approach armed at its start (paused, one Fly button), or the panel with a note when it can't be followed as sent. No-ops unless the page calls them.
@@ -410,7 +412,7 @@
     }
 
     // ---------- overlays (rebuilt when data, relief or terrain detail change) ----------
-    let A, B, len, ux, uz, mid, V = [], over = null, far = null, patDash = [];
+    let A, B, len, ux, uz, mid, V = [], over = null, far = null, patDash = [], obs3d = null;   // v1.60: obs3d = shared obstacle models (ticked each frame)
     // v1.25: while flying, the pattern dashes are see-through rods so the aircraft shows inside them (Wayne)
     const altM = (v, d) => (v.thrFt + 50 + d * NM * Math.tan(rad(3)) * FT) / FT;
     const ptAt = (v, d) => [v.p[0] - v.dir[0] * d * NM, v.p[1] - v.dir[1] * d * NM];
@@ -547,11 +549,16 @@
       const keyObs = o => { if (o === tallest) return true; const P = toXZ([o.lat, o.lon]), top = o.msl / FT; if (tpa3 - top < 500 / FT) return true;
         return [[A, -1], [B, 1]].some(([T, sgn]) => { const dx = P[0] - T[0], dz = P[1] - T[1], s = sgn * (dx * ux + dz * uz), c = Math.abs(-dx * uz + dz * ux);
           return s > 0 && s <= 5 * NM && c <= NM / 2 && hAt(T[0], T[1]) + 50 / FT + s * tan3 - top < 300 / FT; }); };
+      // v1.60 (14-Dec-2026, Wayne): each obstacle drawn by its FAA type at true size, painted and lit from its FAA codes, with
+      // pylons joined by wires and a chart symbol that fades in with distance (shared site/obstacles.js, GGP_OBS.scene).
+      // The barber pole below stays only as the fallback if obstacles.js didn't load.
+      obs3d = null;
+      if (window.GGP_OBS && GGP_OBS.scene){ try { obs3d = GGP_OBS.scene(THREE, shown, { toXZ, hAt, Y, hPx: () => renderer.domElement.clientHeight || box.clientHeight }); over.add(obs3d.group); } catch (e) { obs3d = null; console.warn('obstacles.js', e); } }
       shown.forEach(o => { const P = toXZ([o.lat, o.lon]), g = hAt(P[0], P[1]), h = Math.max(10, o.agl / FT), r = Math.max(8, Math.min(14, h / 6));   // drawn fatter than life so it reads at a distance, as ForeFlight does
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12, 1, false), new THREE.MeshLambertMaterial({ map: stripes() }));
-        m.position.set(P[0], Y(g) + h / 2, P[1]); m.castShadow = true; over.add(m);
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 1.5, 12), new THREE.MeshBasicMaterial({ color: 0x20242b })); cap.position.set(P[0], Y(g) + h + .75, P[1]); over.add(cap);
-        if (keyObs(o)) over.add(label(`${fmt(o.msl)}' MSL (${o.agl}' AGL)`, '#ff8a75', P[0], Y(g) + h + 25, P[1])); });
+        if (!obs3d){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12, 1, false), new THREE.MeshLambertMaterial({ map: stripes() }));
+          m.position.set(P[0], Y(g) + h / 2, P[1]); m.castShadow = true; over.add(m);
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 1.5, 12), new THREE.MeshBasicMaterial({ color: 0x20242b })); cap.position.set(P[0], Y(g) + h + .75, P[1]); over.add(cap); }
+        if (keyObs(o)) over.add(label(`${o.typeName ? o.typeName + ' ' : ''}${fmt(o.msl)}' MSL (${o.agl}' AGL)`, '#ff8a75', P[0], Y(g) + h + 25, P[1])); });
       if (BLDF) addBuildings();
       if (data.xp){ const g = xpGroup(data.xp); g.scale.y = 1; over.add(g); }
       // sun shadows centered on the ramp (X-Plane tab) or the airstrip middle
@@ -1363,6 +1370,7 @@
       if (F.on) flyStep(now || performance.now());
       else { controls.update(); const g = Y(hAt(camera.position.x, camera.position.z)) + 8; if (camera.position.y < g) camera.position.y = g; }   // never under the ground
       if (far) far.visible = Math.hypot(camera.position.x - mid[0], camera.position.z - mid[1]) > 2000;
+      if (obs3d) obs3d.tick(camera, now || performance.now());   // v1.60: strobes, turning blades, distance symbols
       hud.textContent = `${tx('eye', 'ojo')} ${fmt(camera.position.y / EX * FT)}' MSL${sharp}`;
       { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); north.style.transform = `rotate(${(-Math.atan2(dir.x, -dir.z)) * 180 / Math.PI}deg)`; }
       renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
