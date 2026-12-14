@@ -1324,7 +1324,7 @@
       if (!PRE || !my.alive || !my.flyPanel) return;
       const late = PRE.late, ready = data.gate && data.gate.ready;
       if (!ready && !late) return;
-      const p = PRE; PRE = null; clearTimeout(preTimer);
+      const p = PRE; PRE = null; clearTimeout(preTimer); F.req = p;
       const E = ends(), notes = [], rq = String(p.rwy || '').toUpperCase();
       const want = { rw: E.findIndex(x => String(x.id).toUpperCase() === rq), kind: KINDS.includes(p.kind) ? p.kind : null,
         entry: p.entry === 'mid' ? 'mid' : '45', ac: p.ac === 'high' ? 'high' : 'low', gs: [75, 100, 125].includes(+p.gs) ? +p.gs : 100 };
@@ -1351,7 +1351,8 @@
       arm.hidden = false;
     };
     { const upd0 = my.update;
-      my.update = d => { const re = F.on && F.armed ? F.armed : null; upd0(d); if (re && !PRE){ PRE = re; } my.applyPre(); }; }
+      my.update = d => { const re = F.on && F.armed ? F.armed : null; upd0(d); if (re && !PRE) preset(re); else my.applyPre(); }; }
+    my.armedReq = () => (F.on && F.armed) || (F.note && !panel.hidden) ? F.req : null;   // close() hands it on when the scene is rebuilt (e.g. the FAA's runway ends arrive)
     my.applyPre();
 
     let raf = 0;
@@ -1389,13 +1390,15 @@
     })();
   }
 
-  function close(keepBig){ if (!keepBig && big3 && S) setBig3(S.box, false); if (!S) return; S.alive = false; try { S.dispose && S.dispose(); } catch(e){} S.box.innerHTML = ''; S = null; }
+  function close(keepBig){ if (!keepBig && big3 && S) setBig3(S.box, false); if (!S) return;
+    if (keepBig && !PRE && S.armedReq){ const r = S.armedReq(); if (r) preset(r, true); }   // v1.58: a rebuild (not a close) keeps a shared approach armed
+    S.alive = false; try { S.dispose && S.dispose(); } catch(e){} S.box.innerHTML = ''; S = null; }
   // v1.25: open the Fly the approach panel (after open() has built the scene, or as soon as it does)
   function flyPanel(){ if (S && S.flyPanel) S.flyPanel(); else if (S) S.wantFly = true; }
   // v1.58: a shared approach (see applyPre) and the page's share function
-  function preset(p){ clearTimeout(preTimer); PRE = p ? { ...p } : null;
+  function preset(p, later){ clearTimeout(preTimer); PRE = p ? { ...p, late: false } : null;
     if (PRE) preTimer = setTimeout(() => { if (PRE){ PRE.late = true; if (S && S.applyPre) S.applyPre(); } }, 30000);
-    if (PRE && S && S.applyPre) S.applyPre(); }
+    if (PRE && !later && S && S.applyPre) S.applyPre(); }   // later: the scene is being rebuilt; the new one applies it
   function setShare(fn){ shareFn = typeof fn === 'function' ? fn : null; }
   window.View3D = { open, close, flyPanel, preset, setShare };
 })();
