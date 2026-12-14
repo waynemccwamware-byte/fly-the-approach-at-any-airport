@@ -1,5 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.64 (14-Dec-2026, Wayne, KSAN RWY 27): each end's glidepath from data.gp — angle and TCH (FAA published or chosen, else 3° / 50 ft),
+   aimed at the landing (displaced) threshold — for the visual-approach lines, Fly the approach's descent and flare, PFD targets and labels.
    v1.63 (14-Dec-2026, Wayne): tighter — 0.2 NM and 200 ft, closest 3 labeled.
    v1.62 (14-Dec-2026, Wayne): only obstacles within 0.3 NM of the finals / pattern legs and within 300 ft of the path get symbols and labels (closest 5).
    v1.61 (14-Dec-2026, Wayne): obstacle labels only for the closest few to the final or pattern (at most 5 plus the tallest), shorter text.
@@ -417,7 +419,7 @@
     // ---------- overlays (rebuilt when data, relief or terrain detail change) ----------
     let A, B, len, ux, uz, mid, V = [], over = null, far = null, patDash = [], obs3d = null;   // v1.60: obs3d = shared obstacle models (ticked each frame)
     // v1.25: while flying, the pattern dashes are see-through rods so the aircraft shows inside them (Wayne)
-    const altM = (v, d) => (v.thrFt + 50 + d * NM * Math.tan(rad(3)) * FT) / FT;
+    const altM = (v, d) => (v.thrFt + (v.tch || 50) + d * NM * Math.tan(rad(v.gs || 3)) * FT) / FT;   // v1.64: the end's glidepath (data.visuals[].gs / .tch)
     const ptAt = (v, d) => [v.p[0] - v.dir[0] * d * NM, v.p[1] - v.dir[1] * d * NM];
     function geom(){
       A = toXZ(data.a); B = toXZ(data.b); len = Math.hypot(B[0] - A[0], B[1] - A[1]); ux = (B[0] - A[0]) / len; uz = (B[1] - A[1]) / len;
@@ -561,8 +563,9 @@
       const margin = o => { const P = toXZ([o.lat, o.lon]), top = o.msl / FT; let m = Infinity;
         const inPat = legsXZ ? legsXZ.some(([a, b]) => segD(P, a, b) <= LAT) : Math.hypot(P[0] - mid3[0], P[1] - mid3[1]) <= 3 * NM;
         if (inPat && tpa3 - top < VERT) m = tpa3 - top;
-        [[A, -1], [B, 1]].forEach(([T, sgn]) => { const dx = P[0] - T[0], dz = P[1] - T[1], s = sgn * (dx * ux + dz * uz), c = Math.abs(-dx * uz + dz * ux);
-          if (s > 0 && s <= 5 * NM && c <= LAT){ const cl = hAt(T[0], T[1]) + 50 / FT + s * tan3 - top; if (cl < VERT) m = Math.min(m, cl); } });
+        [[A, -1, data.labA], [B, 1, data.labB]].forEach(([T0, sgn, id]) => { const g = (data.gp || []).find(x => x.id === id), T = g && g.thr ? toXZ(g.thr) : T0, tg = Math.tan(rad(g && g.gs ? g.gs : 3)), tch = (g && g.tch ? g.tch : 50) / FT;   // v1.64: the end's glidepath
+          const dx = P[0] - T[0], dz = P[1] - T[1], s = sgn * (dx * ux + dz * uz), c = Math.abs(-dx * uz + dz * ux);
+          if (s > 0 && s <= 5 * NM && c <= LAT){ const cl = hAt(T[0], T[1]) + tch + s * tg - top; if (cl < VERT) m = Math.min(m, cl); } });
         return m; };
       const nearSet = new Set(), ranked = [];
       shown.forEach(o => { const m = margin(o); if (isFinite(m)){ nearSet.add(o); ranked.push([o, m]); } });
@@ -670,8 +673,12 @@
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => fhud.addEventListener(ev, e => e.stopPropagation()));
     const pit = document.createElement('div'); pit.className = 'v3-pit'; pit.hidden = true; box.appendChild(pit);
     const ctl = box.querySelector('.v3-ctl');
-    const ends = () => [{ id: data.labA || tx('end A', 'extremo A'), T: A, d: [ux, uz] }, { id: data.labB || tx('end B', 'extremo B'), T: B, d: [-ux, -uz] }]
-      .map(e => ({ ...e, v: V.find(v => v.id === e.id && v.p && Math.hypot(v.p[0] - e.T[0], v.p[1] - e.T[1]) < 400) || null }));
+    // v1.64 (Wayne, KSAN RWY 27): each end's glidepath from data.gp (angle, TCH, landing threshold = displaced threshold);
+    // T stays the pavement end (the rollout runs to the far one), Tl is where the path crosses at TCH
+    const gpOf = id => (data.gp || []).find(g => g.id === id) || null;
+    const ends = () => [{ id: data.labA || tx('end A', 'extremo A'), T: A, Tf: B, d: [ux, uz] }, { id: data.labB || tx('end B', 'extremo B'), T: B, Tf: A, d: [-ux, -uz] }]
+      .map(e => { const g = gpOf(e.id); return { ...e, g, Tl: g && g.thr ? toXZ(g.thr) : e.T, gs: g && g.gs ? g.gs : 3, tch: (g && g.tch ? g.tch : 50) / FT }; })
+      .map(e => ({ ...e, v: V.find(v => v.id === e.id && v.p && Math.hypot(v.p[0] - e.Tl[0], v.p[1] - e.Tl[1]) < 400) || null }));   // v1.64: matched at the landing threshold
     const PH = { entry: tx('45° entry', 'entrada a 45°'), downwind: tx('downwind', 'tramo a favor del viento'), base: tx('base', 'tramo básico'), final: tx('final', 'final'), flare: tx('flare', 'enderezada'), rollout: tx('rollout', 'carrera de aterrizaje') };
     const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
@@ -720,9 +727,10 @@
     }
 
     function buildFlight(){
-      const E = ends()[FP.rw] || ends()[0], T = E.T, d = E.d, v = FP.gs * KT, r = v * v / (G0 * Math.tan(rad(30)));
+      const E = ends()[FP.rw] || ends()[0], T = E.Tl, d = E.d, v = FP.gs * KT, r = v * v / (G0 * Math.tan(rad(30)));
+      const TANG = Math.tan(rad(E.gs));   // v1.64: this end's glidepath (was 3° everywhere); T = the landing (displaced) threshold
       const thrH = hAt(T[0], T[1]), refH = E.v && E.v.thrFt != null ? E.v.thrFt / FT : thrH;
-      const RL = len, at = (k, n = [0, 0], w = 0) => [T[0] + d[0] * k + n[0] * w, T[1] + d[1] * k + n[1] * w];
+      const RL = Math.hypot(E.Tf[0] - T[0], E.Tf[1] - T[1]), at = (k, n = [0, 0], w = 0) => [T[0] + d[0] * k + n[0] * w, T[1] + d[1] * k + n[1] * w];
       const xTD = Math.min(300, RL * .3), xStop = Math.max(xTD + 20, RL - 30);
       let pts, ph, sAbeamPt = null, tpaM = tpaOf();
       const straight = !(FP.kind === 'L' || FP.kind === 'R');
@@ -740,12 +748,12 @@
       const near = (Q, from = 0) => { let b = from, bd = 1e12; for (let i = from; i < P.length; i++){ const dd = Math.hypot(P[i].x - Q[0], P[i].z - Q[1]); if (dd < bd){ bd = dd; b = i; } } return b; };
       const iTurn = P.findIndex(p => p.ph === 'final'), sTurn = !straight && iTurn > 0 ? P[iTurn].s : 0;   // where the turn from base to final begins
       const iT = near(T), sT = P[iT].s, iTD = near(at(xTD), iT), sTD = P[iTD].s, sAb = sAbeamPt ? P[near(sAbeamPt)].s : 0;
-      const hTD = hAt(at(xTD)[0], at(xTD)[1]), tch = 50 / FT, hermite = x => { const u = Math.max(0, Math.min(1, x / xTD)), m0 = -TAN3 * xTD; return (2*u**3 - 3*u**2 + 1) * tch + (u**3 - 2*u**2 + u) * m0; };
+      const hTD = hAt(at(xTD)[0], at(xTD)[1]), tch = E.tch, hermite = x => { const u = Math.max(0, Math.min(1, x / xTD)), m0 = -TANG * xTD; return (2*u**3 - 3*u**2 + 1) * tch + (u**3 - 2*u**2 + u) * m0; };
       P.forEach(p => {
         const toThr = sT - p.s, gnd = hAt(p.x, p.z);
         if (p.s <= sT){
           const blend = Math.max(0, Math.min(1, 1 - toThr / NM)) * (thrH - refH);
-          if (straight) p.alt = refH + tch + toThr * TAN3 + blend;
+          if (straight) p.alt = refH + tch + toThr * TANG + blend;
           // pattern (Wayne): TPA (1,000 ft AGL) on the 45° entry and downwind to abeam the threshold; 500 ft AGL where the turn
           // from base to final begins; then down to the threshold crossing height
           // (the 500 ft and the crossing height are above the runway as drawn, the terrain model's threshold height)
@@ -792,7 +800,7 @@
       // altitude tape's cyan bug): pattern TPA to abeam the threshold, 500 ft AGL to the turn to final, then 50 ft over the
       // threshold; straight-in the visual approach's 3° path altitudes at 3, 2 and 1 NM (those inside the start), then the threshold
       const legs = ph.map((name, i) => ({ ph: name, a: pts[i], b: pts[i + 1] }));
-      const tgts = straight ? [3, 2, 1].filter(n => n < +FP.kind).map(n => ({ s: sT - n * NM, ft: (refH + tch + n * NM * TAN3) * FT }))
+      const tgts = straight ? [3, 2, 1].filter(n => n < +FP.kind).map(n => ({ s: sT - n * NM, ft: (refH + tch + n * NM * TANG) * FT }))
         : [{ s: sAb, ft: tpaM * FT }, { s: sTurn, ft: (thrH + 500 / FT) * FT }];
       tgts.push({ s: sT, ft: (thrH + tch) * FT });
       return { P, T: P[P.length - 1].t, sT, E, name, straight, ev, pw, tThr, tTD, mid: !straight && FP.entry === 'mid', legs, tgts };
