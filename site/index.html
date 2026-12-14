@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<!-- Fly the Approach — at any Airport v0.6 (14-Dec-2026, via Netlify preview, Wayne): Share the approach — a Share button in the Fly panel; the link opens the airport in 3-D at the start of that approach, paused, ready to fly (view3d.js v1.58). -->
+<!-- Fly the Approach — at any Airport v0.7 (14-Dec-2026, Wayne): engine sound on a shared link starts in the Fly tap, so it plays on iPhone (view3d.js v1.59). -->
+<!-- v0.6 (14-Dec-2026, via Netlify preview, Wayne): Share the approach — a Share button in the Fly panel; the link opens the airport in 3-D at the start of that approach, paused, ready to fly (view3d.js v1.58). -->
 <!-- v0.5 (13-Dec-2026, via Netlify preview; App Conventions §3j, Wayne): the airport box is the GeezerGeek Pilot shared airport field (ggp-airport.js from the Control Panel): FAA, openAIP, OurAirports by code or name, one list, as every app; no AFAC airstrips (this app opens OurAirports airports). -->
 <!-- Fly the Approach — at any Airport v0.2 (12-Dec-2026): NASR's TPA read as height above the field (live data: 541 of 19,450 US airports carry one, mostly 800 / 1,000 / 1,500). -->
 <!-- v0.4 (12-Dec-2026): name search finds every airport, not only ICAO ones (Oceano -> L52); search rows say Airport, not ICAO airport (Wayne). -->
@@ -788,7 +789,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.6</span>
+    <span class="ver mono">v0.7</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -2908,7 +2909,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.58'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.59'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);

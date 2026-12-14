@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.59 (14-Dec-2026, Wayne): a shared approach's engine sound starts in the Fly tap (silent on iPhone in v1.58).
    v1.58 (14-Dec-2026, Wayne): Share the approach: View3D.setShare(fn) adds a Share button to the Fly panel; View3D.preset({rwy,kind,entry,ac,gs})
    opens a shared approach armed at its start (paused, one Fly button), or the panel with a note when it can't be followed as sent. No-ops unless the page calls them.
    v1.57 (12-Dec-2026, Wayne): Fly panel's Left / Right traffic buttons outlined dashed (published) or dotted (not published) when data.patPub is given; closing the view stops its engine sound.
@@ -1189,8 +1190,9 @@
     const sndOff = () => { if (SND.ctx){ SND.g = 0; SND.master.gain.setTargetAtTime(0, SND.ctx.currentTime, .12); } };
     const SPK = on => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'}</svg>`;
 
-    function flyStart(){
-      F.P = buildFlight(); F.auto = autoPlan(F.P); F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0; sndInit();
+    function flyStart(armed){
+      F.P = buildFlight(); F.auto = autoPlan(F.P); F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
+      if (!armed) sndInit();   // v1.59: armed (shared link): the sound starts in the Fly tap (§8b; iPhone stays silent for an AudioContext made outside a tap)
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
       F.model = aircraft(FP.ac); scene.add(F.model);
       ctl.hidden = true; hud.hidden = true; bar.hidden = false; fhud.hidden = false; bar.innerHTML = barHtml();
@@ -1344,7 +1346,7 @@
         openPanel(); return;
       }
       F.note = null; panel.hidden = true;
-      flyStart(); F.play = false; F.armed = p; F.t = 0; syncBar();
+      flyStart(true); F.play = false; F.armed = p; F.t = 0; syncBar();
       const e = E[FP.rw], sum = [`RWY ${esc(e.id)}`, kindLab(FP.kind) + (/^[LR]$/.test(FP.kind) ? ' · ' + (FP.entry === 'mid' ? tx('cross midfield', 'cruce a medio campo') : tx('45° to downwind', '45° a favor del viento')) : ''),
         FP.ac === 'high' ? tx('High-wing', 'Ala alta') : tx('Low-wing', 'Ala baja'), FP.gs + ' kt'].join(' · ');
       arm.innerHTML = `<div class="v3-arm-box"><div class="v3-arm-t">${tx('Shared approach', 'Aproximación compartida')}</div><div class="v3-arm-s">${sum}</div>
