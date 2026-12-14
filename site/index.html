@@ -922,7 +922,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
             </ul></div>
           <div class="opts"><label><input type="checkbox" id="optPat" checked> <span data-es="Circuitos de tránsito (rayas: lado publicado · puntos: no publicado, solo con el ATC)">Traffic patterns (dashed: published side · dotted: not published, ATC only)</span></label><label><span data-es="Ancho del circuito">Pattern width</span> <input class="fld small" id="patW" inputmode="decimal" value="0.75" style="width:60px" aria-label="Pattern width in nautical miles" data-es-aria-label="Ancho del circuito en millas náuticas"> NM</label></div>
           <p class="status pat-note" id="patNote" hidden></p>
-          <div class="opts"><label><input type="checkbox" id="optVis"> <span data-es="Aproximaciones visuales (orientativas)">Visual approaches (advisory)</span></label><label id="visLenRow" hidden><span data-es="Largo del final">Final length</span> <input class="fld small" id="visLen" inputmode="decimal" value="5" style="width:56px" aria-label="Visual approach final length in nautical miles" data-es-aria-label="Largo del final de la aproximación visual en millas náuticas"> NM</label><label id="visGpRow" hidden><span data-es="Senda de planeo">Glidepath</span> <select class="fld small" id="visGp" style="width:auto;min-width:13.5em;font-family:inherit" aria-label="Visual approach glidepath angle" data-es-aria-label="Ángulo de la senda de planeo de la aproximación visual"><option value="pub" data-es="Publicada (si no, 3°)">Published (else 3°)</option><option value="3">3.0°</option><option value="3.5">3.5°</option><option value="4">4.0°</option><option value="4.5">4.5°</option></select></label></div>
+          <div class="opts"><label><input type="checkbox" id="optVis"> <span data-es="Aproximaciones visuales (orientativas)">Visual approaches (advisory)</span></label><label id="visLenRow" hidden><span data-es="Largo del final">Final length</span> <input class="fld small" id="visLen" inputmode="decimal" value="5" style="width:56px" aria-label="Visual approach final length in nautical miles" data-es-aria-label="Largo del final de la aproximación visual en millas náuticas"> NM</label><label id="visGpRow" hidden><span data-es="Senda de planeo">Glidepath</span> <select class="fld small" id="visGp" style="width:auto;min-width:13.5em;max-width:100%;font-family:inherit" aria-label="Visual approach glidepath angle" data-es-aria-label="Ángulo de la senda de planeo de la aproximación visual"><option value="pub" data-es="Publicada (si no, 3°)">Published (else 3°)</option><option value="3">3.0°</option><option value="3.5">3.5°</option><option value="4">4.0°</option><option value="4.5">4.5°</option></select></label></div>
           <p class="vis-note" id="visNote" hidden data-es="<b>Solo orientativas</b> · para conciencia situacional · no aptas para navegación · <button class=&quot;linkbtn&quot; type=&quot;button&quot; id=&quot;visShow&quot;>precaución completa</button>"><b>Advisory only</b> · for situational awareness · not for navigation · <button class="linkbtn" type="button" id="visShow">full caution</button></p>
           <div id="visOut"></div>
           <div class="status" id="outStatus" role="status" aria-live="polite"></div>
@@ -2298,9 +2298,16 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     return true;
   }
 
+  // v0.9 (Wayne): the Published choice names each runway end's published angle, e.g. "Published: 09 3.30° · 27 3.50°"
+  function gpOptLabel(){
+    const o = $('visGp') && $('visGp').querySelector('option[value="pub"]'); if (!o || !geo) return;
+    const pr = geo.prim, pub = v => v > 0 && v < 10, A = pub(pr.vgA), B = pub(pr.vgB);
+    const one = (lab, v) => `${lab || '?'} ${pub(v) ? v.toFixed(2) + '°' : tx('3° (none)', '3° (ninguna)')}`;
+    o.textContent = A || B ? `${tx('Published', 'Publicada')}: ${one(pr.labA, pr.vgA)} · ${one(pr.labB, pr.vgB)}` : tx('Published: none here (3°)', 'Publicada: ninguna aquí (3°)');
+  }
   function draw(){
     if (!geo){ if ($('obsNote')) $('obsNote').hidden = true; drawPointOnly(); return; }
-    setOut(true);
+    setOut(true); gpOptLabel();
     const Ly = layers(), pr = geo.prim, b = brg(pr.a, pr.b);
     $('btnResetEnds').hidden = !manualEnds || EMBED;   // v1.29
     if (!vis || vis.key !== visKey()) visUpdate();   // v0.67; v1.27: worked out even with the box off, so Fly the approach can grey out finals that fail it
