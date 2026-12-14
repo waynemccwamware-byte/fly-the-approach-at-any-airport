@@ -1337,6 +1337,7 @@
       else if (/^[LR]$/.test(FP.kind) && FP.entry !== want.entry) notes.push(tx('The midfield crossing isn\'t offered here; the 45° entry is set instead.', 'Aquí no se ofrece el cruce a medio campo; se puso la entrada a 45°.'));
       if (!ready) notes.push(tx('The terrain checks hadn\'t finished loading, so the choices may still change.', 'La revisión de terreno no terminó de cargar, así que las opciones aún pueden cambiar.'));
       const anyOk = E.some((x, i) => rwOk(i));
+      if (notes.length && anyOk && (FP.rw !== want.rw || FP.kind !== want.kind)) notes.push(tx(`Set instead: RWY ${esc(E[FP.rw].id)}, ${kindLab(FP.kind).toLowerCase()}. Pick another below, or tap Fly.`, `Se puso en su lugar: RWY ${esc(E[FP.rw].id)}, ${kindLab(FP.kind).toLowerCase()}. Elige otra abajo o toca Volar.`));
       if (notes.length || !anyOk){
         F.note = [`<b>${tx('Shared approach', 'Aproximación compartida')}:</b> ` + (notes.length ? notes[0] : '')].concat(notes.slice(1));
         if (!notes.length) F.note = null;
