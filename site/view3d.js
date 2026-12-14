@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.63 (14-Dec-2026, Wayne): tighter — 0.2 NM and 200 ft, closest 3 labeled.
    v1.62 (14-Dec-2026, Wayne): only obstacles within 0.3 NM of the finals / pattern legs and within 300 ft of the path get symbols and labels (closest 5).
    v1.61 (14-Dec-2026, Wayne): obstacle labels only for the closest few to the final or pattern (at most 5 plus the tallest), shorter text.
    v1.60 (14-Dec-2026, Wayne): obstacles drawn by FAA type from the shared site/obstacles.js (GGP_OBS.scene): lattice masts, pylons and
@@ -548,13 +549,13 @@
       // centerline, out to 5 NM), or the tallest one drawn. The full list stays in the obstacle note under the map.
       const tpa3 = data.tpaM != null ? data.tpaM : (hAt(A[0], A[1]) + hAt(B[0], B[1])) / 2 + 1000 / FT, tan3 = Math.tan(rad(3));
       const shown = (data.obstacles || []).filter(o => nearPath(toXZ([o.lat, o.lon]))), tallest = shown.reduce((t, o) => !t || o.msl > t.msl ? o : t, null);
-      // v1.62 (Wayne, KSBA: tighten the vertical and lateral proximity): an obstacle is "near" only when it is within 0.3 NM
-      // laterally of where the aircraft flies AND its top comes within 300 ft of that flight path (or above it):
-      //   finals — 0.3 NM either side of an extended centerline, out to 5 NM; margin to the 3° path (50 ft over the threshold);
-      //   pattern — 0.3 NM of a drawn pattern leg (or 3 NM of the runway midpoint if no pattern is drawn); margin to TPA.
-      // Only near obstacles get the distance symbol and ground-to-top line, and the closest 5 of them a label. Every obstacle
+      // v1.62/v1.63 (Wayne, KSBA: tighten the vertical and lateral proximity): an obstacle is "near" only when it is within 0.2 NM
+      // laterally of where the aircraft flies AND its top comes within 200 ft of that flight path (or above it):
+      //   finals — 0.2 NM either side of an extended centerline, out to 5 NM; margin to the 3° path (50 ft over the threshold);
+      //   pattern — 0.2 NM of a drawn pattern leg (or 3 NM of the runway midpoint if no pattern is drawn); margin to TPA.
+      // Only near obstacles get the distance symbol and ground-to-top line, and the closest 3 of them a label. Every obstacle
       // in the 3-D area is still drawn as its model; the full 10 NM list stays in the note under the map.
-      const LAT = .3 * NM, VERT = 300 / FT;
+      const LAT = .2 * NM, VERT = 200 / FT;   // v1.63 (Wayne: still ~2× too many labels): was 0.3 NM / 300 ft, 5 labels
       const segD = (P, a, b) => { const vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1, k = Math.max(0, Math.min(1, ((P[0] - a[0]) * vx + (P[1] - a[1]) * vz) / L2)); return Math.hypot(P[0] - a[0] - k * vx, P[1] - a[1] - k * vz); };
       const legsXZ = data.pattern && data.pattern.legs ? data.pattern.legs.map(([p, q]) => [toXZ(p), toXZ(q)]) : null;
       const margin = o => { const P = toXZ([o.lat, o.lon]), top = o.msl / FT; let m = Infinity;
@@ -565,7 +566,7 @@
         return m; };
       const nearSet = new Set(), ranked = [];
       shown.forEach(o => { const m = margin(o); if (isFinite(m)){ nearSet.add(o); ranked.push([o, m]); } });
-      const keySet = new Set(ranked.sort((a, b) => a[1] - b[1]).slice(0, 5).map(x => x[0]));
+      const keySet = new Set(ranked.sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]));
       const keyObs = o => keySet.has(o);
       // v1.60 (14-Dec-2026, Wayne): each obstacle drawn by its FAA type at true size, painted and lit from its FAA codes, with
       // pylons joined by wires and a chart symbol that fades in with distance (shared site/obstacles.js, GGP_OBS.scene).
