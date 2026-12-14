@@ -1,6 +1,9 @@
-// Copied from Fly the Route (keep in step), 14-Dec-2026; v0.2 adds ?meta=1 (the layer's own description, for its last-edit date),
+// Shared by Fly the Route, Fly the Approach and Mexican Airstrips (keep the three identical; App Conventions §3m).
+// v0.3 (14-Dec-2026, Wayne: the FAA's "Too many requests"): good answers kept in Netlify's CDN for a day (durable, shared by everyone,
+// stale for up to a week while refreshing, cleared by a deploy); errors, including the FAA's 200-with-error-body, never kept.
+// v0.2 (14-Dec-2026) adds ?meta=1 (the layer's own description, for its last-edit date),
 // used by the shared site/obstacles.js. Fly the Route — v0.1 (10-Dec-2026): pass-through to the FAA's Aeronautical Data Delivery Service (ADDS) open-data
-// feature services, used only if the browser can't query them directly (CORS). Read-only; a fixed list of services.
+// feature services (Fly the Route sends every FAA query through here since its v1.20). Read-only; a fixed list of services.
 // Source: FAA AIS on ArcGIS Online, https://adds-faa.opendata.arcgis.com (public, no key).
 // No npm packages (App Conventions §1).
 //
@@ -17,9 +20,13 @@ exports.handler = async (event) => {
   try {
     const res = await fetch(url);
     const body = await res.text();
+    let good = res.ok; if (good){ try { good = !JSON.parse(body).error; } catch (e){ good = false; } }
     return {
       statusCode: res.status,
-      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': res.ok ? 'public, max-age=21600' : 'no-store' },
+      headers: good
+        ? { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600',
+            'Netlify-CDN-Cache-Control': 'public, durable, max-age=86400, stale-while-revalidate=604800', 'Netlify-Vary': 'query' }
+        : { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store' },
       body,
     };
   } catch (e) {
