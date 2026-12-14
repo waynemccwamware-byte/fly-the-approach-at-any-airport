@@ -1,4 +1,7 @@
-/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.0, 14-Dec-2026 (Wayne)
+/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.2, 14-Dec-2026 (Wayne)
+   v1.2: buildings use one material per mesh (a material array broke the 3-D view's overlay rebuild: KLGA showed no obstacles);
+         every lit structure keeps a steady red tip light, beside any strobes
+   v1.1: thin structures widened with distance to stay ~5 px across; ground-to-top line stronger; chart symbol from ~1.2 km
    Copy this file unchanged between apps (App Conventions §3k); never edit a copy in place.
 
    Wayne (14-Dec-2026): "as thorough a portrayal of obstacles as possible", and each one drawn as realistically as the
@@ -204,10 +207,12 @@
       const add = (y, color, mode, px) => light(g, y, color, mode, px, mode === 'strobe' ? seed(o) : 0);   // strobes on different structures aren't in step
       if (c === 'R' || c === 'L') lv.forEach((y, i) => add(y, 0xff2a1a, 'steady', i ? 6 : 7));
       else if (c === 'D'){ add(hTop, 0xffffff, 'strobe', 10); lv.forEach((y, i) => add(y - 1, 0xff2a1a, 'steady', i ? 5 : 6)); }
-      else if (c === 'H' || c === 'S'){ lv.forEach((y, i) => add(y, 0xffffff, 'strobe', i ? 10 : 12)); if (c === 'H') add(hTop - 1, 0xff2a1a, 'steady', 6); }
+      else if (c === 'H' || c === 'S'){ lv.forEach((y, i) => add(y, 0xffffff, 'strobe', i ? 10 : 12)); }
       else if (c === 'M') lv.forEach((y, i) => add(y, 0xffffff, 'strobe', i ? 8 : 10));
       else if (c === 'W') add(hTop, 0xff2a1a, 'sync', 8);
       else if (c === 'C') lv.forEach((y, i) => add(y, 0xffffff, 'seq' + i, 9));
+      // v1.2 (Wayne): every lit structure keeps a steady red light at its tip, day and night, beside any strobes (not for N none / U unknown)
+      if ('HSMCF'.includes(c) && c) add(hTop + .5, 0xff2a1a, 'steady', 6);
     }
     const seed = o => hash(o.id || (o.lat + ',' + o.lon));
 
@@ -243,7 +248,9 @@
       const g = new THREE.Group(), r = seed(o), sx = Math.max(15, Math.min(60, h * (.45 + .3 * r))), sz = sx * (.55 + .4 * ((r * 7) % 1));
       const geo = new THREE.BoxGeometry(sx, h, sz), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++){ const face = Math.floor(i / 4); const w = face < 2 ? sz : face < 4 ? sx : sx; uv.setXY(i, uv.getX(i) * w / 16, uv.getY(i) * (face === 2 || face === 3 ? sz / 16 : h / 7)); }
-      const roof = solid(0x6e6a64), m = new THREE.Mesh(geo, [facMat, facMat, roof, roof, facMat, facMat]); m.castShadow = true; m.position.y = h / 2; g.add(m);
+      // one material per mesh (v1.2): the apps' 3-D view disposes overlays as mesh.material.dispose(), which a material array breaks
+      const m = new THREE.Mesh(geo, facMat); m.castShadow = true; m.position.y = h / 2; g.add(m);
+      const roof = box(sx * .98, .6, sz * .98, solid(0x6e6a64)); roof.position.y = h + .3; g.add(roof);
       g.rotation.y = r * Math.PI; return g;
     }
     function turbine(o, h, t0){
@@ -335,11 +342,13 @@
       const lg = new THREE.Group(); lg.position.copy(m.position); group.add(lg);
       lightsFor(lg, o, kind === 'turbine' ? m.userData.lightY : h);
       // distance aids: 1-px line from the ground to the top, and the chart symbol at the top
-      const lm = new THREE.LineBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: 0, depthWrite: false }); mats.push(lm);
+      const lm = new THREE.LineBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .55, depthWrite: false }); mats.push(lm);
       const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, h, 0)]), lm); ln.position.copy(m.position); ln.renderOrder = 8; group.add(ln);
       const sm = new THREE.SpriteMaterial({ map: tex.sym, transparent: true, opacity: 0, depthWrite: false, depthTest: false }); mats.push(sm);
       const sy = new THREE.Sprite(sm); sy.center.set(.5, 0); sy.position.set(P[0], Y(g) + h, P[1]); sy.renderOrder = 10; group.add(sy);
-      far.push({ lm, sm, sy, base: m.position.clone() });
+      // footprint width of the solid parts (meshes only), so tick() can keep the structure at least a few pixels wide
+      let wM = 2; { const bb = new THREE.Box3(); m.updateMatrixWorld(true); m.traverse(c => { if (c.isMesh) bb.expandByObject(c); }); if (!bb.isEmpty()){ const sz = bb.getSize(new THREE.Vector3()); wM = Math.max(.5, Math.min(sz.x, sz.z)); } }
+      far.push({ lm, sm, sy, base: m.position.clone(), m, wM, kind, parts: m.children.filter(c => c.isMesh) });   // guy wires and the like aren't widened
     });
     // wires
     const wirePts = [];
@@ -367,12 +376,15 @@
         else if (L.mode.startsWith('seq')){ const i = +L.mode.slice(3); on = ((t * 60 / 60 - i * .12) % 1 + 1) % 1 < .1 ? 1 : 0; }
         L.sp.material.opacity = on; L.sp.scale.setScalar(Math.max(.8, L.px * k)); });
       spinners.forEach(S => { S.rot.rotation.x = S.a + t * S.w; });
-      far.forEach(F => { const d = camera.position.distanceTo(F.base), f = Math.max(0, Math.min(1, (d - 2500) / 3500));
-        F.lm.opacity = .25 + .6 * f; F.sm.opacity = f; F.sy.visible = f > .01; const sc = 13 * d * fovK; F.sy.scale.set(sc * .8, sc, 1); });
+      far.forEach(F => { const d = camera.position.distanceTo(F.base), f = Math.max(0, Math.min(1, (d - 1200) / 2300));
+        F.lm.opacity = .55 + .35 * f; F.sm.opacity = f; F.sy.visible = f > .01; const sc = 13 * d * fovK; F.sy.scale.set(sc * .8, sc, 1);
+        // v1.1 (Wayne, KLGA: "no obstacles at all"): at true size a mast or pole is under a pixel wide a mile or two out. Like
+        // ForeFlight, widen it (not taller) so it stays about 5 px across; buildings and other bulky shapes are left alone.
+        if (F.kind !== 'bldg' && F.kind !== 'plant' && F.kind !== 'cooling'){ const px = F.wM / Math.max(1e-6, d * fovK), k = px < 5 ? 5 / px : 1; const s = Math.min(k, 40); F.parts.forEach(c => { c.scale.x = c.scale.z = s; }); } });
     }
     function dispose(){ group.traverse(c => { if (c.geometry) c.geometry.dispose(); }); mats.forEach(m => m.dispose()); Object.values(tex).forEach(t => t.dispose()); }
     return { group, tick, dispose, count: items.length };
   }
 
-  window.GGP_OBS = { version: '1.0', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
+  window.GGP_OBS = { version: '1.2', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
 })();
