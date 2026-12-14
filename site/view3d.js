@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.66 (14-Dec-2026, Wayne): Labels on / off in the flight bar (3-D labels and the obstacles' distance symbols), before Change and End (App Conventions §3h); v1.65 had it after End.
    v1.64 (14-Dec-2026, Wayne, KSAN RWY 27): each end's glidepath from data.gp — angle and TCH (FAA published or chosen, else 3° / 50 ft),
    aimed at the landing (displaced) threshold — for the visual-approach lines, Fly the approach's descent and flare, PFD targets and labels.
    v1.63 (14-Dec-2026, Wayne): tighter — 0.2 NM and 200 ft, closest 3 labeled.
@@ -1151,8 +1152,8 @@
         <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}</div>
         <div class="v3-grp"><button type="button" class="snd" data-snd="1" aria-pressed="${SND.on}" aria-label="${SND.on ? tx('Engine sound on: tap to mute', 'Sonido del motor encendido: toca para silenciar') : tx('Engine sound muted: tap to turn on', 'Sonido del motor silenciado: toca para encender')}" title="${SND.on ? tx('Mute engine sound', 'Silenciar el motor') : tx('Turn on engine sound', 'Encender el sonido del motor')}">${SPK(SND.on)}</button></div>
         <div class="v3-grp cams">${b('cam', 'chase', tx('Chase', 'Seguir'))}${b('cam', 'orbit', tx('Orbit', 'Orbitar'))}${b('cam', 'pilot', tx('Pilot', 'Piloto'))}</div>
-        <div class="v3-grp"><button type="button" data-redo="1">${tx('Change', 'Cambiar')}</button><button type="button" data-end="1">${tx('End', 'Terminar')}</button></div>
-        <div class="v3-grp"><button type="button" data-labels="1" aria-pressed="${LABELS_ON}" title="${tx('Show or hide the labels in the 3-D view and the obstacle markers', 'Mostrar u ocultar las etiquetas de la vista 3-D y las marcas de obstáculos')}">${tx('Labels', 'Etiquetas')}</button></div>`;
+        <div class="v3-grp"><button type="button" data-labels="1" aria-pressed="${LABELS_ON}" title="${tx('Show or hide the labels in the 3-D view and the obstacle markers', 'Mostrar u ocultar las etiquetas de la vista 3-D y las marcas de obstáculos')}">${tx('Labels', 'Etiquetas')}</button></div>
+        <div class="v3-grp"><button type="button" data-redo="1">${tx('Change', 'Cambiar')}</button><button type="button" data-end="1">${tx('End', 'Terminar')}</button></div>`;
     }
     bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
       if (F.armed) disarm();
