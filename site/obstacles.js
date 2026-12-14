@@ -1,4 +1,5 @@
-/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.3, 14-Dec-2026 (Wayne)
+/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.4, 14-Dec-2026 (Wayne)
+   v1.4: opt.flag(o) lets the app choose which obstacles get the distance symbol and line
    v1.3: chart symbol and ground-to-top line only on thin structures 100 ft AGL or taller; fence, control tower and equipment models
    v1.2: buildings use one material per mesh (a material array broke the 3-D view's overlay rebuild: KLGA showed no obstacles);
          every lit structure keeps a steady red tip light, beside any strobes
@@ -19,7 +20,7 @@
      GGP_OBS.load({ lat, lon, nm, proxy, file })  -> Promise<{ rows, src, edited, checked, failed }>
      GGP_OBS.typeName(t, es) · lightName(c, es) · markName(c, es) · accText(o, es) · jdIso(jd)
      GGP_OBS.tip(o, { es, distNM, fmtDate, note })   -> tooltip HTML for one obstacle
-     GGP_OBS.scene(THREE, list, { toXZ, hAt, Y, hPx })  -> { group, tick(camera, nowMs), dispose(), count }
+     GGP_OBS.scene(THREE, list, { toXZ, hAt, Y, hPx, flag })   flag(o) -> true: distance symbol + line for o  -> { group, tick(camera, nowMs), dispose(), count }
 
    3-D. One model per FAA type, at true size (AGL from the FAA; the base stands on the app's terrain model): lattice masts
    (guyed when 400 ft AGL or taller), transmission pylons joined by sagging wires, stacks, buildings, wind turbines with
@@ -361,7 +362,7 @@
       // distance aids: 1-px line from the ground to the top, and the chart symbol at the top — v1.3 (Wayne, KSBA: a field of
       // red symbols over what are mostly buildings and light poles): only thin structures (masts, pylons, poles, stacks,
       // cranes, turbines, spires, wire spans) 100 ft AGL or taller get them; buildings, tanks and low items read as themselves
-      const aid = THIN.has(kind) && o.agl >= 100;
+      const aid = opt.flag ? !!opt.flag(o) : THIN.has(kind) && o.agl >= 100;   // v1.4: the app may decide (Fly views: near the flight path)
       const lm = new THREE.LineBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .55, depthWrite: false }); mats.push(lm);
       const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, h, 0)]), lm); ln.position.copy(m.position); ln.renderOrder = 8; ln.visible = aid; group.add(ln);
       const sm = new THREE.SpriteMaterial({ map: tex.sym, transparent: true, opacity: 0, depthWrite: false, depthTest: false }); mats.push(sm);
@@ -406,5 +407,5 @@
     return { group, tick, dispose, count: items.length };
   }
 
-  window.GGP_OBS = { version: '1.3', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
+  window.GGP_OBS = { version: '1.4', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
 })();
