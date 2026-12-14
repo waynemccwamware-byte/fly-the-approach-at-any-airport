@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.61 (14-Dec-2026, Wayne): obstacle labels only for the closest few to the final or pattern (at most 5 plus the tallest), shorter text.
    v1.60 (14-Dec-2026, Wayne): obstacles drawn by FAA type from the shared site/obstacles.js (GGP_OBS.scene): lattice masts, pylons and
    wires, stacks, buildings, wind turbines, tanks …, paint and lights from the FAA codes; barber pole only if obstacles.js is missing.
    v1.59 (14-Dec-2026, Wayne): a shared approach's engine sound starts in the Fly tap (silent on iPhone in v1.58).
@@ -546,9 +547,18 @@
       // centerline, out to 5 NM), or the tallest one drawn. The full list stays in the obstacle note under the map.
       const tpa3 = data.tpaM != null ? data.tpaM : (hAt(A[0], A[1]) + hAt(B[0], B[1])) / 2 + 1000 / FT, tan3 = Math.tan(rad(3));
       const shown = (data.obstacles || []).filter(o => nearPath(toXZ([o.lat, o.lon]))), tallest = shown.reduce((t, o) => !t || o.msl > t.msl ? o : t, null);
-      const keyObs = o => { if (o === tallest) return true; const P = toXZ([o.lat, o.lon]), top = o.msl / FT; if (tpa3 - top < 500 / FT) return true;
-        return [[A, -1], [B, 1]].some(([T, sgn]) => { const dx = P[0] - T[0], dz = P[1] - T[1], s = sgn * (dx * ux + dz * uz), c = Math.abs(-dx * uz + dz * ux);
-          return s > 0 && s <= 5 * NM && c <= NM / 2 && hAt(T[0], T[1]) + 50 / FT + s * tan3 - top < 300 / FT; }); };
+      // v1.61 (Wayne, KLGA: too much text): rank the shown obstacles by how close their tops come to where the aircraft flies —
+      // the 3° final (half a NM either side of an extended centerline, out to 5 NM; margin to the path) or the pattern (within
+      // 3 NM of the runway midpoint; margin to TPA) — and label only the closest few: final margin under 200 ft or pattern
+      // margin under 500 ft, at most 5, plus the tallest. Every obstacle is still drawn; the full list stays in the note under the map.
+      const margin = o => { const P = toXZ([o.lat, o.lon]), top = o.msl / FT; let m = Infinity;
+        if (Math.hypot(P[0] - mid3[0], P[1] - mid3[1]) <= 3 * NM && tpa3 - top < 500 / FT) m = Math.min(m, (tpa3 - top) - 300 / FT);   // put on the final's 200 ft scale
+        [[A, -1], [B, 1]].forEach(([T, sgn]) => { const dx = P[0] - T[0], dz = P[1] - T[1], s = sgn * (dx * ux + dz * uz), c = Math.abs(-dx * uz + dz * ux);
+          if (s > 0 && s <= 5 * NM && c <= NM / 2){ const cl = hAt(T[0], T[1]) + 50 / FT + s * tan3 - top; if (cl < 200 / FT) m = Math.min(m, cl); } });
+        return m; };
+      const keySet = new Set(shown.map(o => [o, margin(o)]).filter(x => isFinite(x[1])).sort((a, b) => a[1] - b[1]).slice(0, 5).map(x => x[0]));
+      if (tallest) keySet.add(tallest);
+      const keyObs = o => keySet.has(o);
       // v1.60 (14-Dec-2026, Wayne): each obstacle drawn by its FAA type at true size, painted and lit from its FAA codes, with
       // pylons joined by wires and a chart symbol that fades in with distance (shared site/obstacles.js, GGP_OBS.scene).
       // The barber pole below stays only as the fallback if obstacles.js didn't load.
@@ -558,7 +568,7 @@
         if (!obs3d){ const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12, 1, false), new THREE.MeshLambertMaterial({ map: stripes() }));
           m.position.set(P[0], Y(g) + h / 2, P[1]); m.castShadow = true; over.add(m);
           const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 1.5, 12), new THREE.MeshBasicMaterial({ color: 0x20242b })); cap.position.set(P[0], Y(g) + h + .75, P[1]); over.add(cap); }
-        if (keyObs(o)) over.add(label(`${o.typeName ? o.typeName + ' ' : ''}${fmt(o.msl)}' MSL (${o.agl}' AGL)`, '#ff8a75', P[0], Y(g) + h + 25, P[1])); });
+        if (keyObs(o)) over.add(label(`${o.typeName ? o.typeName + ' ' : ''}${fmt(o.msl)}' (${o.agl}' AGL)`, '#ff8a75', P[0], Y(g) + h + 25, P[1])); });
       if (BLDF) addBuildings();
       if (data.xp){ const g = xpGroup(data.xp); g.scale.y = 1; over.add(g); }
       // sun shadows centered on the ramp (X-Plane tab) or the airstrip middle
