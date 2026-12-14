@@ -1,4 +1,5 @@
-/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.4, 14-Dec-2026 (Wayne)
+/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.5, 14-Dec-2026 (Wayne)
+   v1.5: FAA error replies retried (3 tries); load() returns addsFailed when only the Mexico file answered
    v1.4: opt.flag(o) lets the app choose which obstacles get the distance symbol and line
    v1.3: chart symbol and ground-to-top line only on thin structures 100 ft AGL or taller; fence, control tower and equipment models
    v1.2: buildings use one material per mesh (a material array broke the 3-D view's overlay rebuild: KLGA showed no obstacles);
@@ -17,7 +18,7 @@
    Codes (FAA DDOF ReadMe, 21-May-2026): lighting R D H M S F C W L N U; marking P W M F S N U; horizontal accuracy 1-9
    (±20 ft … ±1 NM, 9 unknown); vertical A-I (±3 ft … ±1,000 ft, I unknown); verified O / unverified U.
 
-     GGP_OBS.load({ lat, lon, nm, proxy, file })  -> Promise<{ rows, src, edited, checked, failed }>
+     GGP_OBS.load({ lat, lon, nm, proxy, file })  -> Promise<{ rows, src, edited, checked, failed, addsFailed }>
      GGP_OBS.typeName(t, es) · lightName(c, es) · markName(c, es) · accText(o, es) · jdIso(jd)
      GGP_OBS.tip(o, { es, distNM, fmtDate, note })   -> tooltip HTML for one obstacle
      GGP_OBS.scene(THREE, list, { toXZ, hAt, Y, hPx, flag })   flag(o) -> true: distance symbol + line for o  -> { group, tick(camera, nowMs), dispose(), count }
@@ -55,9 +56,14 @@
     for (let page = 0; page < 12; page++){
       const p = new URLSearchParams({ svc: 'Digital_Obstacle_File', where: '1=1', geometry: env, geometryType: 'esriGeometryEnvelope', inSR: '4326',
         spatialRel: 'esriSpatialRelIntersects', outFields: FIELDS, returnGeometry: 'false', orderByFields: 'OBJECTID', resultOffset: String(off), resultRecordCount: '2000', f: 'json' });
+      // v1.5 (Wayne, KSAN showed no obstacles): the FAA service sometimes answers 200 with an error body; that, like a timeout
+      // or an HTTP error, is retried (3 tries, short pauses) before the whole lookup counts as failed
       let j = null;
-      for (let tries = 0; tries < 2 && !j; tries++){ try { const r = await tm(proxy + '?' + p, 25000); if (r.ok) j = await r.json(); } catch (e) { /* retry once */ } }
-      if (!j || j.error || !j.features) throw new Error('ADDS');
+      for (let tries = 0; tries < 3 && !j; tries++){
+        if (tries) await new Promise(ok => setTimeout(ok, 700 * tries));
+        try { const r = await tm(proxy + '?' + p, 25000); if (r.ok){ const x = await r.json(); if (x && !x.error && Array.isArray(x.features)) j = x; } } catch (e) { /* retry */ }
+      }
+      if (!j) throw new Error('ADDS');
       j.features.forEach(f => { const o = fromAdds(f.attributes || f.properties || {}); if (o) rows.push(o); });
       if (!j.exceededTransferLimit || !j.features.length) break; off += j.features.length;
     }
@@ -82,12 +88,14 @@
       o.proxy ? adds(o.lat, o.lon, nm, o.proxy).catch(() => null) : Promise.resolve(null),
       useFile ? file(o.file).catch(() => null) : Promise.resolve(null),
       o.proxy ? addsEdited(o.proxy) : Promise.resolve(null)]);
-    if (!a && !f) return { rows: [], src: '', edited: null, checked: null, failed: true };
+    if (!a && !f) return { rows: [], src: '', edited: null, checked: null, failed: true, addsFailed: !!o.proxy };
     const m = new Map(); let k = 0;
     (a || []).forEach(r => m.set(r.id || 'a' + k++, r));
     if (f) f.rows.forEach(r => { if (!near(r, o.lat, o.lon, nm)) return; const id = r.id || 'f' + k++, old = m.get(id);
       if (!old || +r.jd > +old.jd) m.set(id, old ? Object.assign({}, old, r, { study: old.study, city: old.city, state: old.state, mark: r.mark !== 'U' ? r.mark : old.mark }) : r); });
-    return { rows: [...m.values()], src: a && f ? 'adds+file' : a ? 'adds' : 'file', edited: a ? ed : null, checked: f ? f.checked : null, failed: false };
+    // v1.5: addsFailed = the FAA service didn't answer, so only the Mexico file's rows are here; outside Mexico the app should
+    // treat that as a failed load (KSAN had shown "none" this way), not as "no obstacles"
+    return { rows: [...m.values()], src: a && f ? 'adds+file' : a ? 'adds' : 'file', edited: a ? ed : null, checked: f ? f.checked : null, failed: false, addsFailed: !a && !!o.proxy };
   }
 
   /* ---------------- words ---------------- */
@@ -407,5 +415,5 @@
     return { group, tick, dispose, count: items.length };
   }
 
-  window.GGP_OBS = { version: '1.4', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
+  window.GGP_OBS = { version: '1.5', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
 })();
