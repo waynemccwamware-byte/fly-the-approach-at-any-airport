@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach — at any Airport v0.11 (14-Dec-2026, Wayne, KSAN: 2-D map overrun by obstacles): full symbol + label only for obstacles within 0.2 NM / 200 ft of a final or pattern leg and those at or above TPA; the rest as faint canvas dots (tap for details); all symbols from zoom 15, labels from 16. -->
 <!-- Fly the Approach — at any Airport v0.10 (14-Dec-2026, Wayne; KSAN showed "none in the FAA's list"): when the FAA obstacle service doesn't answer, outside Mexico that is shown as a failed load and retried in 20 s, not as "no obstacles"; obstacles.js v1.5 retries FAA error replies. -->
 <!-- Fly the Approach — at any Airport v0.9 (14-Dec-2026, via Netlify preview, Wayne; KSAN RWY 27): a Glidepath setting beside Final length — Published (default: the FAA's visual glide path angle and threshold crossing height per runway end, from NASR; elsewhere 3.00° / 50 ft) or 3.0 / 3.5 / 4.0 / 4.5°. Paths aim at the landing (displaced) threshold, not the pavement end; the terrain clearance surface stays 1° below the path. Visual-approach checks, map and 3-D lines, fixes, Fly the approach's descent and PFD targets follow it; a shared approach carries a chosen angle (&gp=). view3d.js v1.64. -->
 <!-- Fly the Approach — at any Airport v0.8 (14-Dec-2026, via Netlify preview, Wayne): obstacles for any airport the FAA covers (FAA DOF through ADDS, netlify/functions/adds.js; Mexico merged with the weekly Daily-DOF file), drawn in 3-D by FAA type with paint and lights from the FAA codes, wires between pylons, distance symbols (shared site/obstacles.js v1.0, view3d.js v1.60); fuller FAA tooltips (marking, accuracy, study). -->
@@ -793,7 +794,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.10</span>
+    <span class="ver mono">v0.11</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -2296,9 +2297,46 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     map.on('click', onMapClick);
     if (TOUCH) map.on('zoomend', () => { if (xpLayer && xpObjs.length) xpDraw(); });   // v0.46: grab areas follow the zoom
     overlay = L.layerGroup().addTo(map);
+    obsLayer2d = L.layerGroup().addTo(map); map.on('zoomend', () => drawObs2D());   // v0.11: the obstacle layer redraws with the zoom
     return true;
   }
 
+  // ---------- v0.11 (14-Dec-2026, Wayne, KSAN: the 2-D map overrun by 2,615 obstacles): thinned by relevance and zoom ----------
+  // Full chart symbol + MSL (AGL) label: obstacles near where the aircraft flies (within 0.2 NM laterally and 200 ft vertically
+  // of a final — the end's glidepath from its landing threshold, out to 5 NM — or of a drawn pattern leg at TPA; the same test as
+  // the 3-D view) and every obstacle whose top reaches TPA or higher. All others: small faint dots on one canvas layer, no label
+  // (tap for the FAA details). From zoom 15 every obstacle gets the full symbol, from zoom 16 its label too.
+  let obsLayer2d = null, obsList2d = [], obsCanvas = null;
+  const OBS_ALL_Z = 15, OBS_LBL_Z = 16, OBS_LAT_M = 0.2 * 1852, OBS_VERT_FT = 200;
+  function obsKey2d(){
+    if (!geo) return () => false;
+    const pr = geo.prim, c0 = [(pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2], kx = 111320 * Math.cos(rad(c0[0])), ky = 110574;
+    const xy = p => [(p[1] - c0[1]) * kx, (p[0] - c0[0]) * ky];
+    const segD = (P, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy || 1, k = Math.max(0, Math.min(1, ((P[0] - a[0]) * vx + (P[1] - a[1]) * vy) / L2)); return Math.hypot(P[0] - a[0] - k * vx, P[1] - a[1] - k * vy); };
+    const fieldFt = rec && rec.elev_m != null ? ft(rec.elev_m) : 0, tpa = tpaFt() != null ? tpaFt() : fieldFt + 1000;
+    const finals = visEnds().map(e => { const T = xy(e.thr), O = xy(dest(e.thr, e.back, 5 * 1852)), dx = O[0] - T[0], dy = O[1] - T[1], L = Math.hypot(dx, dy);
+      return { T, u: [dx / L, dy / L], tg: Math.tan(rad(e.gs)), base: fieldFt + e.tch }; });
+    const legs = []; ($('optPat') && $('optPat').checked ? patterns() : []).forEach(Pn => Pn.lines.forEach(([a, b]) => legs.push([xy(a), xy(b)])));
+    return o => {
+      if (o.msl >= tpa) return true;
+      const P = xy([o.lat, o.lon]);
+      for (const f of finals){ const dx = P[0] - f.T[0], dy = P[1] - f.T[1], s = dx * f.u[0] + dy * f.u[1], c = Math.abs(dx * f.u[1] - dy * f.u[0]);
+        if (s > 0 && s <= 5 * 1852 && c <= OBS_LAT_M && f.base + s * f.tg * 3.28084 - o.msl < OBS_VERT_FT) return true; }
+      if (tpa - o.msl < OBS_VERT_FT && legs.some(([a, b]) => segD(P, a, b) <= OBS_LAT_M)) return true;
+      return false;
+    };
+  }
+  function drawObs2D(){
+    if (!obsLayer2d || !map) return;
+    obsLayer2d.clearLayers(); if (!obsList2d.length) return;
+    const z = map.getZoom(), key = obsKey2d(), all = z >= OBS_ALL_Z, lbl = z >= OBS_LBL_Z;
+    if (!obsCanvas) obsCanvas = L.canvas({ padding: .3 });
+    obsList2d.forEach(o => {
+      const k = key(o);
+      if (k || all) L.marker([o.lat, o.lon], { keyboard:false, icon:L.divIcon({ className:'obs-mk', html:OBS_SVG() + (k || lbl ? `<b>${esc(obsLbl(o))}</b>` : ''), iconSize:[k || lbl ? 90 : 12, 15], iconAnchor:[6, 14] }) }).bindTooltip(obsTip(o)).addTo(obsLayer2d);
+      else L.circleMarker([o.lat, o.lon], { renderer: obsCanvas, radius: 2.5, color: '#ff5a4a', weight: 1, opacity: .55, fillColor: '#ff5a4a', fillOpacity: .35 }).bindTooltip(obsTip(o)).addTo(obsLayer2d);
+    });
+  }
   // v0.9 (Wayne): the Published choice names each runway end's published angle, e.g. "Published: 09 3.30° · 27 3.50°"
   function gpOptLabel(){
     const o = $('visGp') && $('visGp').querySelector('option[value="pub"]'); if (!o || !geo) return;
@@ -2307,7 +2345,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     o.textContent = A || B ? `${tx('Published', 'Publicada')}: ${one(pr.labA, pr.vgA)} · ${one(pr.labB, pr.vgB)}` : tx('Published: none here (3°)', 'Publicada: ninguna aquí (3°)');
   }
   function draw(){
-    if (!geo){ if ($('obsNote')) $('obsNote').hidden = true; drawPointOnly(); return; }
+    if (!geo){ if ($('obsNote')) $('obsNote').hidden = true; obsList2d = []; if (obsLayer2d) obsLayer2d.clearLayers(); drawPointOnly(); return; }
     setOut(true); gpOptLabel();
     const Ly = layers(), pr = geo.prim, b = brg(pr.a, pr.b);
     $('btnResetEnds').hidden = !manualEnds || EMBED;   // v1.29
@@ -2351,7 +2389,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       });
       // v1.33: FAA obstacles within 10 NM (both tabs), chart-style symbol labeled MSL (AGL)
       { const L1 = obsNear(); loadObs();   // v0.8: per airport (no-op once this airport's list is in)
-        L1.forEach(o => L.marker([o.lat, o.lon], { keyboard:false, icon:L.divIcon({ className:'obs-mk', html:OBS_SVG() + `<b>${esc(obsLbl(o))}</b>`, iconSize:[90, 15], iconAnchor:[6, 14] }) }).bindTooltip(obsTip(o)).addTo(overlay));
+        obsList2d = L1; drawObs2D();   // v0.11: thinned by relevance and zoom (drawObs2D)
         if ($('obsNote')){ const h = obsNoteHtml(L1); $('obsNote').innerHTML = h; $('obsNote').hidden = !h; const d = $('obsNote').querySelector('details'); if (d) d.addEventListener('toggle', () => { obsOpen = d.open; }); } }
       // v0.18: drag either end to move it (turns the runway into your own ends)
       if (!rec.icao) [['a', pr.a], ['b', pr.b]].forEach(([k, p]) => {   // v1.50: no end handles at ICAO airports (nothing to edit)
@@ -2585,8 +2623,8 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const draw3 = tx('In 3-D each obstacle is drawn by its FAA type (mast, pylon and wires, stack, building, wind turbine, tank …), painted and lit from its FAA marking and lighting codes; shapes, paint bands and light levels are the app\'s picture of that type, not a survey of the structure.',
       'En 3-D cada obstáculo se dibuja según su tipo FAA (mástil, torre y cables, chimenea, edificio, aerogenerador, tanque …), pintado e iluminado según sus códigos FAA de marcas e iluminación; formas, franjas y niveles de luces son la imagen del tipo que hace la app, no un levantamiento de la estructura.');
     const body = ES
-      ? `${n ? `${n} en la lista de la FAA a menos de ${OBS_NM} NM (el más alto: ${esc(obsType(hi.type))} de ${hi.msl.toLocaleString('en-US')} ft MSL, ${hi.agl} ft AGL)` : `Ninguno en la lista de la FAA a menos de ${OBS_NM} NM`}. Símbolo con altura MSL y, entre paréntesis, AGL; toca uno para sus datos FAA. Fuente: Digital Obstacle File de la FAA${when ? ` (${when})` : ''}. ${cov} ${draw3} Solo orientativo; no apto para navegación.`
-      : `${n ? `${n} in the FAA's list within ${OBS_NM} NM (highest: ${esc(obsType(hi.type))} at ${hi.msl.toLocaleString('en-US')} ft MSL, ${hi.agl} ft AGL)` : `None in the FAA's list within ${OBS_NM} NM`}. Symbol shows height MSL, AGL in parentheses; tap one for its FAA details. Source: FAA Digital Obstacle File${when ? ` (${when})` : ''}. ${cov} ${draw3} Advisory only; not for navigation.`;
+      ? `${n ? `${n} en la lista de la FAA a menos de ${OBS_NM} NM (el más alto: ${esc(obsType(hi.type))} de ${hi.msl.toLocaleString('en-US')} ft MSL, ${hi.agl} ft AGL)` : `Ninguno en la lista de la FAA a menos de ${OBS_NM} NM`}. Símbolo completo con altura MSL (AGL entre paréntesis) para los obstáculos cerca del final o del circuito (a menos de 0.2 NM y 200 ft de la trayectoria) y los que llegan a la TPA o más arriba; los demás son puntos pequeños hasta que acercas el mapa. Toca cualquiera para sus datos FAA. Fuente: Digital Obstacle File de la FAA${when ? ` (${when})` : ''}. ${cov} ${draw3} Solo orientativo; no apto para navegación.`
+      : `${n ? `${n} in the FAA's list within ${OBS_NM} NM (highest: ${esc(obsType(hi.type))} at ${hi.msl.toLocaleString('en-US')} ft MSL, ${hi.agl} ft AGL)` : `None in the FAA's list within ${OBS_NM} NM`}. Full symbol with height MSL (AGL in parentheses) for obstacles near the final or pattern (within 0.2 NM and 200 ft of the path) and those at or above TPA; the rest are small dots until you zoom in. Tap any for its FAA details. Source: FAA Digital Obstacle File${when ? ` (${when})` : ''}. ${cov} ${draw3} Advisory only; not for navigation.`;
     return `<details${obsOpen ? ' open' : ''}><summary><span class="chev">▼</span>${sum}</summary><div>${body}</div></details>`;
   }
   // ---------- v0.60: traffic patterns (drawn only; ForeFlight can't put a pattern on a user waypoint) ----------
