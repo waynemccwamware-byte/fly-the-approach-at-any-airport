@@ -738,10 +738,12 @@
         const k = +FP.kind * NM; pts = [at(-k), at(0), at(xTD), at(xStop)]; ph = ['final', 'flare', 'rollout'];
       } else {
         const W = (data.patW || .75) * NM, sgn = FP.kind === 'L' ? 1 : -1, n = [d[1] * sgn, -d[0] * sgn];   // left of the landing direction: (uz, -ux)
-        const M = at(RL / 2, n, W), c45 = Math.SQRT1_2, e = [-d[0] * c45 - n[0] * c45, -d[1] * c45 - n[1] * c45], L45 = r * Math.tan(rad(22.5)) + v * 5,   /* the 45° leg starts about 5 s before the roll into the downwind turn (Wayne) */ Fd = 1.33 * W;   // base 1.33 pattern widths past the threshold (1 NM at ¾ NM), on the drawn (cyan) pattern legs
+        // v1.64: the pattern itself is laid out from the pavement end (as the 2-D map draws it); only the final runs on to the landing threshold
+        const dP = Math.hypot(E.T[0] - T[0], E.T[1] - T[1]), atP = (k, nn, w) => at(k - dP, nn, w);
+        const M = atP(len / 2, n, W), c45 = Math.SQRT1_2, e = [-d[0] * c45 - n[0] * c45, -d[1] * c45 - n[1] * c45], L45 = r * Math.tan(rad(22.5)) + v * 5,   /* the 45° leg starts about 5 s before the roll into the downwind turn (Wayne) */ Fd = 1.33 * W;   // base 1.33 pattern widths past the threshold (1 NM at ¾ NM), on the drawn (cyan) pattern legs
         const E0 = FP.entry === 'mid' ? crossGeo(FP.rw, FP.kind).S0 : [M[0] - e[0] * L45, M[1] - e[1] * L45];   // midfield crossing: from the other side, straight across
-        pts = [E0, M, at(-Fd, n, W), at(-Fd), at(0), at(xTD), at(xStop)]; ph = ['entry', 'downwind', 'base', 'final', 'flare', 'rollout'];
-        sAbeamPt = at(0, n, W);
+        pts = [E0, M, atP(-Fd, n, W), atP(-Fd, [0, 0], 0), at(0), at(xTD), at(xStop)]; ph = ['entry', 'downwind', 'base', 'final', 'flare', 'rollout'];
+        sAbeamPt = atP(0, n, W);
       }
       const P = samplePath(pts, ph, r);
       // where the threshold, touchdown and the abeam point fall on the path

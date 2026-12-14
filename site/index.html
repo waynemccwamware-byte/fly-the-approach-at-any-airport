@@ -2615,7 +2615,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       };
     }).filter(P => P.lines.length);
     const fA = ok('AL') || ok('AR'), fB = ok('BL') || ok('BR');
-    if (fA || fB) out.push({ name: ES ? `final RWY ${A} y ${B}` : `RWY ${A} and ${B} final`, lines: [...(fA ? [[Fa, pr.a]] : []), ...(fB ? [[Fb, pr.b]] : [])], arrows: [], dots: [],
+    if (fA || fB) out.push({ name: ES ? `final RWY ${A} y ${B}` : `RWY ${A} and ${B} final`, lines: [...(fA ? [[Fa, visEnds()[0].thr]] : []), ...(fB ? [[Fb, visEnds()[1].thr]] : [])],   /* v0.9: finals end at the landing (displaced) threshold */ arrows: [], dots: [],
       linePub: [...(fA ? [isPub('A')] : []), ...(fB ? [isPub('B')] : [])], arrowPub: [], dotPub: false });
     return out;
   }
@@ -2790,13 +2790,15 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   function patQuad(endA, left){
     const pr = geo.prim, h0 = brg(pr.a, pr.b), crs = endA ? h0 : (h0 + 180) % 360, thr = endA ? pr.a : pr.b, w = patW() * NM_M, bx = 1.33 * w;
     const off = crs + (left ? -90 : 90), Fq = dest(thr, crs + 180, bx), P = dest(Fq, off, w), T = dest(thr, off, w), M = dest([(pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2], off, w);
-    return { thr, crs, legs: [['downwind', M, T], ['downwind', T, P], ['base', P, Fq], ['final', Fq, thr]] };
+    // v0.9: the final ends at the landing (displaced) threshold, crossing it at that end's TCH (the drawn pattern stays on the pavement ends)
+    const ge = visEnds()[endA ? 0 : 1];
+    return { thr, lthr: ge.thr, tch: ge.tch, crs, legs: [['downwind', M, T], ['downwind', T, P], ['base', P, Fq], ['final', Fq, ge.thr]] };
   }
   const patSamples = q => { const out = []; let s = 0;
     q.legs.forEach(([leg, a, b], i) => { const L = dist(a, b), n = Math.max(1, Math.ceil(L / 50)), br = brg(a, b);
       for (let k = 0; k < n; k++){ const c = dest(a, br, L * k / n); out.push({ leg, i, s: s + L * k / n, br, ds: L / n, pts: [c, dest(c, br + 90, 60), dest(c, br - 90, 60)] }); }
       s += L; });
-    out.push({ leg: 'final', i: 3, s, pts: [q.thr] }); return { out, total: s, sAbeam: dist(q.legs[0][1], q.legs[0][2]), sTurn: s - dist(q.legs[3][1], q.legs[3][2]) }; };
+    out.push({ leg: 'final', i: 3, s, pts: [q.lthr || q.thr] }); return { out, total: s, sAbeam: dist(q.legs[0][1], q.legs[0][2]), sTurn: s - dist(q.legs[3][1], q.legs[3][2]) }; };
   async function patUpdate(){
     if (!geo || !$('optPat').checked) return;
     const key = patKey(); if (patChk && patChk.key === key) return;
@@ -2808,11 +2810,11 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       await loadObs();   // v1.36
       const pr = geo.prim;
       for (const k of Object.keys(Q)){
-        const S = Q[k], thrFt = elevM(k[0] === 'A' ? pr.a : pr.b) * FT_PER_M, tpa = tpaFt() != null ? tpaFt() : thrFt + 1000;
-        const alt = s => s <= S.sAbeam ? tpa : s <= S.sTurn ? tpa + (thrFt + 500 - tpa) * (s - S.sAbeam) / Math.max(1, S.sTurn - S.sAbeam) : thrFt + 500 + (thrFt + 50 - thrFt - 500) * (s - S.sTurn) / Math.max(1, S.total - S.sTurn);
+        const S = Q[k], gE = visEnds()[k[0] === 'A' ? 0 : 1], tchQ = gE.tch || 50, thrFt = elevM(gE.thr) * FT_PER_M, tpa = tpaFt() != null ? tpaFt() : thrFt + 1000;   // v0.9: landing threshold + its TCH
+        const alt = s => s <= S.sAbeam ? tpa : s <= S.sTurn ? tpa + (thrFt + 500 - tpa) * (s - S.sAbeam) / Math.max(1, S.sTurn - S.sAbeam) : thrFt + 500 + (tchQ - 500) * (s - S.sTurn) / Math.max(1, S.total - S.sTurn);
         let worst = null;
         for (const x of S.out){
-          const ob = x.br != null ? obsHit(x.pts[0], x.br, x.ds, 60) : null, tT = Math.max(...x.pts.map(elevM)) * FT_PER_M, useOb = !!ob && ob.top > tT, a = alt(x.s), terr = useOb ? ob.top : tT, need2 = x.leg === 'final' ? PAT_CLR_FT * Math.max(0, Math.min(1, (a - thrFt - 50) / 450)) : PAT_CLR_FT, short = (a - terr) - need2;   // v1.28: on final, 300 ft tapering in step with the path (500 ft at the turn to final → 0 at 50 ft over the threshold)
+          const ob = x.br != null ? obsHit(x.pts[0], x.br, x.ds, 60) : null, tT = Math.max(...x.pts.map(elevM)) * FT_PER_M, useOb = !!ob && ob.top > tT, a = alt(x.s), terr = useOb ? ob.top : tT, need2 = x.leg === 'final' ? PAT_CLR_FT * Math.max(0, Math.min(1, (a - thrFt - tchQ) / Math.max(1, 500 - tchQ))) : PAT_CLR_FT, short = (a - terr) - need2;   // v1.28: on final, 300 ft tapering in step with the path (500 ft at the turn to final → 0 at 50 ft over the threshold)
           if (!worst || short < worst.short) worst = { short, c: a - terr, leg: x.leg, d: (S.total - x.s) / NM_M, obs: useOb ? obsWhat(ob.o) : null };
         }
         my.q[k] = { ok: worst.short >= 0, c: Math.round(worst.c), leg: worst.leg, d: Math.round(worst.d * 10) / 10, obs: worst.obs };
