@@ -1,6 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
-   v1.66 (14-Dec-2026, Wayne): Labels on / off in the flight bar (3-D labels and the obstacles' distance symbols), before Change and End (App Conventions §3h); v1.65 had it after End.
+   v1.66 (14-Dec-2026, Wayne): Labels on / off in the flight bar (3-D labels and the obstacles' distance symbols), before Change and End (App Conventions §3n); v1.65 had it after End.
    v1.64 (14-Dec-2026, Wayne, KSAN RWY 27): each end's glidepath from data.gp — angle and TCH (FAA published or chosen, else 3° / 50 ft),
    aimed at the landing (displaced) threshold — for the visual-approach lines, Fly the approach's descent and flare, PFD targets and labels.
    v1.63 (14-Dec-2026, Wayne): tighter — 0.2 NM and 200 ft, closest 3 labeled.
