@@ -273,7 +273,12 @@
       x.fillStyle = '#f2f2f0'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#e8322b';
       for (let k = -64; k < 128; k += 32){ x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 16, 0); x.lineTo(k + 16 - 64, 64); x.lineTo(k - 64, 64); x.closePath(); x.fill(); }
       stripeTex = new THREE.CanvasTexture(c); stripeTex.wrapS = stripeTex.wrapT = THREE.RepeatWrapping; stripeTex.repeat.set(2, 3); return stripeTex; };
-    const label = (text, color, x, y, z) => { const c = document.createElement('canvas'), ctx = c.getContext('2d'), f = 44;
+    // v1.65 (14-Dec-2026, Wayne, as in Fly the Route v1.19–v1.21): a Labels button in the flight bar shows or hides every 3-D label and
+    // the obstacles' distance symbols; remembered on the device (own key, so it is read before the flight settings)
+    let LABELS_ON = true; try { LABELS_ON = localStorage.getItem('mxFlyLabels') !== 'off'; } catch (e){}
+    let LBL = [];
+    const label = (text, color, x, y, z) => { const s = label0(text, color, x, y, z); s.visible = LABELS_ON; LBL = LBL.filter(q => q.parent); LBL.push(s); return s; };
+    const label0 = (text, color, x, y, z) => { const c = document.createElement('canvas'), ctx = c.getContext('2d'), f = 44;
       ctx.font = `600 ${f}px "IBM Plex Mono", monospace`; const w = Math.ceil(ctx.measureText(text).width) + 28; c.width = w; c.height = f + 24;
       ctx.font = `600 ${f}px "IBM Plex Mono", monospace`; ctx.fillStyle = 'rgba(10,12,16,.82)'; ctx.fillRect(0, 0, w, c.height);
       ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, 14, c.height / 2 + 2);
@@ -1146,7 +1151,8 @@
         <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}</div>
         <div class="v3-grp"><button type="button" class="snd" data-snd="1" aria-pressed="${SND.on}" aria-label="${SND.on ? tx('Engine sound on: tap to mute', 'Sonido del motor encendido: toca para silenciar') : tx('Engine sound muted: tap to turn on', 'Sonido del motor silenciado: toca para encender')}" title="${SND.on ? tx('Mute engine sound', 'Silenciar el motor') : tx('Turn on engine sound', 'Encender el sonido del motor')}">${SPK(SND.on)}</button></div>
         <div class="v3-grp cams">${b('cam', 'chase', tx('Chase', 'Seguir'))}${b('cam', 'orbit', tx('Orbit', 'Orbitar'))}${b('cam', 'pilot', tx('Pilot', 'Piloto'))}</div>
-        <div class="v3-grp"><button type="button" data-redo="1">${tx('Change', 'Cambiar')}</button><button type="button" data-end="1">${tx('End', 'Terminar')}</button></div>`;
+        <div class="v3-grp"><button type="button" data-redo="1">${tx('Change', 'Cambiar')}</button><button type="button" data-end="1">${tx('End', 'Terminar')}</button></div>
+        <div class="v3-grp"><button type="button" data-labels="1" aria-pressed="${LABELS_ON}" title="${tx('Show or hide the labels in the 3-D view and the obstacle markers', 'Mostrar u ocultar las etiquetas de la vista 3-D y las marcas de obstáculos')}">${tx('Labels', 'Etiquetas')}</button></div>`;
     }
     bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
       if (F.armed) disarm();
@@ -1155,6 +1161,7 @@
       else if (b.dataset.sel != null) F.sel = +b.dataset.sel;
       else if (b.dataset.cam) setCam(b.dataset.cam);
       else if (b.dataset.end){ flyEnd(); return; }
+      else if (b.dataset.labels){ LABELS_ON = !LABELS_ON; try { localStorage.setItem('mxFlyLabels', LABELS_ON ? 'on' : 'off'); } catch (e){} LBL = LBL.filter(q => q.parent); LBL.forEach(q => { q.visible = LABELS_ON; }); }
       else if (b.dataset.redo){ openPanel(); return; }
       bar.innerHTML = barHtml(); syncBar(); });
     bar.addEventListener('input', e => { if (e.target.type === 'range'){ F.t = +e.target.value / 1000 * F.P.T; F.drag = true; } });
@@ -1400,6 +1407,7 @@
       else { controls.update(); const g = Y(hAt(camera.position.x, camera.position.z)) + 8; if (camera.position.y < g) camera.position.y = g; }   // never under the ground
       if (far) far.visible = Math.hypot(camera.position.x - mid[0], camera.position.z - mid[1]) > 2000;
       if (obs3d) obs3d.tick(camera, now || performance.now());   // v1.60: strobes, turning blades, distance symbols
+      if (obs3d && !LABELS_ON) obs3d.group.children.forEach(c => { if (c.isSprite && c.renderOrder === 10) c.visible = false; });   // v1.65: Labels off hides the distance symbols too
       hud.textContent = `${tx('eye', 'ojo')} ${fmt(camera.position.y / EX * FT)}' MSL${sharp}`;
       { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); north.style.transform = `rotate(${(-Math.atan2(dir.x, -dir.z)) * 180 / Math.PI}deg)`; }
       renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
