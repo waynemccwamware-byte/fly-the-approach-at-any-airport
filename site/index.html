@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach — at any Airport v0.10 (14-Dec-2026, Wayne; KSAN showed "none in the FAA's list"): when the FAA obstacle service doesn't answer, outside Mexico that is shown as a failed load and retried in 20 s, not as "no obstacles"; obstacles.js v1.5 retries FAA error replies. -->
 <!-- Fly the Approach — at any Airport v0.9 (14-Dec-2026, via Netlify preview, Wayne; KSAN RWY 27): a Glidepath setting beside Final length — Published (default: the FAA's visual glide path angle and threshold crossing height per runway end, from NASR; elsewhere 3.00° / 50 ft) or 3.0 / 3.5 / 4.0 / 4.5°. Paths aim at the landing (displaced) threshold, not the pavement end; the terrain clearance surface stays 1° below the path. Visual-approach checks, map and 3-D lines, fixes, Fly the approach's descent and PFD targets follow it; a shared approach carries a chosen angle (&gp=). view3d.js v1.64. -->
 <!-- Fly the Approach — at any Airport v0.8 (14-Dec-2026, via Netlify preview, Wayne): obstacles for any airport the FAA covers (FAA DOF through ADDS, netlify/functions/adds.js; Mexico merged with the weekly Daily-DOF file), drawn in 3-D by FAA type with paint and lights from the FAA codes, wires between pylons, distance symbols (shared site/obstacles.js v1.0, view3d.js v1.60); fuller FAA tooltips (marking, accuracy, study). -->
 <!-- Fly the Approach — at any Airport v0.7 (14-Dec-2026, Wayne): engine sound on a shared link starts in the Fly tap, so it plays on iPhone (view3d.js v1.59). -->
@@ -37,7 +38,7 @@
 <script>window.L || document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');</script>
 <!-- NOAA World Magnetic Model WMM-2025 via geomagnetism 0.2.0 (Apache-2.0), bundled: vendor/wmm.js (v0.18) -->
 <script src="vendor/wmm.js"></script>
-<script src="obstacles.js?v=1.4"></script>   <!-- v0.8: shared FAA obstacles (data, tooltips, 3-D models); App Conventions §3k -->
+<script src="obstacles.js?v=1.5"></script>   <!-- v0.8: shared FAA obstacles (data, tooltips, 3-D models); App Conventions §3k -->
 <script>window.XP = { CATALOG: [], BY_ID: {}, EXCL_TYPES: [] };   /* v0.1: no X-Plane here; the parent page's X-Plane code never runs */</script>
 <style>
   :root{
@@ -792,7 +793,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.9</span>
+    <span class="ver mono">v0.10</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -2522,7 +2523,13 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     obsLoading = GGP_OBS.load({ lat: c[0], lon: c[1], nm: 13, proxy: '/.netlify/functions/adds', file: 'data/mx-obstacles.json',
         fileArea: (la, lo) => la < 33.5 && la > 13.5 && lo > -118.5 && lo < -86 })
       .catch(() => ({ rows:[], failed:true }))
-      .then(r => { if (obsKey !== k) return; OBS = r; obsLoading = null; if (geo) { draw(); refresh3d(); } });
+      .then(r => { if (obsKey !== k) return;
+        // v0.10 (Wayne, KSAN: "none" when the FAA service hadn't answered): outside Mexico a reply with only the Mexico file's rows
+        // is a failed load; it is shown as one and retried in 20 s (and again on the next airport pick)
+        if (r.failed || (r.addsFailed && obsCountry() !== 'MX')){ OBS = { ...r, rows: [], failed: true };
+          setTimeout(() => { if (obsKey === k && OBS && OBS.failed){ obsKey = null; loadObs(); } }, 20000); }
+        else OBS = r;
+        obsLoading = null; if (geo) { draw(); refresh3d(); } });
     return obsLoading;
   }
   // obstacles within OBS_NM of the runway midpoint, nearest first, with distance and true bearing from it
@@ -2564,7 +2571,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   function obsCountry(){ if (rec && rec.country) return String(rec.country).toUpperCase(); const r = OBS && OBS.rows && OBS.rows[0]; return r && r.country || 'US'; }
   function obsNoteHtml(list){
     if (!OBS) return obsKey ? tx('<b>Obstacles:</b> loading the FAA list…', '<b>Obstáculos:</b> cargando la lista de la FAA…') : '';
-    if (OBS.failed) return tx('<b>Obstacles:</b> the FAA obstacle list didn\'t load, so none are shown or counted in the terrain checks. That says nothing about whether there are any.', '<b>Obstáculos:</b> la lista de obstáculos de la FAA no cargó, así que no se muestra ninguno ni se cuenta en la revisión de terreno. Eso no indica si los hay o no.');
+    if (OBS.failed) return tx('<b>Obstacles:</b> the FAA obstacle service didn\'t answer, so none are shown or counted in the terrain checks (retrying in a moment). That says nothing about whether there are any.', '<b>Obstáculos:</b> el servicio de obstáculos de la FAA no respondió, así que no se muestra ninguno ni se cuenta en la revisión de terreno (se reintenta en un momento). Eso no indica si los hay o no.');
     const n = list.length, hi = n ? list.reduce((m, o) => o.msl > m.msl ? o : m) : null, lg = ES ? 'es' : 'en';
     const when = [OBS.edited ? tx(`FAA ADDS data edited ${fmtDate(OBS.edited, lg)}`, `datos FAA ADDS editados el ${fmtDate(OBS.edited, lg)}`) : '',
       OBS.checked ? tx(`FAA Daily DOF for Mexico checked ${fmtDate(OBS.checked, lg)}`, `Daily DOF de la FAA para México revisado el ${fmtDate(OBS.checked, lg)}`) : ''].filter(Boolean).join('; ');
