@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.67 (14-Dec-2026, Wayne): labels a fixed 18 px tall on screen in any window (were 3.6% of the view height).
    v1.66 (14-Dec-2026, Wayne): Labels on / off in the flight bar (3-D labels and the obstacles' distance symbols), before Change and End (App Conventions §3n); v1.65 had it after End.
    v1.64 (14-Dec-2026, Wayne, KSAN RWY 27): each end's glidepath from data.gp — angle and TCH (FAA published or chosen, else 3° / 50 ft),
    aimed at the landing (displaced) threshold — for the visual-approach lines, Fly the approach's descent and flare, PFD targets and labels.
@@ -278,6 +279,12 @@
     // the obstacles' distance symbols; remembered on the device (own key, so it is read before the flight settings)
     let LABELS_ON = true; try { LABELS_ON = localStorage.getItem('mxFlyLabels') !== 'off'; } catch (e){}
     let LBL = [];
+    // v1.67 (14-Dec-2026, Wayne: labels too big, full screen most of all): labels are a fixed 18 px tall on screen in any window
+    // (they were 3.6% of the view's height: ~25 px normal, ~50 px full screen); LBL_K is refitted when the view changes height
+    const LBL_PX = 18; let LBL_K = 0.034, LBL_H = 0;
+    const fitLabels = (cam, H) => { const q5 = cam.projectionMatrix.elements[5] * H; if (!H || q5 === LBL_H) return; LBL_H = q5; LBL_K = 2 * LBL_PX / q5;   // refit on a new height or field of view (Pilot view: 62°)
+     
+      LBL = LBL.filter(q => q.parent); LBL.forEach(q => q.scale.set(LBL_K * q.userData.lblAR, LBL_K, 1)); };
     const label = (text, color, x, y, z) => { const s = label0(text, color, x, y, z); s.visible = LABELS_ON; LBL = LBL.filter(q => q.parent); LBL.push(s); return s; };
     const label0 = (text, color, x, y, z) => { const c = document.createElement('canvas'), ctx = c.getContext('2d'), f = 44;
       ctx.font = `600 ${f}px "IBM Plex Mono", monospace`; const w = Math.ceil(ctx.measureText(text).width) + 28; c.width = w; c.height = f + 24;
@@ -285,7 +292,7 @@
       ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(text, 14, c.height / 2 + 2);
       const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: false, transparent: true }));
-      const k = 0.034; s.scale.set(k * w / c.height, k, 1); s.center.set(-0.08, 0.5); s.position.set(x, y, z); s.renderOrder = 10; return s; };
+      s.userData.lblAR = w / c.height; s.scale.set(LBL_K * s.userData.lblAR, LBL_K, 1); s.center.set(-0.08, 0.5); s.position.set(x, y, z); s.renderOrder = 10; return s; };
     const LIFT = 1.5;   // drapes sit just above the inner ring (1.2 m)
     // a strip along the ground from P to Q (x, z), sampled every `step` m
     function strip(P, Q, width, color, opacity, lift = LIFT, step = 8){
@@ -1408,6 +1415,7 @@
       else { controls.update(); const g = Y(hAt(camera.position.x, camera.position.z)) + 8; if (camera.position.y < g) camera.position.y = g; }   // never under the ground
       if (far) far.visible = Math.hypot(camera.position.x - mid[0], camera.position.z - mid[1]) > 2000;
       if (obs3d) obs3d.tick(camera, now || performance.now());   // v1.60: strobes, turning blades, distance symbols
+      fitLabels(camera, renderer.domElement.clientHeight);   // v1.67
       if (obs3d && !LABELS_ON) obs3d.group.children.forEach(c => { if (c.isSprite && c.renderOrder === 10) c.visible = false; });   // v1.65: Labels off hides the distance symbols too
       hud.textContent = `${tx('eye', 'ojo')} ${fmt(camera.position.y / EX * FT)}' MSL${sharp}`;
       { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); north.style.transform = `rotate(${(-Math.atan2(dir.x, -dir.z)) * 180 / Math.PI}deg)`; }
