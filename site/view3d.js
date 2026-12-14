@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.68 (14-Dec-2026, Wayne, preview): sharper short finals: z17 imagery on z14 terrain from each threshold out to about 1 NM.
    v1.67 (14-Dec-2026, Wayne): labels a fixed 18 px tall on screen in any window (were 3.6% of the view height).
    v1.66 (14-Dec-2026, Wayne): Labels on / off in the flight bar (3-D labels and the obstacles' distance symbols), before Change and End (App Conventions §3n); v1.65 had it after End.
    v1.64 (14-Dec-2026, Wayne, KSAN RWY 27): each end's glidepath from data.gp — angle and TCH (FAA published or chosen, else 3° / 50 ft),
@@ -245,7 +246,7 @@
       r.mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); r.mesh.receiveShadow = rings.length > 0;
       scene.add(r.mesh);
       if (parent){ parent.hole = half - 2 * parent.cell; setIndex(parent); }
-      else if (spec.off){ const q = rings[0]; (q.holes = q.holes || []).push([ox - half - .01, ox + half + .01, oz - half - .01, oz + half + .01]); setIndex(q); }   // v1.26: a patch cuts its (grid-aligned) hole in the base ring
+      else if (spec.off){ const q = rings[spec.cut || 0]; (q.holes = q.holes || []).push([ox - half - .01, ox + half + .01, oz - half - .01, oz + half + .01]); setIndex(q); }   // v1.26: a patch cuts its (grid-aligned) hole in the base ring
       rings.push(r); relief(r);
     }
     function setIndex(r){   // skip the cells a finer ring covers
@@ -1431,6 +1432,21 @@
         sharp = tx(' · sharpening…', ' · afinando…');
         try { const L = await loadRing(C, spec); if (!my.alive) return; addRing(spec, L); overlays(); }   // the camera stays where the pilot put it
         catch (e){ break; }   // keep what's loaded
+      }
+      // v1.68 (14-Dec-2026, Wayne: on short final the ground under the aircraft was much blurrier than abeam the threshold): the inner
+      // ring (±580 m, up to z18) is centered on the field and stops near the thresholds, so the last mile of each final sat on the middle
+      // ring's z15 (~4 m a pixel). Each final now gets two 900 m squares from its threshold out to about 1 NM: z17 imagery (~1 m a pixel)
+      // on z14 terrain, cut exactly into the middle ring's 30 m grid (lifted 0.9 m, under the inner ring's 1.2 m where they overlap).
+      if (rings[1] && !rings[1].off){ const R1 = rings[1], h15 = 15 * R1.cell, snap1 = v => Math.round((v + R1.half) / R1.cell) * R1.cell - R1.half;
+        const fz = Math.max(16, Math.min(17, data.satZ || 17));
+        for (const [T, d] of [[A, [-ux, -uz]], [B, [ux, uz]]]) for (const k of [0, 1]){
+          if (!my.alive) return;
+          const c = [T[0] + d[0] * (h15 + k * 2 * h15), T[1] + d[1] * (h15 + k * 2 * h15)], off = [snap1(c[0]), snap1(c[1])];
+          if (Math.max(Math.abs(off[0]), Math.abs(off[1])) + h15 > R1.half - 2 * R1.cell) continue;   // stays inside the middle ring
+          const spec = { half: h15, N: 113, tz: 14, iz: fz, lift: .9, off, cut: 1 };
+          try { const L = await loadRing(toLL(off[0], off[1]), spec); if (!my.alive) return; addRing(spec, L); overlays(); }
+          catch (e){}
+        }
       }
       // v1.26 (Wayne, ALA): the finals beyond the middle ring (2.1 NM) out to about 5.2 NM get finer detail (z16 imagery, about 2 m/pixel;
       // z14 terrain): two 3 km squares along each extended centerline, so a flown 3 or 5 NM final isn't over the 33 m/pixel base ring
