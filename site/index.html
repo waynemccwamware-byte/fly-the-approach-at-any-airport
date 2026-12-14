@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach — at any Airport v0.9 (14-Dec-2026, via Netlify preview, Wayne; KSAN RWY 27): a Glidepath setting beside Final length — Published (default: the FAA's visual glide path angle and threshold crossing height per runway end, from NASR; elsewhere 3.00° / 50 ft) or 3.0 / 3.5 / 4.0 / 4.5°. Paths aim at the landing (displaced) threshold, not the pavement end; the terrain clearance surface stays 1° below the path. Visual-approach checks, map and 3-D lines, fixes, Fly the approach's descent and PFD targets follow it; a shared approach carries a chosen angle (&gp=). view3d.js v1.64. -->
 <!-- Fly the Approach — at any Airport v0.8 (14-Dec-2026, via Netlify preview, Wayne): obstacles for any airport the FAA covers (FAA DOF through ADDS, netlify/functions/adds.js; Mexico merged with the weekly Daily-DOF file), drawn in 3-D by FAA type with paint and lights from the FAA codes, wires between pylons, distance symbols (shared site/obstacles.js v1.0, view3d.js v1.60); fuller FAA tooltips (marking, accuracy, study). -->
 <!-- Fly the Approach — at any Airport v0.7 (14-Dec-2026, Wayne): engine sound on a shared link starts in the Fly tap, so it plays on iPhone (view3d.js v1.59). -->
 <!-- v0.6 (14-Dec-2026, via Netlify preview, Wayne): Share the approach — a Share button in the Fly panel; the link opens the airport in 3-D at the start of that approach, paused, ready to fly (view3d.js v1.58). -->
@@ -377,7 +378,7 @@
   .vis-box .btn{ background:transparent; color:#1a1200; border-color:#1a1200; }
   .vis-box .btn.primary{ background:#1a1200; color:#ffb000; }
   body.modal-open{ overflow:hidden; }
-  #visLenRow[hidden]{ display:none; }
+  #visLenRow[hidden], #visGpRow[hidden]{ display:none; }
   .rwy-lbl{ font:600 14px 'IBM Plex Mono', monospace; color:#f5a623; text-shadow:0 0 3px #000, 0 0 3px #000, 0 0 5px #000; white-space:nowrap; text-align:center; }
   .srcs{ list-style:none; margin:8px 0 0; padding:0; font-size:12px; line-height:1.5; color:var(--text-muted); }
   .srcs li{ padding:3px 0; border-top:1px solid var(--bezel); }
@@ -791,7 +792,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.8</span>
+    <span class="ver mono">v0.9</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -921,7 +922,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
             </ul></div>
           <div class="opts"><label><input type="checkbox" id="optPat" checked> <span data-es="Circuitos de tránsito (rayas: lado publicado · puntos: no publicado, solo con el ATC)">Traffic patterns (dashed: published side · dotted: not published, ATC only)</span></label><label><span data-es="Ancho del circuito">Pattern width</span> <input class="fld small" id="patW" inputmode="decimal" value="0.75" style="width:60px" aria-label="Pattern width in nautical miles" data-es-aria-label="Ancho del circuito en millas náuticas"> NM</label></div>
           <p class="status pat-note" id="patNote" hidden></p>
-          <div class="opts"><label><input type="checkbox" id="optVis"> <span data-es="Aproximaciones visuales (orientativas)">Visual approaches (advisory)</span></label><label id="visLenRow" hidden><span data-es="Largo del final">Final length</span> <input class="fld small" id="visLen" inputmode="decimal" value="5" style="width:56px" aria-label="Visual approach final length in nautical miles" data-es-aria-label="Largo del final de la aproximación visual en millas náuticas"> NM</label></div>
+          <div class="opts"><label><input type="checkbox" id="optVis"> <span data-es="Aproximaciones visuales (orientativas)">Visual approaches (advisory)</span></label><label id="visLenRow" hidden><span data-es="Largo del final">Final length</span> <input class="fld small" id="visLen" inputmode="decimal" value="5" style="width:56px" aria-label="Visual approach final length in nautical miles" data-es-aria-label="Largo del final de la aproximación visual en millas náuticas"> NM</label><label id="visGpRow" hidden><span data-es="Senda de planeo">Glidepath</span> <select class="fld small" id="visGp" style="width:auto;min-width:13.5em;max-width:100%;font-family:inherit" aria-label="Visual approach glidepath angle" data-es-aria-label="Ángulo de la senda de planeo de la aproximación visual"><option value="pub" data-es="Publicada (si no, 3°)">Published (else 3°)</option><option value="3">3.0°</option><option value="3.5">3.5°</option><option value="4">4.0°</option><option value="4.5">4.5°</option></select></label></div>
           <p class="vis-note" id="visNote" hidden data-es="<b>Solo orientativas</b> · para conciencia situacional · no aptas para navegación · <button class=&quot;linkbtn&quot; type=&quot;button&quot; id=&quot;visShow&quot;>precaución completa</button>"><b>Advisory only</b> · for situational awareness · not for navigation · <button class="linkbtn" type="button" id="visShow">full caution</button></p>
           <div id="visOut"></div>
           <div class="status" id="outStatus" role="status" aria-live="polite"></div>
@@ -1069,7 +1070,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   // length); the language stays the visitor's own.
   let flyLink = LINK && LINK.icao && /^[LR531]$/.test(QS.get('fly') || '') ? { apt: LINK.icao,
     p: { rwy: LINK.rwy.replace(/^(\d)([LRC]?)$/, '0$1$2'), kind: QS.get('fly'), entry: QS.get('entry') === 'mid' ? 'mid' : '45', ac: QS.get('ac') === 'high' ? 'high' : 'low', gs: +QS.get('gs') || 100 },
-    patw: parseFloat(QS.get('patw')), final: parseFloat(QS.get('final')) } : null;
+    patw: parseFloat(QS.get('patw')), final: parseFloat(QS.get('final')), gp: QS.get('gp') || '' } : null;
   if (EMBED){ const n = document.getElementById('ggpNav'); if (n) n.remove(); }   // no Cmd-[ / Cmd-] (ggp-nav.js needs #ggpNav); swipe is off via data-ggp-noswipe
   // X-Plane catalog, exclusion types and vegetation presets load before the language core, so their Spanish goes in here
   if (ES){
@@ -1178,6 +1179,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     if (flyLink){
       if (flyLink.patw >= 0.2 && flyLink.patw <= 2) $('patW').value = String(flyLink.patw);
       if (flyLink.final >= 1 && flyLink.final <= 10) $('visLen').value = String(flyLink.final);
+      if (['3', '3.5', '4', '4.5'].includes(flyLink.gp)) $('visGp').value = flyLink.gp;   // v0.9
       $('optPat').checked = true;
       if (!$('optVis').checked){ $('optVis').checked = true; visChanged(); }
     }
@@ -2296,9 +2298,16 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     return true;
   }
 
+  // v0.9 (Wayne): the Published choice names each runway end's published angle, e.g. "Published: 09 3.30° · 27 3.50°"
+  function gpOptLabel(){
+    const o = $('visGp') && $('visGp').querySelector('option[value="pub"]'); if (!o || !geo) return;
+    const pr = geo.prim, pub = v => v > 0 && v < 10, A = pub(pr.vgA), B = pub(pr.vgB);
+    const one = (lab, v) => `${lab || '?'} ${pub(v) ? v.toFixed(2) + '°' : tx('3° (none)', '3° (ninguna)')}`;
+    o.textContent = A || B ? `${tx('Published', 'Publicada')}: ${one(pr.labA, pr.vgA)} · ${one(pr.labB, pr.vgB)}` : tx('Published: none here (3°)', 'Publicada: ninguna aquí (3°)');
+  }
   function draw(){
     if (!geo){ if ($('obsNote')) $('obsNote').hidden = true; drawPointOnly(); return; }
-    setOut(true);
+    setOut(true); gpOptLabel();
     const Ly = layers(), pr = geo.prim, b = brg(pr.a, pr.b);
     $('btnResetEnds').hidden = !manualEnds || EMBED;   // v1.29
     if (!vis || vis.key !== visKey()) visUpdate();   // v0.67; v1.27: worked out even with the box off, so Fly the approach can grey out finals that fail it
@@ -2331,12 +2340,12 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       // v0.67: visual approaches (ForeFlight tab only): dark underlay, amber long dashes, inbound chevron, fixes with altitudes
       if ($('paneXP').hidden && visReady()) vis.ends.forEach(e => {
         if (!e.len) return;
-        const tip = (ES ? `${esc(visName(e))}<br>3.00° · TCH 50 ft · ${e.len} NM<br><b>Solo orientativa, no apta para navegación</b>` : `${esc(visName(e))}<br>3.00° · TCH 50 ft · ${e.len} NM<br><b>Advisory only, not for navigation</b>`);
+        const tip = (ES ? `${esc(visName(e))}<br>${gpTxt(e)} · ${e.len} NM<br><b>Solo orientativa, no apta para navegación</b>` : `${esc(visName(e))}<br>${gpTxt(e)} · ${e.len} NM<br><b>Advisory only, not for navigation</b>`);
         L.polyline([e.thr, e.out], { color:'#000', weight:6, opacity:.45, interactive:false }).addTo(overlay);
         L.polyline([e.thr, e.out], { color:VIS_COLOR, weight:3.5, dashArray:'16 9', opacity:1 }).bindTooltip(tip).addTo(overlay);
         const ah = dest(e.out, e.crs, 0.2 * NM_M);
         L.polyline([dest(ah, e.crs + 150, 160), ah, dest(ah, e.crs - 150, 160)], { color:VIS_COLOR, weight:3, interactive:false }).addTo(overlay);
-        if (e.warn) L.circleMarker(e.warn.p, { radius:7, color:'#e0705f', weight:3, fillColor:'#e0705f', fillOpacity:.5 }).bindTooltip(e.warn.c <= 0 ? (ES ? `Terreno ${Math.round(-e.warn.c / 10) * 10} ft por encima de la trayectoria de 3° de la RWY ${esc(e.id)}, a ${e.warn.d} NM: sin aproximación visual` : `Terrain ${Math.round(-e.warn.c / 10) * 10} ft above the RWY ${esc(e.id)} 3° path, ${e.warn.d} NM out: no visual approach`) : (ES ? `Terreno a menos de ${Math.round(e.warn.c / 10) * 10} ft debajo de la trayectoria de la RWY ${esc(e.id)}, a ${e.warn.d} NM` : `Terrain within ${Math.round(e.warn.c / 10) * 10} ft below the RWY ${esc(e.id)} path, ${e.warn.d} NM out`) + esc(obsWhy(e.warn))).addTo(overlay);
+        if (e.warn) L.circleMarker(e.warn.p, { radius:7, color:'#e0705f', weight:3, fillColor:'#e0705f', fillOpacity:.5 }).bindTooltip(e.warn.c <= 0 ? (ES ? `Terreno ${Math.round(-e.warn.c / 10) * 10} ft por encima de la trayectoria de ${gsTxt(e)} de la RWY ${esc(e.id)}, a ${e.warn.d} NM: sin aproximación visual` : `Terrain ${Math.round(-e.warn.c / 10) * 10} ft above the RWY ${esc(e.id)} ${gsTxt(e)} path, ${e.warn.d} NM out: no visual approach`) : (ES ? `Terreno a menos de ${Math.round(e.warn.c / 10) * 10} ft debajo de la trayectoria de la RWY ${esc(e.id)}, a ${e.warn.d} NM` : `Terrain within ${Math.round(e.warn.c / 10) * 10} ft below the RWY ${esc(e.id)} path, ${e.warn.d} NM out`) + esc(obsWhy(e.warn))).addTo(overlay);
         e.marks.forEach(f => L.marker(f.p, { icon:L.divIcon({ className:'vis-fix', html:`<i></i><b>${esc(visFixName(e, f))}</b>`, iconSize:[12, 12], iconAnchor:[6, 6] }) }).bindTooltip((ES ? `${esc(visFixName(e, f))} MSL (${f.above.toLocaleString('en-US')} ft sobre el umbral)<br><b>Solo orientativa</b>` : `${esc(visFixName(e, f))} MSL (${f.above.toLocaleString()} ft above the threshold)<br><b>Advisory only</b>`)).addTo(overlay));
       });
       // v1.33: FAA obstacles within 10 NM (both tabs), chart-style symbol labeled MSL (AGL)
@@ -2606,7 +2615,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       };
     }).filter(P => P.lines.length);
     const fA = ok('AL') || ok('AR'), fB = ok('BL') || ok('BR');
-    if (fA || fB) out.push({ name: ES ? `final RWY ${A} y ${B}` : `RWY ${A} and ${B} final`, lines: [...(fA ? [[Fa, pr.a]] : []), ...(fB ? [[Fb, pr.b]] : [])], arrows: [], dots: [],
+    if (fA || fB) out.push({ name: ES ? `final RWY ${A} y ${B}` : `RWY ${A} and ${B} final`, lines: [...(fA ? [[Fa, visEnds()[0].thr]] : []), ...(fB ? [[Fb, visEnds()[1].thr]] : [])],   /* v0.9: finals end at the landing (displaced) threshold */ arrows: [], dots: [],
       linePub: [...(fA ? [isPub('A')] : []), ...(fB ? [isPub('B')] : [])], arrowPub: [], dotPub: false });
     return out;
   }
@@ -2632,8 +2641,8 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   // cutoffs). No terrain data, nothing drawn (fails closed). Terrain: AWS Open Data Terrain Tiles via terrain.js.
   const VIS_COLOR = '#ffb000', VIS_KEY = 'mxAirstrips.visual.cautionV1', TER_Z = 12;
   const TAN3 = Math.tan(rad(3)), TAN2 = Math.tan(rad(2)), FT_PER_M = 1 / 0.3048;
-  const VIS_CAUTION = ES ? 'PRECAUCIÓN: SOLO ORIENTATIVA. SOLO PARA CONCIENCIA SITUACIONAL. No es un procedimiento de aproximación por instrumentos y no es apta para navegación. La trayectoria de 3°, los puntos y las altitudes los calcula esta app; ninguna autoridad los publica ni los revisa. La revisión de terreno usa un modelo de terreno y los obstáculos de la lista de la FAA, que cubre México solo de forma limitada: faltan muchas torres, cables, árboles y edificios, y no garantiza el franqueamiento de terreno ni de obstáculos. Úsala solo en VMC con la pista a la vista. Tú eres responsable de evitar terreno, obstáculos y tránsito.'
-    : 'CAUTION: ADVISORY ONLY. FOR SITUATIONAL AWARENESS ONLY. Not an instrument approach procedure and not for navigation. The 3° path, fixes and altitudes are calculated by this app; no authority publishes or checks them. The terrain check uses a terrain model plus the FAA obstacle list, which covers Mexico only to a limited extent: many towers, wires, trees and buildings are missing, and it does not guarantee terrain or obstacle clearance. Use only in VMC with the runway in sight. You are responsible for terrain, obstacle and traffic avoidance.';
+  const VIS_CAUTION = ES ? 'PRECAUCIÓN: SOLO ORIENTATIVA. SOLO PARA CONCIENCIA SITUACIONAL. No es un procedimiento de aproximación por instrumentos y no es apta para navegación. La trayectoria, los puntos y las altitudes los calcula esta app; ninguna autoridad los publica ni los revisa. La revisión de terreno usa un modelo de terreno y los obstáculos de la lista de la FAA, que cubre México solo de forma limitada: faltan muchas torres, cables, árboles y edificios, y no garantiza el franqueamiento de terreno ni de obstáculos. Úsala solo en VMC con la pista a la vista. Tú eres responsable de evitar terreno, obstáculos y tránsito.'
+    : 'CAUTION: ADVISORY ONLY. FOR SITUATIONAL AWARENESS ONLY. Not an instrument approach procedure and not for navigation. The path, fixes and altitudes are calculated by this app; no authority publishes or checks them. The terrain check uses a terrain model plus the FAA obstacle list, which covers Mexico only to a limited extent: many towers, wires, trees and buildings are missing, and it does not guarantee terrain or obstacle clearance. Use only in VMC with the runway in sight. You are responsible for terrain, obstacle and traffic avoidance.';
   const visLen = () => Math.max(1, Math.min(10, parseFloat($('visLen').value) || 5));
   const visOn = () => $('optVis').checked;
   const tiles = new Map();   // "z/x/y" -> Promise<{w, a: Float32Array}>
@@ -2663,11 +2672,23 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const u = Math.max(0, Math.min(1, px - i)), v = Math.max(0, Math.min(1, py - j)), g = (a, b) => t.a[b * t.w + a];
     return g(i,j)*(1-u)*(1-v) + g(i+1,j)*u*(1-v) + g(i,j+1)*(1-u)*v + g(i+1,j+1)*u*v;
   }
+  // v0.9 (14-Dec-2026, Wayne, KSAN RWY 27): each end's glidepath. "Published" (default) = the FAA's visual glide path
+  // angle and threshold crossing height for that end (NASR APT_RWY_END: VISUAL_GLIDE_PATH_ANGLE, THR_CROSSING_HGT, i.e. the
+  // PAPI/VASI), else 3.00° / 50 ft; a chosen 3.0–4.5° applies to both ends, with the published TCH where there is one. The
+  // path is aimed at the landing threshold: the runway end moved in by its displaced-threshold length (FAA or OurAirports),
+  // not the pavement end. The clearance surface stays 1° below the path (was a fixed 2° under the fixed 3°).
+  const gpSel = () => { const v = $('visGp') ? $('visGp').value : 'pub'; return v === 'pub' ? null : parseFloat(v); };
   function visEnds(){
-    const pr = geo.prim, h = brg(pr.a, pr.b);
-    return [{ id: pr.labA || 'end A', thr: pr.a, crs: h }, { id: pr.labB || 'end B', thr: pr.b, crs: (h + 180) % 360 }]
-      .map(e => ({ ...e, back: (e.crs + 180) % 360 }));
+    const pr = geo.prim, h = brg(pr.a, pr.b), sel = gpSel(), r = pr;   // the primary runway carries its ends' FAA data (vgA/tchA/dispAFt for end A)
+    const one = (id, end, crs, dispFt, vg, tch) => {
+      const pub = vg > 0 && vg < 10, gs = sel || (pub ? vg : 3), t = tch > 0 && tch < 200 ? Math.round(tch) : 50;
+      return { id, end, thr: dispFt > 0 ? dest(end, crs, dispFt * 0.3048) : end, dispFt: dispFt > 0 ? Math.round(dispFt) : 0, crs, back: (crs + 180) % 360,
+        gs, tch: t, gpSrc: sel ? 'chosen' : pub ? 'published' : 'default', tchPub: tch > 0 && tch < 200 };
+    };
+    return [one(pr.labA || 'end A', pr.a, h, r.dispAFt || 0, r.vgA, r.tchA), one(pr.labB || 'end B', pr.b, (h + 180) % 360, r.dispBFt || 0, r.vgB, r.tchB)];
   }
+  const gsTxt = e => `${(e.gs || 3).toFixed(2)}°`;
+  const gpTxt = e => `${gsTxt(e)} · TCH ${e.tch || 50} ft${e.gpSrc === 'published' ? (ES ? ' (FAA)' : ' (FAA)') : e.gpSrc === 'chosen' ? (ES ? ' (elegida)' : ' (chosen)') : ''}`;
   // v0.73: a corridor that widens with distance (60 m + 8% of the distance out, at most 0.1 NM either side), checked from
   // 0.5 NM out, and terrain must stand 50 ft above the clearance surface to count, for the terrain model's error (Wayne,
   // ALA RWY 13: v0.67-0.72 flagged a rise 0.1 NM beside the final 0.1 NM from the threshold, i.e. no visual approach)
@@ -2684,7 +2705,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const V20_START_M = 200 * 0.3048, V20_END_M = NM_M, V20_TOL_FT = 50;   // v1.17 / v0.25: same 50 ft terrain-model allowance as the main check (Wayne: PCH 31, ISM 35, GLL 32 runway-end hits were noise)
   const vis20 = e => { const out = []; for (let m = V20_START_M; m <= V20_END_M + 1e-6; m += 30){ const dFt = (m - V20_START_M) / 0.3048, hw = (200 + 0.15 * dFt) * 0.3048, c = dest(e.thr, e.back, m);
     out.push({ d: m / NM_M, dFt, hw, pts: [c, dest(c, e.back + 90, hw / 2), dest(c, e.back + 90, hw), dest(c, e.back - 90, hw / 2), dest(c, e.back - 90, hw)] }); } return out; };
-  function visKey(){ const pr = geo.prim; return [pr.a, pr.b].flat().map(x => x.toFixed(6)).join(',') + '|' + visLen(); }
+  function visKey(){ const pr = geo.prim; return [pr.a, pr.b].flat().map(x => x.toFixed(6)).join(',') + '|' + visLen() + '|' + ($('visGp') ? $('visGp').value : 'pub') + '|' + [pr.vgA, pr.vgB, pr.tchA, pr.tchB, pr.dispAFt, pr.dispBFt].join(','); }   // v0.9: + glidepath
   // loads the terrain once per runway position, then works out both ends; redraws when done
   async function visUpdate(){
     if (!geo){ vis = null; return; }
@@ -2697,14 +2718,15 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       await loadObs();   // v1.36: FAA obstacles count in the checks (a failed load leaves the list empty)
       const L = visLen();
       my.ends = ends.map(e => {
-        const thrFt = elevM(e.thr) * FT_PER_M, alt = d => thrFt + 50 + d * NM_M * TAN3 * FT_PER_M;
+        const TANG = Math.tan(rad(e.gs)), TANC = Math.tan(rad(e.gs - 1));   // v0.9: this end's path and its clearance surface 1° below
+        const thrFt = elevM(e.thr) * FT_PER_M, alt = d => thrFt + e.tch + d * NM_M * TANG * FT_PER_M;
         // v0.74: terrain inside 3 NM no longer removes the visual approach: the line stays and a red warning says where and how
         // close (Wayne; Garmin keeps lateral guidance when terrain is inside its cutoff). Terrain from 3 NM on still shortens it.
         let pen = null, warn = null, least = null, penObs = null;
         let gatePen = null;   // v1.27: first point (3–5 NM) where terrain breaks the clearance surface, even past the length shown
         for (const s of visSamples(e)){
           if (s.d > L + 1e-9){ if (s.d > 5 + 1e-9 || gatePen != null) break;
-            { const ob = obsHit(s.pts[0], e.back, 0.1 * NM_M, visHalf(s.d)); if (s.d >= 3 - 1e-9 && Math.max(Math.max(...s.pts.map(elevM)) * FT_PER_M, ob ? ob.top + VIS_TOL_FT : -1e9) > thrFt + s.d * NM_M * TAN2 * FT_PER_M + VIS_TOL_FT) gatePen = s.d; }
+            { const ob = obsHit(s.pts[0], e.back, 0.1 * NM_M, visHalf(s.d)); if (s.d >= 3 - 1e-9 && Math.max(Math.max(...s.pts.map(elevM)) * FT_PER_M, ob ? ob.top + VIS_TOL_FT : -1e9) > thrFt + s.d * NM_M * TANC * FT_PER_M + VIS_TOL_FT) gatePen = s.d; }
             continue; }
           // v0.78: keep WHERE the highest sample is (centerline, or left/right of it as the pilot flies the final), so the
           // map, KML and 3-D markers sit on the real terrain point, not on the centerline (Wayne, ALA RWY 13)
@@ -2715,7 +2737,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
           const side = ES ? (k === 0 ? 'sobre el eje extendido' : k === 1 ? 'a la izquierda del eje extendido' : 'a la derecha del eje extendido') : k === 0 ? 'on the extended centerline' : k === 1 ? 'left of the extended centerline' : 'right of the extended centerline';
           const realT = useOb ? ob.top : terr;   // reported heights are real; the +50 above only moves an obstacle onto the terrain rule's footing
           if (s.d >= VIS_START_NM - 1e-9 && (!least || alt(s.d) - realT < least.c)) least = { c: alt(s.d) - realT, d: s.d, obs: useOb ? obsWhat(ob.o) : null };   // v1.15: from 0.5 NM (was 1 NM; Wayne, PCH)
-          if (s.d >= VIS_START_NM - 1e-9 && terr > thrFt + s.d * NM_M * TAN2 * FT_PER_M + VIS_TOL_FT){
+          if (s.d >= VIS_START_NM - 1e-9 && terr > thrFt + s.d * NM_M * TANC * FT_PER_M + VIS_TOL_FT){
             const off = useOb ? Math.round(Math.abs(ob.cross)) : k === 0 ? 0 : Math.round(visHalf(s.d));
             if (s.d < 3){ if (!warn || alt(s.d) - realT < warn.c) warn = { d: s.d, c: alt(s.d) - realT, p: useOb ? ob.p : s.pts[k], terrFt: realT, side, off, obs: useOb ? obsWhat(ob.o) : null }; }   // worst point inside 3 NM
             else { pen = s.d; penObs = useOb ? obsWhat(ob.o) : null; break; }
@@ -2768,13 +2790,15 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   function patQuad(endA, left){
     const pr = geo.prim, h0 = brg(pr.a, pr.b), crs = endA ? h0 : (h0 + 180) % 360, thr = endA ? pr.a : pr.b, w = patW() * NM_M, bx = 1.33 * w;
     const off = crs + (left ? -90 : 90), Fq = dest(thr, crs + 180, bx), P = dest(Fq, off, w), T = dest(thr, off, w), M = dest([(pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2], off, w);
-    return { thr, crs, legs: [['downwind', M, T], ['downwind', T, P], ['base', P, Fq], ['final', Fq, thr]] };
+    // v0.9: the final ends at the landing (displaced) threshold, crossing it at that end's TCH (the drawn pattern stays on the pavement ends)
+    const ge = visEnds()[endA ? 0 : 1];
+    return { thr, lthr: ge.thr, tch: ge.tch, crs, legs: [['downwind', M, T], ['downwind', T, P], ['base', P, Fq], ['final', Fq, ge.thr]] };
   }
   const patSamples = q => { const out = []; let s = 0;
     q.legs.forEach(([leg, a, b], i) => { const L = dist(a, b), n = Math.max(1, Math.ceil(L / 50)), br = brg(a, b);
       for (let k = 0; k < n; k++){ const c = dest(a, br, L * k / n); out.push({ leg, i, s: s + L * k / n, br, ds: L / n, pts: [c, dest(c, br + 90, 60), dest(c, br - 90, 60)] }); }
       s += L; });
-    out.push({ leg: 'final', i: 3, s, pts: [q.thr] }); return { out, total: s, sAbeam: dist(q.legs[0][1], q.legs[0][2]), sTurn: s - dist(q.legs[3][1], q.legs[3][2]) }; };
+    out.push({ leg: 'final', i: 3, s, pts: [q.lthr || q.thr] }); return { out, total: s, sAbeam: dist(q.legs[0][1], q.legs[0][2]), sTurn: s - dist(q.legs[3][1], q.legs[3][2]) }; };
   async function patUpdate(){
     if (!geo || !$('optPat').checked) return;
     const key = patKey(); if (patChk && patChk.key === key) return;
@@ -2786,11 +2810,11 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       await loadObs();   // v1.36
       const pr = geo.prim;
       for (const k of Object.keys(Q)){
-        const S = Q[k], thrFt = elevM(k[0] === 'A' ? pr.a : pr.b) * FT_PER_M, tpa = tpaFt() != null ? tpaFt() : thrFt + 1000;
-        const alt = s => s <= S.sAbeam ? tpa : s <= S.sTurn ? tpa + (thrFt + 500 - tpa) * (s - S.sAbeam) / Math.max(1, S.sTurn - S.sAbeam) : thrFt + 500 + (thrFt + 50 - thrFt - 500) * (s - S.sTurn) / Math.max(1, S.total - S.sTurn);
+        const S = Q[k], gE = visEnds()[k[0] === 'A' ? 0 : 1], tchQ = gE.tch || 50, thrFt = elevM(gE.thr) * FT_PER_M, tpa = tpaFt() != null ? tpaFt() : thrFt + 1000;   // v0.9: landing threshold + its TCH
+        const alt = s => s <= S.sAbeam ? tpa : s <= S.sTurn ? tpa + (thrFt + 500 - tpa) * (s - S.sAbeam) / Math.max(1, S.sTurn - S.sAbeam) : thrFt + 500 + (tchQ - 500) * (s - S.sTurn) / Math.max(1, S.total - S.sTurn);
         let worst = null;
         for (const x of S.out){
-          const ob = x.br != null ? obsHit(x.pts[0], x.br, x.ds, 60) : null, tT = Math.max(...x.pts.map(elevM)) * FT_PER_M, useOb = !!ob && ob.top > tT, a = alt(x.s), terr = useOb ? ob.top : tT, need2 = x.leg === 'final' ? PAT_CLR_FT * Math.max(0, Math.min(1, (a - thrFt - 50) / 450)) : PAT_CLR_FT, short = (a - terr) - need2;   // v1.28: on final, 300 ft tapering in step with the path (500 ft at the turn to final → 0 at 50 ft over the threshold)
+          const ob = x.br != null ? obsHit(x.pts[0], x.br, x.ds, 60) : null, tT = Math.max(...x.pts.map(elevM)) * FT_PER_M, useOb = !!ob && ob.top > tT, a = alt(x.s), terr = useOb ? ob.top : tT, need2 = x.leg === 'final' ? PAT_CLR_FT * Math.max(0, Math.min(1, (a - thrFt - tchQ) / Math.max(1, 500 - tchQ))) : PAT_CLR_FT, short = (a - terr) - need2;   // v1.28: on final, 300 ft tapering in step with the path (500 ft at the turn to final → 0 at 50 ft over the threshold)
           if (!worst || short < worst.short) worst = { short, c: a - terr, leg: x.leg, d: (S.total - x.s) / NM_M, obs: useOb ? obsWhat(ob.o) : null };
         }
         my.q[k] = { ok: worst.short >= 0, c: Math.round(worst.c), leg: worst.leg, d: Math.round(worst.d * 10) / 10, obs: worst.obs };
@@ -2823,12 +2847,12 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const elevNote = rec.elev_m != null ? ` · ${rec.icao ? tx('field elev (OurAirports)', 'elev. del campo (OurAirports)') : tx('AFAC field elev', 'elev. del campo AFAC')} ${ft(rec.elev_m).toLocaleString('en-US')} ft` : '';
     box.innerHTML = (geo.prim.starter ? (ES ? `<div class="status warn">La pista aquí es una línea inicial con las cifras de la AFAC, no revisada contra imágenes. Primero pon los extremos de la pista sobre la pista real: las aproximaciones visuales los siguen.</div>` : `<div class="status warn">The runway here is a starter line from AFAC's figures, not checked against imagery. Put the runway ends on the airstrip first: the visual approaches follow them.</div>`) : '') +
       vis.ends.map(e => {
-        const wn = e.state === 'none' ? (ES ? `<div class="status warn">Sin aproximación visual para la RWY ${esc(e.id)}: el terreno sube ${(Math.round(-e.warn.c / 10) * 10).toLocaleString('en-US')} ft por encima de la trayectoria de 3° a ${e.warn.d} NM, ${e.warn.side}.${esc(obsWhy(e.warn))}</div>` : `<div class="status warn">No visual approach for RWY ${esc(e.id)}: terrain rises ${(Math.round(-e.warn.c / 10) * 10).toLocaleString()} ft above the 3° path ${e.warn.d} NM out, ${e.warn.side}.${esc(obsWhy(e.warn))}</div>`)
+        const wn = e.state === 'none' ? (ES ? `<div class="status warn">Sin aproximación visual para la RWY ${esc(e.id)}: el terreno sube ${(Math.round(-e.warn.c / 10) * 10).toLocaleString('en-US')} ft por encima de la trayectoria de ${gsTxt(e)} a ${e.warn.d} NM, ${e.warn.side}.${esc(obsWhy(e.warn))}</div>` : `<div class="status warn">No visual approach for RWY ${esc(e.id)}: terrain rises ${(Math.round(-e.warn.c / 10) * 10).toLocaleString()} ft above the ${gsTxt(e)} path ${e.warn.d} NM out, ${e.warn.side}.${esc(obsWhy(e.warn))}</div>`)
           : e.warn ? (ES ? `<div class="status warn">Terreno a menos de ${(Math.round(e.warn.c / 10) * 10).toLocaleString('en-US')} ft debajo de la trayectoria a ${e.warn.d} NM (dentro de 3 NM), ${e.warn.off ? `a unos ${e.warn.off.toLocaleString('en-US')} m ` : ''}${e.warn.side}: terreno de unos ${(Math.round(e.warn.terrFt / 10) * 10).toLocaleString('en-US')} ft, trayectoria a ${(Math.round((e.warn.terrFt + e.warn.c) / 10) * 10).toLocaleString('en-US')} ft. Revísalo visualmente.${esc(obsWhy(e.warn))}</div>` : `<div class="status warn">Terrain within ${(Math.round(e.warn.c / 10) * 10).toLocaleString()} ft below the path ${e.warn.d} NM out (inside 3 NM), ${e.warn.off ? `about ${e.warn.off.toLocaleString()} m ` : ''}${e.warn.side}: terrain about ${(Math.round(e.warn.terrFt / 10) * 10).toLocaleString()} ft, path ${(Math.round((e.warn.terrFt + e.warn.c) / 10) * 10).toLocaleString()} ft. Check it visually.${esc(obsWhy(e.warn))}</div>`) : '';
         const mag = visMag(e), st = wn + (e.state === 'none' ? '' : e.state === 'cut' ? (ES ? `<div class="status vis-cut">Acortada a ${e.len} NM: el terreno sube por encima de la superficie de franqueamiento a ${e.pen} NM.${esc(obsWhy({ obs: e.penObs }))}</div>` : `<div class="status vis-cut">Shortened to ${e.len} NM: terrain rises above the clearance surface ${e.pen} NM out.${esc(obsWhy({ obs: e.penObs }))}</div>`)
           : e.warn ? '' : (ES ? `<p class="hint" style="margin:4px 0">Revisión de terreno: libre hasta ${e.L} NM${e.least ? `; <b>franqueamiento mínimo del terreno</b> después de 0.5 NM de ~${Math.round(e.least.c).toLocaleString('en-US')} ft debajo de la trayectoria, a ${e.least.d} NM` : ''}.</p>` : `<p class="hint" style="margin:4px 0">Terrain check: clear to ${e.L} NM${e.least ? `; <b>minimal terrain clearance</b> beyond 0.5 NM of ~${Math.round(e.least.c).toLocaleString()} ft below the path, ${e.least.d} NM out` : ''}.</p>`));
         return `<div class="vis-card"><h3>RWY ${esc(e.id)}${geo.prim.labEst ? ' (est.)' : ''} <span>visual</span></h3>
-          <div class="mono vis-meta">Final ${Math.round(e.crs) || 360}° T${mag != null ? ` / ${String(mag).padStart(3, '0')}° M` : ''} · 3.00° · TCH 50 ft · ${tx('Thr elev', 'Elev. umbral')} ${e.thrFt.toLocaleString('en-US')} ft (${tx('terrain model', 'modelo de terreno')})${elevNote}</div>${st}
+          <div class="mono vis-meta">Final ${Math.round(e.crs) || 360}° T${mag != null ? ` / ${String(mag).padStart(3, '0')}° M` : ''} · ${gpTxt(e)}${e.dispFt ? ` · ${tx('displaced threshold', 'umbral desplazado')} ${e.dispFt.toLocaleString('en-US')} ft` : ''} · ${tx('Thr elev', 'Elev. umbral')} ${e.thrFt.toLocaleString('en-US')} ft (${tx('terrain model', 'modelo de terreno')})${elevNote}</div>${st}
 ${visNearHtml(e)}
           ${e.fixes.length ? `<table class="vis-tbl"><thead><tr><th>${tx('Fix', 'Punto')}</th><th>Alt MSL</th><th>${tx('Above thr', 'Sobre umbral')}</th></tr></thead><tbody>${e.fixes.map(f => `<tr><td>${esc(e.id)} ${f.d}NM</td><td>${f.alt.toLocaleString()}'</td><td>${f.above.toLocaleString()}'</td></tr>`).join('')}</tbody></table>` : ''}</div>`;
       }).join('');
@@ -2840,7 +2864,7 @@ ${visNearHtml(e)}
   function visNearText(e){
     const n = e.near, v = e.v20, a = [];
     // v1.16: verdict first and in bold (Wayne: "terrain penetrates" / "minimal terrain clearance")
-    if (n) a.push(n.c < 0 ? (ES ? `Dentro de 0.5 NM: <b>el terreno rebasa la trayectoria de 3°</b> hasta por ${r10(-n.c)} ft, a ${nmTxt(n.d)} NM, ${atSide(n)}.` : `Inside 0.5 NM: <b>terrain penetrates the 3° path</b> by as much as ${r10(-n.c)} ft, ${nmTxt(n.d)} NM out, ${atSide(n)}.`)
+    if (n) a.push(n.c < 0 ? (ES ? `Dentro de 0.5 NM: <b>el terreno rebasa la trayectoria de ${gsTxt(e)}</b> hasta por ${r10(-n.c)} ft, a ${nmTxt(n.d)} NM, ${atSide(n)}.` : `Inside 0.5 NM: <b>terrain penetrates the ${gsTxt(e)} path</b> by as much as ${r10(-n.c)} ft, ${nmTxt(n.d)} NM out, ${atSide(n)}.`)
       : (ES ? `Dentro de 0.5 NM: <b>franqueamiento mínimo del terreno</b> de ~${r10(n.c)} ft debajo de la trayectoria, a ${nmTxt(n.d)} NM, ${atSide(n)}.` : `Inside 0.5 NM: <b>minimal terrain clearance</b> of ~${r10(n.c)} ft below the path, ${nmTxt(n.d)} NM out, ${atSide(n)}.`));
     if (v) a.push((v.obs ? v.overReal > 0 : v.over > V20_TOL_FT) ? (ES ? `Superficie 20:1 (área visual tipo TERPS, de 200 ft a 1 NM): <b>el terreno la rebasa</b> hasta por ${r10(v.obs ? v.overReal : v.over)} ft, a ${nmTxt(v.d)} NM, ${atSide(v)}.` : `20:1 surface (TERPS-style visual area, 200 ft to 1 NM out): <b>terrain penetrates</b> it by as much as ${r10(v.obs ? v.overReal : v.over)} ft, ${nmTxt(v.d)} NM out, ${atSide(v)}.`)
       : !v.obs && v.over > 0 ? (ES ? `Superficie 20:1 (área visual tipo TERPS, de 200 ft a 1 NM): <b>libre</b> dentro de la tolerancia de 50 ft del modelo de terreno (punto más alto ${r10(v.over)} ft sobre la superficie, a ${nmTxt(v.d)} NM).` : `20:1 surface (TERPS-style visual area, 200 ft to 1 NM out): <b>clear</b> within the terrain model's 50 ft allowance (highest point ${r10(v.over)} ft above the surface, ${nmTxt(v.d)} NM out).`)
@@ -2873,7 +2897,7 @@ ${visNearHtml(e)}
     const pr = geo.prim, g = { ready: !!(vis && vis.status === 'ok' && vis.key === visKey() && patChk && patChk.status === 'ok' && patChk.key === patKey()), ends: {}, pats: {} };
     if (vis && vis.status === 'ok' && vis.key === visKey()) vis.ends.forEach((e, i) => {
       const max = e.state === 'none' ? 0 : e.gatePen != null ? Math.max(0, Math.floor((e.gatePen - 0.1) * 10) / 10) : 5;
-      g.ends[i ? 'B' : 'A'] = { max, why: e.state === 'none' ? (ES ? `el terreno rebasa la trayectoria de 3° a ${e.warn.d} NM` : `terrain penetrates the 3° path ${e.warn.d} NM out`) + obsWhy(e.warn) : e.gatePen != null ? (ES ? `el terreno rompe la superficie de franqueamiento a ${e.gatePen} NM` : `terrain breaks the clearance surface ${e.gatePen} NM out`) : '' };
+      g.ends[i ? 'B' : 'A'] = { max, why: e.state === 'none' ? (ES ? `el terreno rebasa la trayectoria de ${gsTxt(e)} a ${e.warn.d} NM` : `terrain penetrates the ${gsTxt(e)} path ${e.warn.d} NM out`) + obsWhy(e.warn) : e.gatePen != null ? (ES ? `el terreno rompe la superficie de franqueamiento a ${e.gatePen} NM` : `terrain breaks the clearance surface ${e.gatePen} NM out`) : '' };
     });
     if (patChk && patChk.status === 'ok' && patChk.key === patKey()) Object.entries(patChk.q).forEach(([k, v]) => {
       g.pats[k] = { ok: v.ok, why: v.ok ? '' : (ES ? `terreno a ${v.c < 0 ? `${-v.c} ft sobre` : `${v.c} ft bajo`} la trayectoria en el ${PAT_LEG[v.leg][1]}` : `terrain ${v.c < 0 ? `${-v.c} ft above` : `only ${v.c} ft below`} the path on ${PAT_LEG[v.leg][0]}`) };
@@ -2912,7 +2936,9 @@ ${visNearHtml(e)}
       patPub: Object.fromEntries(['AL', 'AR', 'BL', 'BR'].map(k => [k, pubSide(k[0]) === k[1] ? 'pub' : pubSide(k[0]) ? 'other' : 'none'])),   // v0.3: which runway ends' pattern side the FAA publishes (Fly the approach notes it)
       // v0.77: no AFAC elevation (e.g. GRA): the 3-D view works the TPA out from the terrain model at the runway (Wayne: GRA's pattern was missing in 3-D)
       pattern: sides.length ? { legs: sides.flatMap(P => P.lines), pub: sides.flatMap(P => P.linePub), tpaM: tpaFt() != null ? tpaFt() * 0.3048 : null, label: tpaLabel(), dot: sides[sides.length - 1].dots[0] } : null,
-      visuals: !xp && visReady() ? vis.ends.map(e => ({ id: e.id, thr: e.thr, crs: e.crs, back: e.back, thrFt: e.thrFt, len: e.len, pen: e.pen, warn: e.warn ? { d: e.warn.d, p: e.warn.p, terrFt: e.warn.terrFt, c: e.warn.c, obs: e.warn.obs || null } : null, state: e.state, marks: e.marks.map(m => ({ d: m.d, alt: m.alt })) })) : [],
+      // v0.9: each end's glidepath (angle, TCH, landing threshold), for the 3-D lines and Fly the approach even with visual approaches off
+      gp: visEnds().map(e => ({ id: e.id, thr: e.thr, gs: e.gs, tch: e.tch, src: e.gpSrc })),
+      visuals: !xp && visReady() ? vis.ends.map(e => ({ id: e.id, thr: e.thr, crs: e.crs, back: e.back, thrFt: e.thrFt, gs: e.gs, tch: e.tch, len: e.len, pen: e.pen, warn: e.warn ? { d: e.warn.d, p: e.warn.p, terrFt: e.warn.terrFt, c: e.warn.c, obs: e.warn.obs || null } : null, state: e.state, marks: e.marks.map(m => ({ d: m.d, alt: m.alt })) })) : [],
     };
   }
   async function set3d(on){
@@ -2922,7 +2948,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.63'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.64'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
@@ -2941,6 +2967,7 @@ ${visNearHtml(e)}
     q.set('ac', fp.ac); q.set('gs', String(fp.gs));
     if (Math.abs(patW() - 0.75) > 0.001) q.set('patw', String(patW()));
     const fl = parseFloat($('visLen').value); if (fl && Math.abs(fl - 5) > 0.001) q.set('final', String(fl));
+    if ($('visGp').value !== 'pub') q.set('gp', $('visGp').value);   // v0.9: the glidepath the sender chose
     const url = u.toString(), kind = fp.kind === 'L' ? tx('left traffic', 'circuito por la izquierda') : fp.kind === 'R' ? tx('right traffic', 'circuito por la derecha') : tx(`${fp.kind} NM straight-in`, `directa desde ${fp.kind} NM`);
     const title = tx(`Fly the approach: ${rec.des} RWY ${fp.rwy}, ${kind}`, `Volar la aproximación: ${rec.des} RWY ${fp.rwy}, ${kind}`);
     if (navigator.share){
@@ -2951,10 +2978,10 @@ ${visNearHtml(e)}
     return { how: 'show', url };
   }
   // v1.12: the key covers the tab and the X-Plane layout too; on the same runway View3D only redraws its overlays
-  const k3d = d => visKey() + '|' + visOn() + '|' + $('optPat').checked + '|' + (visReady() ? 'v' : '') + '|' + JSON.stringify(d.xp) + '|' + JSON.stringify(d.rwys) + '|' + JSON.stringify(d.gate) + '|' + JSON.stringify(d.pattern && d.pattern.legs) + '|' + (d.obstacles || []).length;
+  const k3d = d => visKey() + '|' + visOn() + '|' + $('optPat').checked + '|' + (visReady() ? 'v' : '') + '|' + JSON.stringify(d.xp) + '|' + JSON.stringify(d.rwys) + '|' + JSON.stringify(d.gate) + '|' + JSON.stringify(d.pattern && d.pattern.legs) + '|' + (d.obstacles || []).length + '|' + JSON.stringify(d.gp);
   // rebuild the 3-D scene when what it shows changes (another airstrip, moved ends, visuals or pattern switched)
   function refresh3d(){ if (!in3d || !geo || !window.View3D) return; const d = data3d(), k = k3d(d); if (k !== key3d){ key3d = k; window.View3D.open($('map3d'), d); } }
-  function visChanged(){ $('visLenRow').hidden = !visOn(); $('visNote').hidden = !visOn(); if (geo){ visUpdate(); draw(); } else visPanel(); }
+  function visChanged(){ $('visLenRow').hidden = !visOn(); $('visGpRow').hidden = !visOn(); $('visNote').hidden = !visOn(); if (geo){ visUpdate(); draw(); } else visPanel(); }
 
   function buildKml(opt = {}){
     const L = layers(), r = rec, pr = geo.prim, b = brg(pr.a, pr.b);
@@ -3023,8 +3050,8 @@ ${visNearHtml(e)}
         const geom = [...patSegs([e.thr, e.out], 400, 220), [dest(ah, e.crs + 150, 160), ah, dest(ah, e.crs - 150, 160)]].map(ls).join('');
         const wtx = e.warn ? (ES ? ` TERRENO A MENOS DE ${Math.round(e.warn.c / 10) * 10} FT DEBAJO DE LA TRAYECTORIA A ${e.warn.d} NM.` : ` TERRAIN WITHIN ${Math.round(e.warn.c / 10) * 10} FT BELOW THE PATH ${e.warn.d} NM OUT.`) + obsWhy(e.warn, true) : '';
         const ntx = visNearText(e).length ? `<br>${visNearText(e).join('<br>')}` : '';   // v1.15
-        const d = ES ? `<b>${esc(visName(e))}</b><br>Final ${Math.round(e.crs) || 360}° verdadero, 3.00°, TCH 50 ft, ${e.len} NM${e.state === 'cut' ? ' (acortada: terreno más allá)' : ''}.${wtx} Elevación del umbral ${e.thrFt.toLocaleString('en-US')} ft (modelo de terreno).${ntx}<br><br><b>${esc(VIS_CAUTION)}</b>`
-          : `<b>${esc(visName(e))}</b><br>Final ${Math.round(e.crs) || 360}° true, 3.00°, TCH 50 ft, ${e.len} NM${e.state === 'cut' ? ' (shortened: terrain beyond)' : ''}.${wtx} Threshold elevation ${e.thrFt.toLocaleString()} ft (terrain model).${ntx}<br><br><b>${esc(VIS_CAUTION)}</b>`;
+        const d = ES ? `<b>${esc(visName(e))}</b><br>Final ${Math.round(e.crs) || 360}° verdadero, ${gpTxt(e).replace(' · ', ', ')}, ${e.len} NM${e.state === 'cut' ? ' (acortada: terreno más allá)' : ''}.${wtx} Elevación del umbral ${e.thrFt.toLocaleString('en-US')} ft (modelo de terreno).${ntx}<br><br><b>${esc(VIS_CAUTION)}</b>`
+          : `<b>${esc(visName(e))}</b><br>Final ${Math.round(e.crs) || 360}° true, ${gpTxt(e).replace(' · ', ', ')}, ${e.len} NM${e.state === 'cut' ? ' (shortened: terrain beyond)' : ''}.${wtx} Threshold elevation ${e.thrFt.toLocaleString()} ft (terrain model).${ntx}<br><br><b>${esc(VIS_CAUTION)}</b>`;
         k += `<Placemark><name>${esc(visName(e))}</name><styleUrl>#viscase</styleUrl><MultiGeometry>${geom}</MultiGeometry></Placemark>`;   // v1.02: dark casing under the amber (Wayne)
         k += `<Placemark><name>${esc(visName(e))}</name><description><![CDATA[${d}]]></description><styleUrl>#vis</styleUrl><MultiGeometry>${geom}</MultiGeometry></Placemark>`;
         if (e.warn) k += `<Placemark><name>${esc(`${e.id} ${tx('terrain', 'terreno')} ${e.warn.d}NM`)}</name><description><![CDATA[${ES ? `Terreno a menos de ${Math.round(e.warn.c / 10) * 10} ft debajo de la trayectoria ${esc(visName(e))}, a ${e.warn.d} NM del umbral (modelo de terreno y obstáculos de la lista de la FAA).${esc(obsWhy(e.warn))}` : `Terrain within ${Math.round(e.warn.c / 10) * 10} ft below the ${esc(visName(e))} path, ${e.warn.d} NM from the threshold (terrain model and FAA-listed obstacles).${esc(obsWhy(e.warn))}`}<br><br><b>${esc(VIS_CAUTION)}</b>]]></description><styleUrl>#viswarn</styleUrl><Point><coordinates>${c([e.warn.p])}</coordinates></Point></Placemark>`;
@@ -3977,13 +4004,14 @@ b{ color:#f5a623; }
   $('visCancel').addEventListener('click', () => visClose(false));
   $('visModal').addEventListener('keydown', e => { if (e.key === 'Escape') visClose($('visCancel').hidden); if (e.key === 'Tab'){ const f = [$('visCancel'), $('visOk')]; const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + 1) % 2].focus(); } });
   $('visLen').addEventListener('change', () => { save(); if (geo){ visUpdate(); draw(); } });
+  $('visGp').addEventListener('change', () => { save(); if (geo){ visUpdate(); draw(); refresh3d(); } });   // v0.9
   if (EMBED){ $('optVis').checked = true; visChanged(); }   // v1.20: the preview shows them, with the advisory line always on screen
   // v1.27 (Wayne): on by default, with the advisory note on screen; off only if this device turned it off. The caution
   // pop-up still comes up when the box is turned back on.
   else { let s = null; try { s = localStorage.getItem(VIS_KEY); } catch(e){} if (s !== 'off'){ $('optVis').checked = true; visChanged(); } }
 
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify({ buf: $('buf').value, box: $('optBox').checked, pat: $('optPat').checked, patW: $('patW').value, patW125: 1, visLen: $('visLen').value })); } catch(e){} }
-  function load(){ let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){} if (s.buf) $('buf').value = s.buf; if (s.box === false) $('optBox').checked = false; if (s.pat === false) $('optPat').checked = false; if (s.patW) $('patW').value = (s.patW === '0.5' && !s.patW125) ? '0.75' : s.patW;   /* v1.25: the old ½ NM default moves to the new ¾ NM once */ if (s.visLen) $('visLen').value = s.visLen; return s; }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify({ buf: $('buf').value, box: $('optBox').checked, pat: $('optPat').checked, patW: $('patW').value, patW125: 1, visLen: $('visLen').value, visGp: $('visGp').value })); } catch(e){} }
+  function load(){ let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){} if (s.buf) $('buf').value = s.buf; if (s.box === false) $('optBox').checked = false; if (s.pat === false) $('optPat').checked = false; if (s.patW) $('patW').value = (s.patW === '0.5' && !s.patW125) ? '0.75' : s.patW;   /* v1.25: the old ½ NM default moves to the new ¾ NM once */ if (s.visLen) $('visLen').value = s.visLen; if (s.visGp && [...$('visGp').options].some(o => o.value === s.visGp)) $('visGp').value = s.visGp; return s; }
 
   // ---- open counter (App Conventions §6b; Tally, counts silently, never blocks the app) ----
   if (!EMBED) fetch('https://tally.yuki.sh/counters/wamware/fly-the-approach-at-any-airport', { method: 'POST' }).catch(() => {});   // v1.20: a preview inside Planning Emergency Airstrips isn't an app open
