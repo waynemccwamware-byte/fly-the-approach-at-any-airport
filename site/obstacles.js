@@ -1,4 +1,5 @@
-/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.2, 14-Dec-2026 (Wayne)
+/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.3, 14-Dec-2026 (Wayne)
+   v1.3: chart symbol and ground-to-top line only on thin structures 100 ft AGL or taller; fence, control tower and equipment models
    v1.2: buildings use one material per mesh (a material array broke the 3-D view's overlay rebuild: KLGA showed no obstacles);
          every lit structure keeps a steady red tip light, beside any strobes
    v1.1: thin structures widened with distance to stay ~5 px across; ground-to-top line stronger; chart symbol from ~1.2 km
@@ -98,7 +99,8 @@
     'LGTHOUSE':['lighthouse','faro'], 'LIGHTHOUSE':['lighthouse','faro'], 'MET':['meteorological tower','torre meteorológica'], 'REFINERY':['refinery','refinería'],
     'DAM':['dam','presa'], 'ARCH':['arch','arco'], 'HANGAR':['hangar','hangar'], 'CTRL TWR':['control tower','torre de control'], 'GEN':['generator','generador'],
     'TRAMWAY':['tramway','teleférico'], 'AMUSEMENT PARK':['amusement park ride','atracción de feria'], 'NAVAID':['navaid','radioayuda'], 'FLARE':['flare stack','quemador'],
-    'LANDFILL':['landfill','relleno sanitario'], 'WINDSOCK':['windsock','manga de viento'], 'ELECTRICAL SYSTEM':['electrical system','sistema eléctrico'] };
+    'LANDFILL':['landfill','relleno sanitario'], 'FENCE':['fence','cerca'], 'ELEC SYS':['electrical equipment','equipo eléctrico'], 'GEN UTIL':['utility equipment','equipo de servicios'],
+    'AG EQUIP':['farm equipment','equipo agrícola'], 'VERTICAL STRUCTURE':['vertical structure','estructura vertical'], 'BLDG-TWR':['tower on a building','torre sobre edificio'], 'WINDSOCK':['windsock','manga de viento'], 'ELECTRICAL SYSTEM':['electrical system','sistema eléctrico'] };
   const typeName = (t, es) => { const u = s(t).toUpperCase(), x = TYPES[u]; return x ? x[es ? 1 : 0] : u.toLowerCase(); };
   const LIGHT = { R:['red','roja'], D:['medium white strobe and red','estroboscópica blanca media y roja'], H:['high-intensity white strobe and red','estroboscópica blanca de alta intensidad y roja'],
     M:['medium white strobe','estroboscópica blanca media'], S:['high-intensity white strobe','estroboscópica blanca de alta intensidad'], F:['flood','reflector'],
@@ -136,6 +138,9 @@
     if (/CRANE/.test(u)) return 'crane';
     if (/SPIRE|STEEPLE/.test(u)) return 'spire';
     if (/CATENARY/.test(u)) return 'catenary';
+    if (/FENCE|WALL/.test(u)) return 'fence';
+    if (u === 'CTRL TWR') return 'ctrltwr';
+    if (/ELEC SYS|GEN UTIL|AG EQUIP|EQUIP/.test(u)) return 'equip';
     if (/POLE|SIGN|LGT|WINDSOCK/.test(u)) return 'pole';
     if (u === 'BLDG' || /HANGAR|STADIUM|DOME|DAM|MONUMENT|ARCH/.test(u)) return 'bldg';
     if (/BRIDGE/.test(u)) return 'column';
@@ -149,6 +154,7 @@
     return [[0, 1, mark === 'W' ? C_WHITE : base]];
   }
 
+  const THIN = new Set(['mast', 'pylon', 'pole', 'stack', 'crane', 'turbine', 'spire', 'catenary', 'ctrltwr']);
   function scene(THREE, list, opt){
     const { toXZ, hAt, Y } = opt, hPx = opt.hPx || (() => window.innerHeight || 700), group = new THREE.Group(), lights = [], spinners = [], far = [], tex = {}, mats = [];
     const col = c => new THREE.Color(c);
@@ -296,6 +302,14 @@
       const g = new THREE.Group(), r = Math.max(.15, Math.min(.5, h / 80)); g.add(cyl(r * 1.3, r, h, solid(o.mark === 'P' ? C_ORANGE : /UTILITY/.test(o.type) ? 0x6b5640 : C_STEEL), 8));
       if (/UTILITY|POLE/.test(o.type)){ const b = box(2.4, .2, .2, solid(0x6b5640)); b.position.y = h * .93; g.add(b); } return g;
     }
+    function fence(o, h){ const g = new THREE.Group(), L = 40, b = box(L, h, .3, M({ color: 0x8d9296, transparent: true, opacity: .75 })); b.position.y = h / 2; g.add(b); g.rotation.y = seed(o) * Math.PI; return g; }
+    function ctrltwr(o, h){
+      const g = new THREE.Group(), cab = Math.max(4, Math.min(8, h * .1)), shaft = h - cab * 1.3;
+      g.add(cyl(Math.max(3, h / 14), Math.max(2.5, h / 18), shaft, solid(C_CONC), 16));
+      const c = cyl(cab * .9, cab * 1.1, cab, M({ color: 0x3e5566 }), 8); c.position.y = shaft + cab / 2; g.add(c);
+      const roof = cyl(cab * 1.15, cab * .3, cab * .3, solid(0x5a5f63), 8); roof.position.y = shaft + cab + cab * .15; g.add(roof); return g;
+    }
+    function equip(o, h){ const g = new THREE.Group(), w = Math.max(3, Math.min(12, h * .5)), b = box(w, h, w * .7, solid(0x9a9a92)); b.position.y = h / 2; g.add(b); g.rotation.y = seed(o) * Math.PI; return g; }
     function column(o, h){ const g = new THREE.Group(), w = Math.max(3, Math.min(10, h / 10)); const b = box(w, h, w * .7, solid(C_CONC)); b.position.y = h / 2; g.add(b); return g; }
     function plant(o, h){
       const g = new THREE.Group(), r = seed(o), sw = Math.max(25, Math.min(90, h * .7));
@@ -332,6 +346,9 @@
       else if (kind === 'spire') m = spire(o, h);
       else if (kind === 'pole' || kind === 'catenary') m = pole(o, h);
       else if (kind === 'column') m = column(o, h);
+      else if (kind === 'fence') m = fence(o, h);
+      else if (kind === 'ctrltwr') m = ctrltwr(o, h);
+      else if (kind === 'equip') m = equip(o, h);
       else if (kind === 'plant') m = plant(o, h);
       else m = mast(o, h);
       m.position.set(P[0], Y(g), P[1]); group.add(m); it.m = m;
@@ -341,14 +358,17 @@
       // lights
       const lg = new THREE.Group(); lg.position.copy(m.position); group.add(lg);
       lightsFor(lg, o, kind === 'turbine' ? m.userData.lightY : h);
-      // distance aids: 1-px line from the ground to the top, and the chart symbol at the top
+      // distance aids: 1-px line from the ground to the top, and the chart symbol at the top — v1.3 (Wayne, KSBA: a field of
+      // red symbols over what are mostly buildings and light poles): only thin structures (masts, pylons, poles, stacks,
+      // cranes, turbines, spires, wire spans) 100 ft AGL or taller get them; buildings, tanks and low items read as themselves
+      const aid = THIN.has(kind) && o.agl >= 100;
       const lm = new THREE.LineBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: .55, depthWrite: false }); mats.push(lm);
-      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, h, 0)]), lm); ln.position.copy(m.position); ln.renderOrder = 8; group.add(ln);
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, h, 0)]), lm); ln.position.copy(m.position); ln.renderOrder = 8; ln.visible = aid; group.add(ln);
       const sm = new THREE.SpriteMaterial({ map: tex.sym, transparent: true, opacity: 0, depthWrite: false, depthTest: false }); mats.push(sm);
-      const sy = new THREE.Sprite(sm); sy.center.set(.5, 0); sy.position.set(P[0], Y(g) + h, P[1]); sy.renderOrder = 10; group.add(sy);
+      const sy = new THREE.Sprite(sm); sy.center.set(.5, 0); sy.position.set(P[0], Y(g) + h, P[1]); sy.renderOrder = 10; sy.visible = aid; group.add(sy);
       // footprint width of the solid parts (meshes only), so tick() can keep the structure at least a few pixels wide
       let wM = 2; { const bb = new THREE.Box3(); m.updateMatrixWorld(true); m.traverse(c => { if (c.isMesh) bb.expandByObject(c); }); if (!bb.isEmpty()){ const sz = bb.getSize(new THREE.Vector3()); wM = Math.max(.5, Math.min(sz.x, sz.z)); } }
-      far.push({ lm, sm, sy, base: m.position.clone(), m, wM, kind, parts: m.children.filter(c => c.isMesh) });   // guy wires and the like aren't widened
+      far.push({ aid, lm, sm, sy, base: m.position.clone(), m, wM, kind, parts: m.children.filter(c => c.isMesh) });   // guy wires and the like aren't widened
     });
     // wires
     const wirePts = [];
@@ -377,14 +397,14 @@
         L.sp.material.opacity = on; L.sp.scale.setScalar(Math.max(.8, L.px * k)); });
       spinners.forEach(S => { S.rot.rotation.x = S.a + t * S.w; });
       far.forEach(F => { const d = camera.position.distanceTo(F.base), f = Math.max(0, Math.min(1, (d - 1200) / 2300));
-        F.lm.opacity = .55 + .35 * f; F.sm.opacity = f; F.sy.visible = f > .01; const sc = 13 * d * fovK; F.sy.scale.set(sc * .8, sc, 1);
+        F.lm.opacity = .55 + .35 * f; F.sm.opacity = f; F.sy.visible = F.aid && f > .01; const sc = 13 * d * fovK; F.sy.scale.set(sc * .8, sc, 1);
         // v1.1 (Wayne, KLGA: "no obstacles at all"): at true size a mast or pole is under a pixel wide a mile or two out. Like
         // ForeFlight, widen it (not taller) so it stays about 5 px across; buildings and other bulky shapes are left alone.
-        if (F.kind !== 'bldg' && F.kind !== 'plant' && F.kind !== 'cooling'){ const px = F.wM / Math.max(1e-6, d * fovK), k = px < 5 ? 5 / px : 1; const s = Math.min(k, 40); F.parts.forEach(c => { c.scale.x = c.scale.z = s; }); } });
+        if (THIN.has(F.kind)){ const px = F.wM / Math.max(1e-6, d * fovK), k = px < 5 ? 5 / px : 1; const s = Math.min(k, 40); F.parts.forEach(c => { c.scale.x = c.scale.z = s; }); } });
     }
     function dispose(){ group.traverse(c => { if (c.geometry) c.geometry.dispose(); }); mats.forEach(m => m.dispose()); Object.values(tex).forEach(t => t.dispose()); }
     return { group, tick, dispose, count: items.length };
   }
 
-  window.GGP_OBS = { version: '1.2', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
+  window.GGP_OBS = { version: '1.3', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
 })();
