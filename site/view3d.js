@@ -1,5 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.58 (14-Dec-2026, Wayne): Share the approach: View3D.setShare(fn) adds a Share button to the Fly panel; View3D.preset({rwy,kind,entry,ac,gs})
+   opens a shared approach armed at its start (paused, one Fly button), or the panel with a note when it can't be followed as sent. No-ops unless the page calls them.
    v1.57 (12-Dec-2026, Wayne): Fly panel's Left / Right traffic buttons outlined dashed (published) or dotted (not published) when data.patPub is given; closing the view stops its engine sound.
    v1.56 (12-Dec-2026, Wayne): optional data.pattern.pub and data.patPub {AL,AR,BL,BR: pub|other|none} (Fly the Approach): unpublished pattern legs drawn as darker-cyan dots, Fly panel says published or ATC-only.
    v1.53 (12-Dec-2026, Wayne): runway profile smoothed over ~250 m (not a straight line) and pinned to published end elevations
@@ -37,6 +39,8 @@
   // rings: half-width (m), mesh points per side, terrain zoom, imagery zoom (null = the airfield's own depth, max 18), lift (m)
   const RINGS = [{ half: 20 * NM, N: 321, tz: 12, iz: 12, lift: 0 }, { half: 3900, N: 261, tz: 13, iz: 15, lift: 0.6 }, { half: 580, N: 233, tz: 14, iz: null, lift: 1.2 }];
   let S = null;   // the live scene
+  let PRE = null, preTimer = 0, shareFn = null;   // v1.58: a shared approach waiting for its scene; the page's share function
+  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   const loadScript = src => new Promise((ok, bad) => { const old = [...document.scripts].find(s => s.src === src); if (old) old.remove();   // a failed tag left behind used to make a retry 'succeed' without loading
     const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('could not load ' + src)); document.head.appendChild(s); });
@@ -1051,7 +1055,8 @@
       const e = E[FP.rw] || E[0], warn = (why.length ? `<p class="v3-fp-warn">${tx('Terrain checks', 'Revisión de terreno')}:<br>${why.join('<br>')}</p>` : '')
         + (!anyOk ? `<p class="v3-fp-warn">${tx('No approach at this airstrip passes the terrain checks.', 'Ninguna aproximación a esta pista pasa la revisión de terreno.')}</p>` : '')
         + (data.gate && !data.gate.ready ? `<p class="v3-fp-note">${tx('Terrain checks still loading or unavailable: choices may change.', 'La revisión de terreno aún carga o no está disponible: las opciones pueden cambiar.')}</p>` : '');
-      return `<div class="v3-fp-box"><h3>${tx('Fly the approach', 'Volar la aproximación')}</h3>
+      const shared = F.note && F.note.length ? `<p class="v3-fp-shared">${F.note.join('<br>')}</p>` : '';   // v1.58: a shared link that couldn't be followed as sent
+      return `<div class="v3-fp-box"><h3>${tx('Fly the approach', 'Volar la aproximación')}</h3>${shared}
         <div class="v3-fp-row"><span>${tx('Runway', 'Pista')}</span>${E.map((x, i) => bt('rw', i, 'RWY ' + x.id)).join('')}</div>
         <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Pattern', 'Circuito')}</span>${bt('kind', 'L', tx('Left traffic', 'Izquierda'))}${bt('kind', 'R', tx('Right traffic', 'Derecha'))}</div>
         ${data.patPub && /^[LR]$/.test(FP.kind) ? (st => `<p class="v3-fp-note">${st === 'pub' ? tx('Pattern side: published (FAA).', 'Lado del circuito: publicado (FAA).') : st === 'other' ? tx('Not the published side: fly it only when ATC assigns or approves it.', 'No es el lado publicado: vuélalo solo si el ATC lo asigna o lo aprueba.') : tx('Pattern not published: fly it only when ATC assigns or approves it, or as the AIP / Chart Supplement says.', 'Circuito no publicado: vuélalo solo si el ATC lo asigna o lo aprueba, o según el AIP / Chart Supplement.')}</p>`)(data.patPub[AB(FP.rw) + FP.kind]) : ''}
@@ -1061,12 +1066,27 @@
         <div class="v3-fp-row"><span>${tx('Groundspeed', 'Vel. sobre el suelo')}</span>${bt('gs', 75, '75 kt')}${bt('gs', 100, '100 kt')}${bt('gs', 125, '125 kt')}</div>
         ${warn}<p class="v3-fp-adv">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</p>
         <details class="v3-fp-more"><summary>${tx('How it flies', 'Cómo vuela')}</summary><p class="v3-fp-note">${tx('Calm wind, 30° bank turns. Straight-in: the visual approach\'s 3° path to 50 ft over the threshold. Pattern: from the 45° entry, or crossing midfield at TPA from the other side and turning onto downwind; TPA (1,000 ft AGL) to abeam the threshold, 500 ft AGL starting the turn to final, 50 ft over the threshold. <b>Advisory only:</b> a picture for getting to know the airstrip, not for navigation or training. Terrain and imagery are approximate.', 'Viento en calma, virajes a 30° de inclinación. Directa: la trayectoria de 3° de la aproximación visual hasta 50 ft sobre el umbral. Circuito: desde la entrada a 45°, o cruzando a medio campo a TPA desde el otro lado y virando al tramo a favor del viento; TPA (1,000 ft AGL) hasta el través del umbral, 500 ft AGL al iniciar el viraje a final, 50 ft sobre el umbral. <b>Solo orientativa:</b> una imagen para conocer la pista, no para navegación ni entrenamiento. Terreno e imágenes son aproximados.')}</p></details>
-        <div class="v3-fp-act"><button type="button" class="go" data-go="1"${anyOk ? '' : ' disabled'}>${tx('Fly', 'Volar')}</button><button type="button" data-go="0">${tx('Cancel', 'Cancelar')}</button></div></div>`;
+        ${F.shareUrl ? `<p class="v3-fp-link">${tx('Copy this link:', 'Copia este enlace:')}<input type="text" readonly value="${F.shareUrl.replace(/"/g, '&quot;')}" aria-label="${tx('Link to this approach', 'Enlace a esta aproximación')}"></p>` : ''}
+        <div class="v3-fp-act">${shareFn && anyOk ? `<button type="button" class="share" data-share="1">${tx('Share the approach', 'Compartir la aproximación')}</button>` : ''}<button type="button" class="go" data-go="1"${anyOk ? '' : ' disabled'}>${tx('Fly', 'Volar')}</button><button type="button" data-go="0">${tx('Cancel', 'Cancelar')}</button></div></div>`;
     }
     function openPanel(){ if (F.on) flyEnd(); if (FP.rw >= ends().length) FP.rw = 0; panel.innerHTML = panelHtml(); panel.hidden = false; }
-    panel.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.share){ shareNow(b); return; }
+      F.note = null; F.shareUrl = '';
       if (b.dataset.go){ panel.hidden = true; if (b.dataset.go === '1') flyStart(); return; }
       const k = b.dataset.k, v = b.dataset.val; FP[k] = k === 'rw' || k === 'gs' ? +v : v; saveFP(); panel.innerHTML = panelHtml(); });
+    panel.addEventListener('focusin', e => { if (e.target.matches('.v3-fp-link input')) e.target.select(); });
+    // v1.58 (Wayne, 14-Dec-2026): Share the approach. The page hands View3D a share function (View3D.setShare); it gets the
+    // runway end's label and the panel's choices, builds the link and shares it (share sheet, else copy). Pages that don't
+    // set one (Mexican Airstrips) show no Share button.
+    const fpNow = () => { fixChoice(); const e = ends()[FP.rw] || ends()[0]; return { rwy: String(e.id), kind: FP.kind, entry: FP.entry, ac: FP.ac, gs: FP.gs }; };
+    async function shareNow(b){
+      if (!shareFn || b.dataset.busy) return; b.dataset.busy = '1';
+      let r = null; try { r = await shareFn(fpNow()); } catch (err){ r = null; }
+      delete b.dataset.busy;
+      if (r && r.how === 'copied'){ const t = b.textContent; b.textContent = tx('Link copied ✓', 'Enlace copiado ✓'); setTimeout(() => { if (b.isConnected) b.textContent = t; }, 2200); }
+      else if (r && r.how === 'show'){ F.shareUrl = r.url; panel.innerHTML = panelHtml(); const i = panel.querySelector('.v3-fp-link input'); if (i){ i.focus(); i.select(); } }
+    }
 
     // v1.48 (Wayne, 12-Dec-2026): Auto playback, as in Fly the Route: 4× on the straight legs; eases to 1× about 8 s (flight time)
     // before each turn rolls in and stays 1× until the wings are level; 1× from 0.25 NM final through the flare and the whole
@@ -1092,6 +1112,7 @@
         <div class="v3-grp"><button type="button" data-redo="1">${tx('Change', 'Cambiar')}</button><button type="button" data-end="1">${tx('End', 'Terminar')}</button></div>`;
     }
     bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+      if (F.armed) disarm();
       if (b.dataset.pp){ if (!F.play && F.t >= F.P.T) F.t = 0; F.play = !F.play; sndInit(); }
       else if (b.dataset.snd){ SND.on = !SND.on; try { localStorage.setItem('mxFlySnd', SND.on ? 'on' : 'off'); } catch (e){} sndInit(); }
       else if (b.dataset.sel != null) F.sel = +b.dataset.sel;
@@ -1176,6 +1197,7 @@
       my.flying = true; box.classList.add('flying'); overlays(); setCam(F.cam || 'chase'); syncBar(); F.last = performance.now(); window.dispatchEvent(new Event('resize'));
     }
     function flyEnd(){
+      if (F.armed) disarm();
       if (!F.on) return; F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); F.model = null; }
       bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false;
@@ -1193,6 +1215,7 @@
     function flyStep(now){
       const dt = Math.min(.1, (now - F.last) / 1000); F.last = now;
       { const tgt = F.sel || autoRate(F.t); if (F.drag || !F.rate) F.rate = tgt; else F.rate += (tgt - F.rate) * (1 - Math.exp(-dt / .45)); }   // v1.48: eases between speeds
+      if (F.armed && F.play) disarm();   // v1.58: any way of starting (▶, a tap on the view, Space) clears the shared-link start card
       if (F.play && !F.drag){ F.t += dt * F.rate; if (F.t >= F.P.T){ F.t = F.P.T; F.play = false; } }
       const s = state(), m = F.model;
       m.position.set(s.x, s.y, s.z); m.rotation.set(s.pitch, -s.h, -s.bank);
@@ -1287,6 +1310,50 @@
     my.flyPanel = openPanel; my.flyEnd = flyEnd; my.flyPanelRefresh = () => { if (!panel.hidden) panel.innerHTML = panelHtml(); };
     if (my.wantFly){ my.wantFly = false; openPanel(); }
 
+    // ---------- v1.58 (Wayne, 14-Dec-2026): a shared approach link ----------
+    // View3D.preset({ rwy, kind, entry, ac, gs }) sets the Fly panel's choices for this visit only (not saved on this device),
+    // once the terrain checks are in (or after 30 s without them). If every choice still passes, the aircraft is put at the
+    // start of that approach, paused, with one Fly button ("armed"): nothing plays or sounds until it's tapped. If anything
+    // can't be followed as sent (runway not found, a choice the terrain checks turn down), the panel opens instead, saying what
+    // changed. A redraw of the same runway while armed (late imagery, a check finishing) puts it back at the start.
+    const arm = document.createElement('div'); arm.className = 'v3-arm'; arm.hidden = true; box.appendChild(arm);
+    function disarm(){ F.armed = null; arm.hidden = true; }
+    arm.addEventListener('click', e => { if (!e.target.closest('button.go')) return; e.stopPropagation(); disarm(); F.play = true; sndInit(); syncBar(); });
+    const kindLab = k => k === 'L' ? tx('Left traffic', 'Circuito por la izquierda') : k === 'R' ? tx('Right traffic', 'Circuito por la derecha') : tx(`${k} NM straight-in`, `Directa desde ${k} NM`);
+    my.applyPre = () => {
+      if (!PRE || !my.alive || !my.flyPanel) return;
+      const late = PRE.late, ready = data.gate && data.gate.ready;
+      if (!ready && !late) return;
+      const p = PRE; PRE = null; clearTimeout(preTimer);
+      const E = ends(), notes = [], rq = String(p.rwy || '').toUpperCase();
+      const want = { rw: E.findIndex(x => String(x.id).toUpperCase() === rq), kind: KINDS.includes(p.kind) ? p.kind : null,
+        entry: p.entry === 'mid' ? 'mid' : '45', ac: p.ac === 'high' ? 'high' : 'low', gs: [75, 100, 125].includes(+p.gs) ? +p.gs : 100 };
+      if (want.rw < 0) notes.push(tx(`RWY ${esc(rq)} isn't on this airport's runway now (the runway data may have changed).`, `La RWY ${esc(rq)} no está ahora en este aeropuerto (los datos de pista pueden haber cambiado).`));
+      if (!want.kind) notes.push(tx('The approach in the link wasn\'t recognized.', 'No se reconoció la aproximación del enlace.'));
+      FP.rw = want.rw >= 0 ? want.rw : 0; if (want.kind) FP.kind = want.kind; FP.entry = want.entry; FP.ac = want.ac; FP.gs = want.gs;   // not saveFP(): this visit only
+      fixChoice();
+      if (want.rw >= 0 && FP.rw !== want.rw) notes.push(tx(`RWY ${esc(E[want.rw].id)} isn't offered: it doesn't pass the terrain checks.`, `No se ofrece la RWY ${esc(E[want.rw].id)}: no pasa la revisión de terreno.`));
+      else if (want.kind && FP.kind !== want.kind){ const w = whyNot(FP.rw, want.kind); notes.push(tx(`${kindLab(want.kind)} isn't offered on RWY ${esc(E[FP.rw].id)}`, `No se ofrece ${kindLab(want.kind).toLowerCase()} en la RWY ${esc(E[FP.rw].id)}`) + (w ? ': ' + w : '') + '.'); }
+      else if (/^[LR]$/.test(FP.kind) && FP.entry !== want.entry) notes.push(tx('The midfield crossing isn\'t offered here; the 45° entry is set instead.', 'Aquí no se ofrece el cruce a medio campo; se puso la entrada a 45°.'));
+      if (!ready) notes.push(tx('The terrain checks hadn\'t finished loading, so the choices may still change.', 'La revisión de terreno no terminó de cargar, así que las opciones aún pueden cambiar.'));
+      const anyOk = E.some((x, i) => rwOk(i));
+      if (notes.length || !anyOk){
+        F.note = [`<b>${tx('Shared approach', 'Aproximación compartida')}:</b> ` + (notes.length ? notes[0] : '')].concat(notes.slice(1));
+        if (!notes.length) F.note = null;
+        openPanel(); return;
+      }
+      F.note = null; panel.hidden = true;
+      flyStart(); F.play = false; F.armed = p; F.t = 0; syncBar();
+      const e = E[FP.rw], sum = [`RWY ${esc(e.id)}`, kindLab(FP.kind) + (/^[LR]$/.test(FP.kind) ? ' · ' + (FP.entry === 'mid' ? tx('cross midfield', 'cruce a medio campo') : tx('45° to downwind', '45° a favor del viento')) : ''),
+        FP.ac === 'high' ? tx('High-wing', 'Ala alta') : tx('Low-wing', 'Ala baja'), FP.gs + ' kt'].join(' · ');
+      arm.innerHTML = `<div class="v3-arm-box"><div class="v3-arm-t">${tx('Shared approach', 'Aproximación compartida')}</div><div class="v3-arm-s">${sum}</div>
+        <button type="button" class="go">▶ ${tx('Fly', 'Volar')}</button><div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
+      arm.hidden = false;
+    };
+    { const upd0 = my.update;
+      my.update = d => { const re = F.on && F.armed ? F.armed : null; upd0(d); if (re && !PRE){ PRE = re; } my.applyPre(); }; }
+    my.applyPre();
+
     let raf = 0;
     const loop = (now) => { if (!my.alive) return;
       if (F.on) flyStep(now || performance.now());
@@ -1325,5 +1392,10 @@
   function close(keepBig){ if (!keepBig && big3 && S) setBig3(S.box, false); if (!S) return; S.alive = false; try { S.dispose && S.dispose(); } catch(e){} S.box.innerHTML = ''; S = null; }
   // v1.25: open the Fly the approach panel (after open() has built the scene, or as soon as it does)
   function flyPanel(){ if (S && S.flyPanel) S.flyPanel(); else if (S) S.wantFly = true; }
-  window.View3D = { open, close, flyPanel };
+  // v1.58: a shared approach (see applyPre) and the page's share function
+  function preset(p){ clearTimeout(preTimer); PRE = p ? { ...p } : null;
+    if (PRE) preTimer = setTimeout(() => { if (PRE){ PRE.late = true; if (S && S.applyPre) S.applyPre(); } }, 30000);
+    if (PRE && S && S.applyPre) S.applyPre(); }
+  function setShare(fn){ shareFn = typeof fn === 'function' ? fn : null; }
+  window.View3D = { open, close, flyPanel, preset, setShare };
 })();
