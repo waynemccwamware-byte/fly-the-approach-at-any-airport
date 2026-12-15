@@ -1,4 +1,5 @@
 /* GeezerGeek Pilot — simple 3-D trees and bushes (site/trees.js), window.GGP_TREES.
+   v0.7 (15-Dec-2026, MMLT had pines): 'warm' region for latitudes 23.5–35° below 1,400 m: broadleaf with some palms.
    v0.6 (15-Dec-2026, MMLT: a desert carpeted with 16,000 plants): stricter green test (green clearly above red, or a dark green canopy);
          arid areas (under 8% clearly green) keep about a third of their plants.
    v0.5 (15-Dec-2026): sample() also reports greenFrac / arid, so an app without a region can pick desert scrub ('north').
@@ -18,10 +19,10 @@
    Regions (opt.region in build): the same keys as Mexican Airstrips' X-Plane vegetation presets (veg.js autoPreset: AFAC state,
      1,400 m and up = highlands) — baja (desert scrub, no trees), north (scrub, small dry-country trees), tropdry (broadleaf with
      some palms), humid (taller broadleaf, palms), high (pines with some broadleaf); outside Mexico regionFor(lat, elevM): highlands
-     from 1,400 m, tropdry inside the tropics, else temperate (broadleaf with some conifers).
+     from 1,400 m, tropdry inside the tropics, warm to 35°, else temperate (broadleaf with some conifers).
    A picture aid only: trees are not obstacles here. */
 (function(){
-  const VERSION = '0.6';
+  const VERSION = '0.7';
   const hash = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 100003) / 100003; };
 
   function sample(cv, I, z, opt){
@@ -64,10 +65,10 @@
   }
 
   // outside Mexico (no AFAC state): by field elevation and latitude
-  const regionFor = (lat, elevM) => elevM != null && elevM >= 1400 ? 'high' : Math.abs(lat) < 23.5 ? 'tropdry' : 'temperate';
+  const regionFor = (lat, elevM) => elevM != null && elevM >= 1400 ? 'high' : Math.abs(lat) < 23.5 ? 'tropdry' : Math.abs(lat) < 35 ? 'warm' : 'temperate';
   // per region: share of trees drawn as conifer / palm (the rest broadleaf), tree height scale, and whether trees become scrub
   const REG = { baja: { scrub: true, hs: .35 }, north: { hs: .55, con: .1 }, tropdry: { palm: .25, hs: .85 }, humid: { palm: .3, hs: 1.15 },
-    high: { con: .7, hs: 1.1 }, temperate: { con: .25, hs: 1 } };
+    high: { con: .7, hs: 1.1 }, warm: { palm: .15, hs: .8 }, temperate: { con: .25, hs: 1 } };   // v0.7: warm = subtropical lowlands (no pines)
 
   const TEX = new WeakMap();
   function textures(THREE){
