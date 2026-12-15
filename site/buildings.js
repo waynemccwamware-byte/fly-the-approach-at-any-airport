@@ -17,9 +17,11 @@
      dropped (returned in .absorbed) — the FAA height stays the one used for clearance and labels.
    - single(THREE, { seed, h }): one stand-alone building (base 0, top h) for an FAA building with no footprint near it,
      styled by height (house-like with a hip roof up to ~12 m, then apartments, then offices). obstacles.js v1.6 uses it.
+   v1.1 (15-Dec-2026, Wayne, KSMO: a building on the RWY 21 threshold): opt.keepOff = runway polygons (x/z); a footprint with its
+   centre or any corner on one is left out.
    A picture aid only: the FAA obstacles stay the only obstacles checked. */
 (function(){
-  const VERSION = '1.0';
+  const VERSION = '1.1';
   const FEMA = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/ArcGIS/rest/services/USA_Structures_View/FeatureServer/0';
   const hash = s => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100003) / 100003; };
   const pick = (arr, r) => arr[Math.min(arr.length - 1, Math.floor(r * arr.length))];
@@ -175,6 +177,8 @@
       const pr = f.properties || {}, id = f.id != null ? f.id : pr.OBJECTID != null ? pr.OBJECTID : ring[0].join(',');
       const pts = ring.map(([lon, lat]) => toXZ([lat, lon])); if (pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1]) pts.pop(); if (pts.length < 3) continue;
       const area = area2(pts); if (area < 6) continue;
+      if (opt.keepOff && opt.keepOff.length){ let cx = 0, cz = 0; pts.forEach(p => { cx += p[0]; cz += p[1]; }); const cen = [cx / pts.length, cz / pts.length];
+        if (opt.keepOff.some(R => inPoly(cen, R) || pts.some(p => inPoly(p, R)))){ counts.offRunway = (counts.offRunway || 0) + 1; continue; } }
       const box = obb(pts); if (!box) continue;
       const gs = pts.map(p => hAt(p[0], p[1])), gMin = Math.min(...gs);
       // FAA points that belong to this building

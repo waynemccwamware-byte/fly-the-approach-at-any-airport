@@ -1,5 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.70 (15-Dec-2026, Wayne, preview; KSMO): ramps and taxiways no longer veiled in tan (faint tint, thin edge lines, yellow taxiway
+   centerlines); no buildings on runway pavement (buildings.js v1.1 keepOff).
    v1.69 (15-Dec-2026, Wayne, preview; 0Q5 Shelter Cove): buildings from the shared site/buildings.js — FEMA USA Structures in the US
    (building types) with Microsoft heights joined on, pitched roofs and facades by type; FAA buildings on a footprint raise it to the
    FAA height and lose their own box (obstacles.js v1.6).
@@ -476,7 +478,8 @@
       if (bld3d){ if (bld3d.group.parent) bld3d.group.parent.remove(bld3d.group); bld3d.dispose(); bld3d = null; }
       if (window.GGP_BLD && GGP_BLD.build){
         try { const dof = (data.obstacles || []).filter(o => String(o.type).toUpperCase() === 'BLDG');
-          bld3d = GGP_BLD.build(THREE, BLDF, { toXZ, hAt, Y, dof }); over.add(bld3d.group);
+          const keepOff = (data.rwys || []).filter(r => r.poly && r.poly.length >= 4).map(r => r.poly.map(toXZ));   // v1.70: no buildings on runway pavement (KSMO RWY 21)
+          bld3d = GGP_BLD.build(THREE, BLDF, { toXZ, hAt, Y, dof, keepOff }); over.add(bld3d.group);
           if (obs3d && obs3d.absorb) obs3d.absorb(bld3d.absorbed);
           if (window.GGP_DEBUG) console.log('buildings', BLDSRC, bld3d.n, bld3d.counts, 'FAA absorbed', bld3d.absorbed.size);
           return; } catch (e){ console.warn('buildings.js', e); bld3d = null; } }
@@ -499,8 +502,19 @@
       if (over){ scene.remove(over); over.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
       over = new THREE.Group(); scene.add(over);
       // ramps and taxiways (OpenStreetMap), then runways in their surface colors, edges and dashed centerline
-      (data.aprons || []).forEach(p => { const m = groundPoly(p.map(toXZ), 0xa58a63, .55); if (m) over.add(m); });
-      (data.taxi || []).forEach(t => { const P = t.pts.map(toXZ); if (t.closed){ const m = groundPoly(P, 0xa58a63, .55); if (m) over.add(m); } else for (let i = 1; i < P.length; i++) over.add(strip(P[i - 1], P[i], 10, 0xa58a63, .55)); });
+      // v1.70 (15-Dec-2026, Wayne, KSMO: the airport surface blurrier than the neighborhoods): ramps and taxiways were painted over the
+      // imagery in tan at 55% (a veil over the sharpest imagery we have). Now: ramps get a faint tint and a thin edge line; OSM
+      // taxiway centerlines a thin yellow line like the painted one; the imagery shows through
+      const edges = [], cls = [];
+      const edge = (P, closed) => { for (let i = 1; i < P.length; i++) edges.push([P[i - 1], P[i]]); if (closed && P.length > 2) edges.push([P[P.length - 1], P[0]]); };
+      (data.aprons || []).forEach(p => { const P = p.map(toXZ), m = groundPoly(P, 0xa58a63, .1); if (m) over.add(m); edge(P, true); });
+      (data.taxi || []).forEach(t => { const P = t.pts.map(toXZ); if (t.closed){ const m = groundPoly(P, 0xa58a63, .1); if (m) over.add(m); edge(P, true); } else for (let i = 1; i < P.length; i++) cls.push([P[i - 1], P[i]]); });
+      const lines = (segs, width, color, op) => { if (!segs.length) return; const pos = [], idx = [];
+        for (const [P, Q] of segs){ const dx = Q[0] - P[0], dz = Q[1] - P[1], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, nx = -uz * width / 2, nz = ux * width / 2, n = Math.max(2, Math.ceil(L / 8) + 1), b = pos.length / 3;
+          for (let i = 0; i < n; i++){ const t = L * i / (n - 1), cx = P[0] + ux * t, cz = P[1] + uz * t; for (const sg of [1, -1]){ const x = cx + nx * sg, z = cz + nz * sg; pos.push(x, Y(hAt(x, z)) + LIFT + .05, z); }
+            if (i){ const a = b + (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); over.add(new THREE.Mesh(g, basic(color, op, onTop))); };
+      lines(edges, .7, 0xe8dcc0, .55); lines(cls, .5, 0xf2c12e, .75);
       (data.hangars || []).forEach(p => { const P = p.map(toXZ); if (P.length < 3) return; const sh = new THREE.Shape(P.map(q => new THREE.Vector2(q[0], -q[1])));
         const ys = P.map(q => hAt(q[0], q[1])), m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 5 * EX, bevelEnabled: false }), L_(0xd8d4ca));
         m.rotation.x = -Math.PI / 2; m.position.y = Y(Math.min(...ys)) + LIFT; m.castShadow = m.receiveShadow = true; over.add(m); });
