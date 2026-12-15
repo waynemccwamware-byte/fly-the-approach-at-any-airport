@@ -466,8 +466,8 @@
     // ring's imagery (z15) looks like vegetation, within 1.5 km of the field and 650 m of each extended centerline out to 2 km past
     // the ends; none on runways (+25 m), ramps or taxiways (15 m). Look by region (Mexican Airstrips' vegetation presets where the
     // page passes data.vegRegion, else GGP_TREES.regionFor). ?trees=0 turns them off, to compare speed.
-    let TREEPTS = null, trees3d = null;
-    const TREES_ON = !!window.GGP_TREES && !/[?&]trees=0\b/.test(location.search);
+    var TREEPTS = null, trees3d = null;   // var: addRing (above) runs for the base ring before this line; the middle ring comes later
+    var TREES_ON = !!window.GGP_TREES && !/[?&]trees=0\b/.test(location.search);
     function sampleTrees(spec, L){
       try {
         const a = toXZ(data.a), b = toXZ(data.b), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
