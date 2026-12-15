@@ -51,7 +51,7 @@ exports.handler = async (event) => {
       const t = e.tags, h = parseFloat(String(t.height || '').replace(',', '.')), lv = parseFloat(t['building:levels']);
       const HEIGHT = h > 0 ? Math.min(450, h) : lv > 0 ? Math.min(450, lv * 3.2) : null;
       const use = (USE.find(([re]) => re.test(t.building)) || [])[1] || null;
-      features.push({ type: 'Feature', id: 'osm-' + e.id, geometry: { type: 'Polygon', coordinates: [ring.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])] }, properties: { HEIGHT, OCC_CLS: use } });
+      features.push({ type: 'Feature', id: 'osm-' + e.id, geometry: { type: 'Polygon', coordinates: [ring.map(c => [+c[0].toFixed(6), +c[1].toFixed(6)])] }, properties: { HEIGHT, OCC_CLS: use, TAG: t.building } });   // v0.17 (15-Dec-2026): TAG = OSM building=* for buildings.js types
     });
     return reply(200, { type: 'FeatureCollection', km: used, features }, true);
   } catch (e){

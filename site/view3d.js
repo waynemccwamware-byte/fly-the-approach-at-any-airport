@@ -1,5 +1,8 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.69 (15-Dec-2026, Wayne, preview; 0Q5 Shelter Cove): buildings from the shared site/buildings.js — FEMA USA Structures in the US
+   (building types) with Microsoft heights joined on, pitched roofs and facades by type; FAA buildings on a footprint raise it to the
+   FAA height and lose their own box (obstacles.js v1.6).
    v1.68 (14-Dec-2026, Wayne, preview): sharper short finals: z17 imagery on z14 terrain from each threshold out to about 1 NM.
    v1.67 (14-Dec-2026, Wayne): labels a fixed 18 px tall on screen in any window (were 3.6% of the view height).
    v1.66 (14-Dec-2026, Wayne): Labels on / off in the flight bar (3-D labels and the obstacles' distance symbols), before Change and End (App Conventions §3n); v1.65 had it after End.
@@ -452,15 +455,32 @@
     // v1.42 (Wayne): OpenStreetMap buildings within about 2 km of the airstrip (netlify/functions/osmbld.js, a week's cache per
     // airstrip), as boxes on the terrain model: OSM's height or floor count where tagged (rare in Mexico), otherwise a stylized
     // height by use. A picture aid only, like everything else here; FAA obstacles stay the only obstacles checked.
-    let BLDF = null, BLDSRC = '';
+    let BLDF = null, BLDSRC = '', bld3d = null;
     const BSTYL = { Residential: 6, Commercial: 10, Industrial: 9, Government: 10, Education: 9, Assembly: 10, Agriculture: 5, 'Utility and Misc': 4 };
     const bC = [(data0.a[0] + data0.b[0]) / 2, (data0.a[1] + data0.b[1]) / 2];
     // v1.42: OpenStreetMap and Microsoft's machine-detected footprints both asked; the one with more buildings is drawn (Wayne, SQA:
     // OpenStreetMap had 18 buildings, the town's houses unmapped)
+    // v1.69 (15-Dec-2026, Wayne, 0Q5 Shelter Cove: cottages and motels drawn as office blocks): in the US, FEMA's USA Structures too,
+    // for its building types (single-family, manufactured, temporary lodging, retail …); Microsoft's estimated heights are joined onto
+    // FEMA's footprints where FEMA has none. FEMA is used when it has at least half as many buildings as the others.
     const getB = fn => fetch(`/.netlify/functions/${fn}?lat=${bC[0].toFixed(4)}&lon=${bC[1].toFixed(4)}`).then(r => r.ok ? r.json() : null).catch(() => null);
-    Promise.all([getB('osmbld'), getB('msbld')]).then(([o, m]) => { if (!my.alive) return; const a = (o && o.features) || [], b = (m && m.features) || [];
-      BLDF = b.length > a.length ? b : a; BLDSRC = b.length > a.length ? 'Microsoft' : 'OpenStreetMap'; if (over && BLDF.length) addBuildings(); });
+    const inUS = bC[0] > 17 && bC[0] < 72 && (bC[1] < -64 || bC[1] > 170);
+    const getF = () => inUS && window.GGP_BLD ? GGP_BLD.fema(bC[0], bC[1], 2).catch(() => []) : Promise.resolve([]);
+    Promise.all([getB('osmbld'), getB('msbld'), getF()]).then(([o, m, fe]) => { if (!my.alive) return; const a = (o && o.features) || [], b = (m && m.features) || [];
+      BLDF = b.length > a.length ? b : a; BLDSRC = b.length > a.length ? 'Microsoft' : 'OpenStreetMap';
+      if (fe.length && fe.length >= .5 * BLDF.length){ GGP_BLD.join(fe, b); BLDF = fe; BLDSRC = 'FEMA'; }
+      if (over && BLDF.length) addBuildings(); });
+    // v1.69: shared site/buildings.js (GGP_BLD.build): types, pitched roofs, facades; FAA DOF buildings that fall on a footprint
+    // raise it to the FAA's height and their own box is hidden (obstacles.js v1.6 absorb)
     function addBuildings(){
+      if (bld3d){ if (bld3d.group.parent) bld3d.group.parent.remove(bld3d.group); bld3d.dispose(); bld3d = null; }
+      if (window.GGP_BLD && GGP_BLD.build){
+        try { const dof = (data.obstacles || []).filter(o => String(o.type).toUpperCase() === 'BLDG');
+          bld3d = GGP_BLD.build(THREE, BLDF, { toXZ, hAt, Y, dof }); over.add(bld3d.group);
+          if (obs3d && obs3d.absorb) obs3d.absorb(bld3d.absorbed);
+          if (window.GGP_DEBUG) console.log('buildings', BLDSRC, bld3d.n, bld3d.counts, 'FAA absorbed', bld3d.absorbed.size);
+          return; } catch (e){ console.warn('buildings.js', e); bld3d = null; } }
+      // fallback if buildings.js didn't load: v1.42 boxes
       const pos = [], col = [], cM = new THREE.Color(0xe2ddd2), cS = new THREE.Color(0xc9c2b4);
       for (const f of BLDF){ const ring = f.geometry && f.geometry.coordinates && f.geometry.coordinates[0]; if (!ring || ring.length < 4) continue;
         const pr = f.properties || {}, ht = pr.HEIGHT > 0 ? pr.HEIGHT : (BSTYL[pr.OCC_CLS] || 5), cc = pr.HEIGHT > 0 ? cM : cS;
