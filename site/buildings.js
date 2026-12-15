@@ -25,17 +25,24 @@
   const pick = (arr, r) => arr[Math.min(arr.length - 1, Math.floor(r * arr.length))];
 
   /* ---------------- data ---------------- */
+  // FEMA within km of a point, at most `cap` buildings: the box shrinks (2 → 1.4 → 1 → 0.7 km) until FEMA's count fits, then
+  // the pages (2,000 each) are fetched 3 at a time. Dense fields (KSMO ~37,000 within 1.5 NM) would otherwise bog phones down.
   async function fema(lat, lon, km, opt){
-    opt = opt || {}; const cap = opt.cap || 30000, dLat = km / 111.32, dLon = dLat / Math.max(.2, Math.cos(lat * Math.PI / 180));
-    const env = [lon - dLon, lat - dLat, lon + dLon, lat + dLat].map(v => v.toFixed(5)).join(','), out = [];
-    for (let off = 0; off < cap; off += 2000){
-      const q = new URLSearchParams({ where: opt.where || '1=1', geometry: env, geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects',
-        outFields: 'OBJECTID,HEIGHT,OCC_CLS,PRIM_OCC,SQMETERS', outSR: '4326', geometryPrecision: '6', resultOffset: String(off), resultRecordCount: '2000', f: 'geojson' });
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 20000); let j;
-      try { const r = await fetch(FEMA + '/query?' + q, { signal: c.signal }); if (!r.ok) break; j = await r.json(); } catch (e){ break; } finally { clearTimeout(t); }
-      const f = (j && j.features) || []; f.forEach(x => { x.properties = Object.assign({ SRC: 'FEMA' }, x.properties || {}); }); out.push(...f); if (f.length < 2000) break;
+    opt = opt || {}; const cap = opt.cap || 12000, where = opt.where || '1=1';
+    const tm = (url, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(url, { signal: c.signal }).then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(t)); };
+    const env = k => { const dLat = k / 111.32, dLon = dLat / Math.max(.2, Math.cos(lat * Math.PI / 180)); return [lon - dLon, lat - dLat, lon + dLon, lat + dLat].map(v => v.toFixed(5)).join(','); };
+    const base = k => ({ where, geometry: env(k), geometryType: 'esriGeometryEnvelope', inSR: '4326', spatialRel: 'esriSpatialRelIntersects' });
+    let k = km, n = null;
+    for (const kk of [km, km * .7, km * .5, km * .35]){ k = kk; const j = await tm(FEMA + '/query?' + new URLSearchParams(Object.assign(base(kk), { returnCountOnly: 'true', f: 'json' })), 15000);
+      if (!j || j.count == null) return []; n = j.count; if (n <= cap) break; }
+    n = Math.min(n, cap); const offs = []; for (let off = 0; off < n; off += 2000) offs.push(off);
+    const out = [];
+    for (let i = 0; i < offs.length; i += 3){
+      const got = await Promise.all(offs.slice(i, i + 3).map(off => tm(FEMA + '/query?' + new URLSearchParams(Object.assign(base(k), {
+        outFields: 'OBJECTID,HEIGHT,OCC_CLS,PRIM_OCC,SQMETERS', outSR: '4326', geometryPrecision: '6', orderByFields: 'OBJECTID', resultOffset: String(off), resultRecordCount: '2000', f: 'geojson' })), 25000)));
+      got.forEach(j => ((j && j.features) || []).forEach(x => { x.properties = Object.assign({ SRC: 'FEMA' }, x.properties || {}); out.push(x); }));
     }
-    return out;
+    out.km = k; return out;
   }
   const ringOf = f => { const g = f && f.geometry; if (!g) return null; return g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0][0] : null; };
   // Microsoft heights onto FEMA footprints: a 0.0005° grid of FEMA boxes; the Microsoft footprint's vertex mean must fall in one
