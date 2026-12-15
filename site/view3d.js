@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.72 (15-Dec-2026, Wayne, SQA: buildings gone): v1.71's comment swallowed over.add, so buildings were built but never shown.
    v1.71 (15-Dec-2026, Wayne; Fly the Route at KHPN: roofs sunk into the ground): buildings.js v1.2, buildings stand on the ground as
    drawn (lift 1.2 m) and take their height from the high side of the footprint.
    v1.70 (15-Dec-2026, Wayne, preview; KSMO): ramps and taxiways no longer veiled in tan (faint tint, thin edge lines, yellow taxiway
@@ -481,7 +482,7 @@
       if (window.GGP_BLD && GGP_BLD.build){
         try { const dof = (data.obstacles || []).filter(o => String(o.type).toUpperCase() === 'BLDG');
           const keepOff = (data.rwys || []).filter(r => r.poly && r.poly.length >= 4).map(r => r.poly.map(toXZ));   // v1.70: no buildings on runway pavement (KSMO RWY 21)
-          bld3d = GGP_BLD.build(THREE, BLDF, { toXZ, hAt, Y, dof, keepOff, lift: 1.2 });   // v1.71: the inner ring is drawn 1.2 m up over.add(bld3d.group);
+          bld3d = GGP_BLD.build(THREE, BLDF, { toXZ, hAt, Y, dof, keepOff, lift: 1.2 }); over.add(bld3d.group);   // v1.71: the inner ring is drawn 1.2 m up; v1.72: over.add restored (v1.71's comment had swallowed it, so no buildings showed)
           if (obs3d && obs3d.absorb) obs3d.absorb(bld3d.absorbed);
           if (window.GGP_DEBUG) console.log('buildings', BLDSRC, bld3d.n, bld3d.counts, 'FAA absorbed', bld3d.absorbed.size);
           return; } catch (e){ console.warn('buildings.js', e); bld3d = null; } }
