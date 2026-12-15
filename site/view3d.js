@@ -495,9 +495,9 @@
       if (trees3d){ if (trees3d.group.parent) trees3d.group.parent.remove(trees3d.group); trees3d.dispose(); trees3d = null; }
       if (!TREEPTS || !TREEPTS.length) return;
       try { const a = toXZ(data.a), b = toXZ(data.b), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        const region = data.vegRegion || GGP_TREES.regionFor(C[0], hAt(m0[0], m0[1]));
+        const elev = hAt(m0[0], m0[1]), region = data.vegRegion || (elev < 1400 && TREEPTS.arid ? 'north' : GGP_TREES.regionFor(C[0], elev));
         trees3d = GGP_TREES.build(THREE, TREEPTS, { hAt, Y, lift: .6, region }); over.add(trees3d.group);
-        if (window.GGP_DEBUG) console.log('trees', region, trees3d.n, trees3d.counts);
+        if (window.GGP_DEBUG) console.log('trees', region, trees3d.n, trees3d.counts, 'green', TREEPTS.greenFrac && TREEPTS.greenFrac.toFixed(3));
       } catch (e){ console.warn('trees.js', e); trees3d = null; }
     }
     let BLDF = null, BLDSRC = '', bld3d = null;

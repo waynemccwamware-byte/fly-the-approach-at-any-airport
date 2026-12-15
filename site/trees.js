@@ -1,4 +1,5 @@
 /* GeezerGeek Pilot — simple 3-D trees and bushes (site/trees.js), window.GGP_TREES.
+   v0.5 (15-Dec-2026): sample() also reports greenFrac / arid, so an app without a region can pick desert scrub ('north').
    v0.4 (15-Dec-2026): unlit cards (lit double-sided cards went black on their back faces).
    v0.3 (15-Dec-2026): bush picture fills its card; colours blended with a foliage base (near trees were black).
    v0.2 (15-Dec-2026, 0Q5: bushes on the sea): blue-dominant pixels skipped as water.
@@ -18,7 +19,7 @@
      from 1,400 m, tropdry inside the tropics, else temperate (broadleaf with some conifers).
    A picture aid only: trees are not obstacles here. */
 (function(){
-  const VERSION = '0.4';
+  const VERSION = '0.5';
   const hash = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 100003) / 100003; };
 
   function sample(cv, I, z, opt){
@@ -33,21 +34,25 @@
     const x0 = Math.max(0, Math.floor(r[0])), y0 = Math.max(0, Math.floor(r[1])), w = Math.min(cv.width - x0, Math.ceil(r[2])), h = Math.min(cv.height - y0, Math.ceil(r[3]));
     if (w <= 0 || h <= 0) return [];
     let d; try { d = cv.getContext('2d').getImageData(x0, y0, w, h).data; } catch (e){ return []; }
-    const out = [];
+    const out = []; let nAll = 0, nVeg = 0, nGreen = 0;
     for (let py = 0; py < h; py += step) for (let px = 0; px < w; px += step){
       const jx = Math.min(w - 1, px + Math.floor(hash(px, py) * step)), jy = Math.min(h - 1, py + Math.floor(hash(py, px + 7) * step));
       const i = (jy * w + jx) * 4, R = d[i], G = d[i + 1], B = d[i + 2], lum = .3 * R + .59 * G + .11 * B, exg = 2 * G - R - B;
       if (B > R + 8 && B >= G - 18) continue;   // water (sea, lakes, pools): blue at least near green and above red
+      nAll++; if (exg > 18) nGreen++;
       let s = 0;
       if (exg > 10) s = Math.min(1, (exg - 10) / 40);
       if (lum < 95 && G >= R - 4 && B < G + 12) s = Math.max(s, Math.min(1, (95 - lum) / 50));
+      if (s > 0) nVeg++;
       if (s <= 0 || hash(jx + x0, jy + y0 + 3) > s) continue;
       const p = toXZ(ll(jx + x0, jy + y0)); if (keep && !keep(p[0], p[1])) continue;
       const dark = lum < 85, kind = dark && exg > -2 ? 'tree' : 'bush', rr = hash(jx, jy + 11);
       out.push({ x: p[0], z: p[1], kind, h: kind === 'tree' ? 6 + 10 * rr * (dark ? 1 : .6) : 1.2 + 2.3 * rr, col: [R, G, B] });
     }
-    if (out.length > cap){ const k = cap / out.length; return out.filter((t, i) => hash(i, 5) < k); }
-    return out;
+    let res = out; if (out.length > cap){ const k = cap / out.length; res = out.filter((t, i) => hash(i, 5) < k); }
+    // v0.5: how green the land is — little clear green = arid (desert scrub look when no region is given)
+    res.greenFrac = nAll ? nGreen / nAll : 0; res.vegFrac = nAll ? nVeg / nAll : 0; res.arid = res.greenFrac < .06;
+    return res;
   }
 
   // outside Mexico (no AFAC state): by field elevation and latitude
