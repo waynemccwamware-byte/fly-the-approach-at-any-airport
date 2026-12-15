@@ -1,4 +1,5 @@
 /* GeezerGeek Pilot — simple 3-D trees and bushes (site/trees.js), window.GGP_TREES.
+   v0.4 (15-Dec-2026): unlit cards (lit double-sided cards went black on their back faces).
    v0.3 (15-Dec-2026): bush picture fills its card; colours blended with a foliage base (near trees were black).
    v0.2 (15-Dec-2026, 0Q5: bushes on the sea): blue-dominant pixels skipped as water.
    v0.1 (15-Dec-2026, Wayne, prototype on a preview): trees planted where the satellite imagery looks like vegetation.
@@ -17,7 +18,7 @@
      from 1,400 m, tropdry inside the tropics, else temperate (broadleaf with some conifers).
    A picture aid only: trees are not obstacles here. */
 (function(){
-  const VERSION = '0.3';
+  const VERSION = '0.4';
   const hash = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 100003) / 100003; };
 
   function sample(cv, I, z, opt){
@@ -97,7 +98,7 @@
     for (const kind of ['tree', 'conifer', 'palm', 'bush']){
       const L = looks.filter(l => l.k === kind); if (!L.length) continue;
       const g = cards(THREE); geos.push(g);
-      const mat = new THREE.MeshLambertMaterial({ map: T[kind], alphaTest: .5, side: THREE.DoubleSide }); mats.push(mat);
+      const mat = new THREE.MeshBasicMaterial({ map: T[kind], alphaTest: .5, side: THREE.DoubleSide }); mats.push(mat);   // v0.4: unlit (a double-sided lit card goes black on its back face; also cheaper on phones)
       const im = new THREE.InstancedMesh(g, mat, L.length);
       L.forEach(({ s, h }, i) => { const w = kind === 'bush' ? h * (1.6 + .6 * hash(i, 2)) : kind === 'conifer' ? h * (.4 + .12 * hash(i, 1)) : kind === 'palm' ? h * .55 : h * (.55 + .25 * hash(i, 1));
         q.setFromAxisAngle(up, hash(i, 3) * Math.PI); pos.set(s.x, Y(hAt(s.x, s.z)) + lift - .3, s.z); scl.set(w, h, w);
@@ -105,7 +106,7 @@
         // the imagery colour under the tree, lifted so the light-grey picture comes out near it
         // v0.3: blended with a foliage base colour, so trees on dark shadow pixels don't come out black
         const base = kind === 'bush' ? [.55, .55, .4] : kind === 'conifer' ? [.3, .42, .28] : [.36, .5, .3];
-        col.setRGB(...[0, 1, 2].map(c => Math.min(1, .5 * base[c] + .5 * Math.min(1, s.col[c] / 255 * 1.8 + .05)))); im.setColorAt(i, col); });
+        col.setRGB(...[0, 1, 2].map(c => .85 * Math.min(1, .5 * base[c] + .5 * Math.min(1, s.col[c] / 255 * 1.8 + .05)))); im.setColorAt(i, col); });
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.frustumCulled = false; group.add(im);
     }
