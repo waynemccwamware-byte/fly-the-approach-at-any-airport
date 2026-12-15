@@ -1,5 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.73 (15-Dec-2026, Wayne, prototype on a preview): simple 3-D trees and bushes (site/trees.js), placed from the imagery, look by region; ?trees=0 to compare.
    v1.72 (15-Dec-2026, Wayne, SQA: buildings gone): v1.71's comment swallowed over.add, so buildings were built but never shown.
    v1.71 (15-Dec-2026, Wayne; Fly the Route at KHPN: roofs sunk into the ground): buildings.js v1.2, buildings stand on the ground as
    drawn (lift 1.2 m) and take their height from the high side of the footprint.
@@ -250,6 +251,7 @@
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       const r = { ...spec, cell, H, g, hole: 0 };
       setIndex(r);
+      if (TREES_ON && !TREEPTS && !spec.off && spec.half === RINGS[1].half) sampleTrees(spec, L);   // v1.73: before the canvas is freed on upload
       const tex = freeOnUpload(new THREE.CanvasTexture(L.cv)); tex.anisotropy = aniso;
       r.mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); r.mesh.receiveShadow = rings.length > 0;
       scene.add(r.mesh);
@@ -460,6 +462,44 @@
     // v1.42 (Wayne): OpenStreetMap buildings within about 2 km of the airstrip (netlify/functions/osmbld.js, a week's cache per
     // airstrip), as boxes on the terrain model: OSM's height or floor count where tagged (rare in Mexico), otherwise a stylized
     // height by use. A picture aid only, like everything else here; FAA obstacles stay the only obstacles checked.
+    // v1.73 (15-Dec-2026, Wayne, prototype): simple 3-D trees and bushes from the shared site/trees.js, planted where the middle
+    // ring's imagery (z15) looks like vegetation, within 1.5 km of the field and 650 m of each extended centerline out to 2 km past
+    // the ends; none on runways (+25 m), ramps or taxiways (15 m). Look by region (Mexican Airstrips' vegetation presets where the
+    // page passes data.vegRegion, else GGP_TREES.regionFor). ?trees=0 turns them off, to compare speed.
+    var TREEPTS = null, trees3d = null;   // var: addRing (above) runs for the base ring before this line; the middle ring comes later
+    var TREES_ON = !!window.GGP_TREES && !/[?&]trees=0\b/.test(location.search);
+    function sampleTrees(spec, L){
+      try {
+        const a = toXZ(data.a), b = toXZ(data.b), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len;
+        const rwP = (data.rwys || []).filter(r => r.poly && r.poly.length >= 4).map(r => r.poly.map(toXZ)), apP = (data.aprons || []).map(p => p.map(toXZ));
+        const tx = []; (data.taxi || []).forEach(t => { const P = t.pts.map(toXZ); if (t.closed) apP.push(P); else for (let i = 1; i < P.length; i++) tx.push([P[i - 1], P[i]]); });
+        const inP = (p, R) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++){ const A = R[i], B = R[j]; if ((A[1] > p[1]) !== (B[1] > p[1]) && p[0] < (B[0] - A[0]) * (p[1] - A[1]) / (B[1] - A[1] || 1e-9) + A[0]) c = !c; } return c; };
+        const segD = (p, A, B) => { const vx = B[0] - A[0], vz = B[1] - A[1], L2 = vx * vx + vz * vz || 1, k = Math.max(0, Math.min(1, ((p[0] - A[0]) * vx + (p[1] - A[1]) * vz) / L2)); return Math.hypot(p[0] - A[0] - k * vx, p[1] - A[1] - k * vz); };
+        const nearEdge = (p, R, d) => { for (let i = 0; i < R.length; i++) if (segD(p, R[i], R[(i + 1) % R.length]) < d) return true; return false; };
+        const keep = (x, z) => { const p = [x, z], t = (x - m0[0]) * ux + (z - m0[1]) * uz, c = Math.abs(-(x - m0[0]) * uz + (z - m0[1]) * ux);
+          if (Math.hypot(x - m0[0], z - m0[1]) > 1500 && !(Math.abs(t) < len / 2 + 2000 && c < 650)) return false;
+          if (hAt(x, z) < 1.5) return false;   // sea level: water (the terrain model draws the sea floor at 0)
+          if (rwP.some(R => inP(p, R) || nearEdge(p, R, 25))) return false;
+          if (apP.some(R => inP(p, R) || nearEdge(p, R, 8))) return false;
+          return !tx.some(([A, B]) => segD(p, A, B) < 15); };
+        const ext = Math.max(1600, len / 2 + 2100), K = L.cv.width / ((L.I.tx1 - L.I.tx0 + 1) * 256);
+        const px = ll => { const [mx, my] = merc(ll[0], ll[1], spec.iz); return [(mx - L.I.tx0) * 256 * K, (my - L.I.ty0) * 256 * K]; };
+        const c1 = px(toLL(m0[0] - ext, m0[1] - ext)), c2 = px(toLL(m0[0] + ext, m0[1] + ext));
+        const rect = [Math.min(c1[0], c2[0]), Math.min(c1[1], c2[1]), Math.abs(c2[0] - c1[0]), Math.abs(c2[1] - c1[1])];
+        const t0 = performance.now();
+        TREEPTS = GGP_TREES.sample(L.cv, L.I, spec.iz, { toXZ, keep, rect, cap: PHONE ? 6000 : 16000, cell: 7 });
+        if (window.GGP_DEBUG) console.log('trees sampled', TREEPTS.length, Math.round(performance.now() - t0) + ' ms');
+      } catch (e){ console.warn('trees.js', e); TREEPTS = []; }
+    }
+    function addTrees(){
+      if (trees3d){ if (trees3d.group.parent) trees3d.group.parent.remove(trees3d.group); trees3d.dispose(); trees3d = null; }
+      if (!TREEPTS || !TREEPTS.length) return;
+      try { const a = toXZ(data.a), b = toXZ(data.b), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        const elev = hAt(m0[0], m0[1]), region = data.vegRegion || (elev < 1400 && TREEPTS.arid ? 'north' : GGP_TREES.regionFor(C[0], elev));
+        trees3d = GGP_TREES.build(THREE, TREEPTS, { hAt, Y, lift: .6, region }); over.add(trees3d.group);
+        if (window.GGP_DEBUG) console.log('trees', region, trees3d.n, trees3d.counts, 'green', TREEPTS.greenFrac && TREEPTS.greenFrac.toFixed(3));
+      } catch (e){ console.warn('trees.js', e); trees3d = null; }
+    }
     let BLDF = null, BLDSRC = '', bld3d = null;
     const BSTYL = { Residential: 6, Commercial: 10, Industrial: 9, Government: 10, Education: 9, Assembly: 10, Agriculture: 5, 'Utility and Misc': 4 };
     const bC = [(data0.a[0] + data0.b[0]) / 2, (data0.a[1] + data0.b[1]) / 2];
@@ -633,6 +673,7 @@
           const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, 1.5, 12), new THREE.MeshBasicMaterial({ color: 0x20242b })); cap.position.set(P[0], Y(g) + h + .75, P[1]); over.add(cap); }
         if (keyObs(o)) over.add(label(`${o.typeName ? o.typeName + ' ' : ''}${fmt(o.msl)}' (${o.agl}' AGL)`, '#ff8a75', P[0], Y(g) + h + 25, P[1])); });
       if (BLDF) addBuildings();
+      addTrees();   // v1.73
       if (data.xp){ const g = xpGroup(data.xp); g.scale.y = 1; over.add(g); }
       // sun shadows centered on the ramp (X-Plane tab) or the airstrip middle
       const sc = data.xp && data.xp.spot ? toXZ(data.xp.spot) : mid, sy = Y(hAt(sc[0], sc[1]));
