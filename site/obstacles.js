@@ -1,4 +1,6 @@
-/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.5, 14-Dec-2026 (Wayne)
+/* GeezerGeek Pilot apps — shared obstacles (site/obstacles.js) v1.6, 15-Dec-2026 (Wayne)
+   v1.6 (0Q5 Shelter Cove: houses drawn as office blocks): FAA buildings drawn by the shared buildings.js when loaded (house-like
+         with a hip roof up to ~12 m, then apartments, then offices); scene().absorb(set) hides those the app's footprint buildings take over
    v1.5: FAA error replies retried (3 tries); load() returns addsFailed when only the Mexico file answered
    v1.4: opt.flag(o) lets the app choose which obstacles get the distance symbol and line
    v1.3: chart symbol and ground-to-top line only on thin structures 100 ft AGL or taller; fence, control tower and equipment models
@@ -260,6 +262,8 @@
       return g;
     }
     function bldg(o, h){
+      // v1.6 (Wayne, 0Q5 Shelter Cove): with the shared buildings.js loaded, a house-, apartment- or office-like building by height
+      if (window.GGP_BLD && GGP_BLD.single){ try { const g = GGP_BLD.single(THREE, { seed: seed(o), h }); (g.userData.mats || []).forEach(m => mats.push(m)); g.rotation.y = seed(o) * Math.PI; return g; } catch (e){ /* fall back below */ } }
       const g = new THREE.Group(), r = seed(o), sx = Math.max(15, Math.min(60, h * (.45 + .3 * r))), sz = sx * (.55 + .4 * ((r * 7) % 1));
       const geo = new THREE.BoxGeometry(sx, h, sz), uv = geo.attributes.uv;
       for (let i = 0; i < uv.count; i++){ const face = Math.floor(i / 4); const w = face < 2 ? sz : face < 4 ? sx : sx; uv.setXY(i, uv.getX(i) * w / 16, uv.getY(i) * (face === 2 || face === 3 ? sz / 16 : h / 7)); }
@@ -412,8 +416,11 @@
         if (THIN.has(F.kind)){ const px = F.wM / Math.max(1e-6, d * fovK), k = px < 5 ? 5 / px : 1; const s = Math.min(k, 40); F.parts.forEach(c => { c.scale.x = c.scale.z = s; }); } });
     }
     function dispose(){ group.traverse(c => { if (c.geometry) c.geometry.dispose(); }); mats.forEach(m => m.dispose()); Object.values(tex).forEach(t => t.dispose()); }
-    return { group, tick, dispose, count: items.length };
+    // v1.6: the app's footprint buildings (buildings.js) can take over FAA buildings that fall on them: their own box is hidden
+    // (lights, distance aids and labels stay); called again with a new set after each buildings rebuild
+    function absorb(set){ items.forEach(it => { if (it.kind === 'bldg' && it.m) it.m.visible = !(set && set.has(it.o)); }); }
+    return { group, tick, dispose, absorb, count: items.length };
   }
 
-  window.GGP_OBS = { version: '1.5', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
+  window.GGP_OBS = { version: '1.6', load, typeName, lightName, markName, accText, jdIso, tip, scene, kindOf };
 })();
