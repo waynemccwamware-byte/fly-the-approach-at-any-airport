@@ -34,11 +34,13 @@ async function timed(url, opts, ms) {
 }
 
 // OSM API map call -> Overpass-like elements with geometry
-async function fromOsmApi(lat, lon, ms) {
-  const dLat = 0.0135, dLon = 0.0135 / Math.cos(lat * Math.PI / 180);   // ≈1.5 km each way
+// v0.11 (15-Dec-2026, Wayne, KSMO: "HTTP 400"): the OSM API refuses a box holding more than 50,000 nodes (dense cities), so the box
+// shrinks (1.5 → 1.0 → 0.6 km each way) on a 400; the API still returns every node of each way it lists, so a long runway stays whole
+async function fromOsmApi(lat, lon, ms, km = 1.5) {
+  const dLat = km / 111.1, dLon = dLat / Math.cos(lat * Math.PI / 180);
   const bbox = [lon - dLon, lat - dLat, lon + dLon, lat + dLat].map(v => v.toFixed(5)).join(',');
   const res = await timed(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${bbox}`, { headers: { 'User-Agent': UA, Accept: 'application/json' } }, ms);
-  if (!res.ok) throw new Error(`api.openstreetmap.org: HTTP ${res.status}`);
+  if (!res.ok) { const err = new Error(`api.openstreetmap.org: HTTP ${res.status}`); err.status = res.status; throw err; }
   const d = await res.json();
   const nodes = new Map(), ways = new Map(), out = [];
   for (const e of d.elements || []) {
@@ -120,8 +122,11 @@ exports.handler = async (event) => {
     }
     return json(502, { error: errs.join('; ') || 'no answer' });
   }
-  try { return json(200, Object.assign({ fetched: new Date().toISOString() }, await fromOsmApi(lat, lon, Math.min(6000, left()))), true); }
-  catch (e) { errs.push(e.name === 'AbortError' ? 'api.openstreetmap.org: timed out' : e.message); }
+  for (const km of [1.5, 1.0, 0.6]) {
+    if (left() < 1500) break;
+    try { return json(200, Object.assign({ fetched: new Date().toISOString(), km }, await fromOsmApi(lat, lon, Math.min(6000, left()), km)), true); }
+    catch (e) { errs.push(e.name === 'AbortError' ? 'api.openstreetmap.org: timed out' : e.message); if (e.status !== 400) break; }
+  }
   for (const url of OVERPASS) {
     if (left() < 1500) break;
     try { return json(200, Object.assign({ fetched: new Date().toISOString() }, await fromOverpass(lat, lon, url, left())), true); }
