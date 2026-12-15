@@ -1,4 +1,5 @@
 /* GeezerGeek Pilot — simple 3-D trees and bushes (site/trees.js), window.GGP_TREES.
+   v0.3 (15-Dec-2026): bush picture fills its card; colours blended with a foliage base (near trees were black).
    v0.2 (15-Dec-2026, 0Q5: bushes on the sea): blue-dominant pixels skipped as water.
    v0.1 (15-Dec-2026, Wayne, prototype on a preview): trees planted where the satellite imagery looks like vegetation.
    Copy unchanged between apps once adopted; never edit a copy in place.
@@ -16,7 +17,7 @@
      from 1,400 m, tropdry inside the tropics, else temperate (broadleaf with some conifers).
    A picture aid only: trees are not obstacles here. */
 (function(){
-  const VERSION = '0.2';
+  const VERSION = '0.3';
   const hash = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 100003) / 100003; };
 
   function sample(cv, I, z, opt){
@@ -70,7 +71,8 @@
       palm: mk(x => { x.strokeStyle = '#8a7356'; x.lineWidth = 4; x.beginPath(); x.moveTo(30, 128); x.quadraticCurveTo(36, 80, 32, 34); x.stroke();
         x.strokeStyle = '#d8e2cc'; x.lineWidth = 5; x.lineCap = 'round'; [[-26, 14], [26, 12], [-18, -8], [20, -10], [-30, 26], [30, 28], [0, -16]].forEach(([dx, dy]) => { x.beginPath(); x.moveTo(32, 34); x.quadraticCurveTo(32 + dx * .6, 22 + dy * .3, 32 + dx, 34 + dy); x.stroke(); }); }),
       // a low bush: wide, ground-hugging blobs
-      bush: mk(x => { [[20, 108, 16, .85], [44, 108, 16, .85], [32, 98, 18, 1], [12, 116, 10, .8], [52, 116, 10, .8]].forEach(([cx, cy, r, s]) => blob(x, cx, cy, r, s)); }),
+      // v0.3: fills the whole card (v0.2's bush sat in the bottom third, so it read as a thin dark sliver)
+      bush: mk(x => { [[18, 92, 26, .85], [46, 92, 26, .85], [32, 66, 30, 1], [12, 112, 16, .8], [52, 112, 16, .8], [32, 104, 26, .9]].forEach(([cx, cy, r, s]) => blob(x, cx, cy, r, s)); }),
     };
     TEX.set(THREE, T); return T;
   }
@@ -101,7 +103,9 @@
         q.setFromAxisAngle(up, hash(i, 3) * Math.PI); pos.set(s.x, Y(hAt(s.x, s.z)) + lift - .3, s.z); scl.set(w, h, w);
         im.setMatrixAt(i, m4.compose(pos, q, scl));
         // the imagery colour under the tree, lifted so the light-grey picture comes out near it
-        col.setRGB(Math.min(1, s.col[0] / 255 * 1.5 + .05), Math.min(1, s.col[1] / 255 * 1.5 + .07), Math.min(1, s.col[2] / 255 * 1.5 + .03)); im.setColorAt(i, col); });
+        // v0.3: blended with a foliage base colour, so trees on dark shadow pixels don't come out black
+        const base = kind === 'bush' ? [.55, .55, .4] : kind === 'conifer' ? [.3, .42, .28] : [.36, .5, .3];
+        col.setRGB(...[0, 1, 2].map(c => Math.min(1, .5 * base[c] + .5 * Math.min(1, s.col[c] / 255 * 1.8 + .05)))); im.setColorAt(i, col); });
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       im.frustumCulled = false; group.add(im);
     }
