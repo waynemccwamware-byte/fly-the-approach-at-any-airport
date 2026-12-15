@@ -19,9 +19,13 @@
      styled by height (house-like with a hip roof up to ~12 m, then apartments, then offices). obstacles.js v1.6 uses it.
    v1.1 (15-Dec-2026, Wayne, KSMO: a building on the RWY 21 threshold): opt.keepOff = runway polygons (x/z); a footprint with its
    centre or any corner on one is left out.
+   v1.2 (15-Dec-2026, Wayne, Fly the Route at KHPN: pitched roofs sunk into the ground): heights are measured from the highest
+   ground under the footprint (houses, small buildings) or its middle (large ones), not the lowest, so the uphill walls show; and
+   opt.lift = how far the app draws its ground above the terrain model (Fly the Route's airport imagery +2 m, Fly the Approach's
+   inner ring +1.2 m), so buildings stand on the ground as drawn.
    A picture aid only: the FAA obstacles stay the only obstacles checked. */
 (function(){
-  const VERSION = '1.1';
+  const VERSION = '1.2';
   const FEMA = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/ArcGIS/rest/services/USA_Structures_View/FeatureServer/0';
   const hash = s => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100003) / 100003; };
   const pick = (arr, r) => arr[Math.min(arr.length - 1, Math.floor(r * arr.length))];
@@ -180,21 +184,21 @@
       if (opt.keepOff && opt.keepOff.length){ let cx = 0, cz = 0; pts.forEach(p => { cx += p[0]; cz += p[1]; }); const cen = [cx / pts.length, cz / pts.length];
         if (opt.keepOff.some(R => inPoly(cen, R) || pts.some(p => inPoly(p, R)))){ counts.offRunway = (counts.offRunway || 0) + 1; continue; } }
       const box = obb(pts); if (!box) continue;
-      const gs = pts.map(p => hAt(p[0], p[1])), gMin = Math.min(...gs);
+      const LIFT = opt.lift || 0, gs = pts.map(p => hAt(p[0], p[1])), gMin = Math.min(...gs), gMax = Math.max(...gs);
       // FAA points that belong to this building
       let dofTop = null;
       if (dof.length){ const rr = Math.hypot(box.L, box.W) / 2 + 8;
         for (const d of dof){ if (absorbed.has(d.o)) continue; const dx = d.P[0] - box.c[0], dz = d.P[1] - box.c[1]; if (dx * dx + dz * dz > rr * rr) continue;
           let ok = inPoly(d.P, pts); if (!ok){ let m = Infinity; for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length], vx = b[0] - a[0], vz = b[1] - a[1], L2 = vx * vx + vz * vz || 1,
               k = Math.max(0, Math.min(1, ((d.P[0] - a[0]) * vx + (d.P[1] - a[1]) * vz) / L2)); m = Math.min(m, Math.hypot(d.P[0] - a[0] - k * vx, d.P[1] - a[1] - k * vz)); } ok = m <= 8; }
-          if (ok){ absorbed.add(d.o); const t = Y(hAt(d.P[0], d.P[1])) + d.o.agl / 3.28084; dofTop = dofTop == null ? t : Math.max(dofTop, t); } } }
+          if (ok){ absorbed.add(d.o); const t = Y(hAt(d.P[0], d.P[1])) + LIFT + d.o.agl / 3.28084; dofTop = dofTop == null ? t : Math.max(dofTop, t); } } }
       const hData = pr.HEIGHT > 0 ? Math.min(450, pr.HEIGHT) : pr.HEIGHT_EST > 0 ? Math.min(450, pr.HEIGHT_EST) : null;
       const k = kind(pr, area, box, hData); counts[k] = (counts[k] || 0) + 1; n++;
       const r = hash(id), r2 = hash(id + 'b'), r3 = hash(id + 'c');
-      const base = Y(gMin) - 1;
-      let top = Y(gMin) + Math.max(2.6, hData || DEF_H[k]);
+      const base = Y(gMin) - 1, g0 = Y(area <= 600 ? gMax : (gMin + gMax) / 2) + LIFT;   // v1.2: height from the high side (small) or the middle (large)
+      let top = g0 + Math.max(2.6, hData || DEF_H[k]);
       if (dofTop != null) top = Math.max(top, dofTop);   // the FAA's surveyed height wins upward
-      const H = top - Y(gMin);
+      const H = top - g0;
       // roof
       const rect = area / box.A, maxW = k === 'industrial' || k === 'farm' ? 45 : 22;
       let roof = 'flat', tanP = 0;
@@ -210,7 +214,7 @@
       let rise = roof === 'flat' ? 0 : box.W / 2 * tanP;
       const minEave = k === 'industrial' || k === 'farm' ? 3.5 : 2.5;
       if (roof !== 'flat' && H - rise < minEave){ rise = H - minEave; tanP = rise / (box.W / 2); if (tanP < Math.tan(7 * Math.PI / 180)){ roof = 'flat'; rise = 0; } }
-      const eave = top - rise, fh = FLOOR[k], floors = Math.max(1, Math.round((eave - Y(gMin)) / fh));
+      const eave = top - rise, fh = FLOOR[k], floors = Math.max(1, Math.round((eave - g0) / fh));
       const fac = FACADE(k, floors), F = B[fac], tw = T[fac].w;
       const wc = tmp.set(pick(WALLS[k], r)).clone();
       for (let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
