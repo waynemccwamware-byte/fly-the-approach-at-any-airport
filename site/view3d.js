@@ -478,6 +478,7 @@
         const nearEdge = (p, R, d) => { for (let i = 0; i < R.length; i++) if (segD(p, R[i], R[(i + 1) % R.length]) < d) return true; return false; };
         const keep = (x, z) => { const p = [x, z], t = (x - m0[0]) * ux + (z - m0[1]) * uz, c = Math.abs(-(x - m0[0]) * uz + (z - m0[1]) * ux);
           if (Math.hypot(x - m0[0], z - m0[1]) > 1500 && !(Math.abs(t) < len / 2 + 2000 && c < 650)) return false;
+          if (hAt(x, z) < 1.5) return false;   // sea level: water (the terrain model draws the sea floor at 0)
           if (rwP.some(R => inP(p, R) || nearEdge(p, R, 25))) return false;
           if (apP.some(R => inP(p, R) || nearEdge(p, R, 8))) return false;
           return !tx.some(([A, B]) => segD(p, A, B) < 15); };

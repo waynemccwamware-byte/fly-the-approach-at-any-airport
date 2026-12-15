@@ -1,4 +1,5 @@
 /* GeezerGeek Pilot — simple 3-D trees and bushes (site/trees.js), window.GGP_TREES.
+   v0.2 (15-Dec-2026, 0Q5: bushes on the sea): blue-dominant pixels skipped as water.
    v0.1 (15-Dec-2026, Wayne, prototype on a preview): trees planted where the satellite imagery looks like vegetation.
    Copy unchanged between apps once adopted; never edit a copy in place.
 
@@ -15,7 +16,7 @@
      from 1,400 m, tropdry inside the tropics, else temperate (broadleaf with some conifers).
    A picture aid only: trees are not obstacles here. */
 (function(){
-  const VERSION = '0.1';
+  const VERSION = '0.2';
   const hash = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 100003) / 100003; };
 
   function sample(cv, I, z, opt){
@@ -34,6 +35,7 @@
     for (let py = 0; py < h; py += step) for (let px = 0; px < w; px += step){
       const jx = Math.min(w - 1, px + Math.floor(hash(px, py) * step)), jy = Math.min(h - 1, py + Math.floor(hash(py, px + 7) * step));
       const i = (jy * w + jx) * 4, R = d[i], G = d[i + 1], B = d[i + 2], lum = .3 * R + .59 * G + .11 * B, exg = 2 * G - R - B;
+      if (B > R + 8 && B >= G - 18) continue;   // water (sea, lakes, pools): blue at least near green and above red
       let s = 0;
       if (exg > 10) s = Math.min(1, (exg - 10) / 40);
       if (lum < 95 && G >= R - 4 && B < G + 12) s = Math.max(s, Math.min(1, (95 - lum) / 50));
