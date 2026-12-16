@@ -1,4 +1,6 @@
 /* GeezerGeek Pilot — simple 3-D trees and bushes (site/trees.js), window.GGP_TREES.
+   v0.8 (16-Dec-2026, Wayne, Punta Chivato: trees in the water): any pixel with blue above red is water; build(opt.seaMin) drops spots
+         at sea level on the final terrain. Apps raise their computer caps (2.5×) and plant on a finer grid there; phones unchanged.
    v0.7 (15-Dec-2026, MMLT had pines): 'warm' region for latitudes 23.5–35° below 1,400 m: broadleaf with some palms.
    v0.6 (15-Dec-2026, MMLT: a desert carpeted with 16,000 plants): stricter green test (green clearly above red, or a dark green canopy);
          arid areas (under 8% clearly green) keep about a third of their plants.
@@ -22,7 +24,7 @@
      from 1,400 m, tropdry inside the tropics, warm to 35°, else temperate (broadleaf with some conifers).
    A picture aid only: trees are not obstacles here. */
 (function(){
-  const VERSION = '0.7';
+  const VERSION = '0.8';
   const hash = (a, b) => { let h = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 100003) / 100003; };
 
   function sample(cv, I, z, opt){
@@ -41,7 +43,9 @@
     for (let py = 0; py < h; py += step) for (let px = 0; px < w; px += step){
       const jx = Math.min(w - 1, px + Math.floor(hash(px, py) * step)), jy = Math.min(h - 1, py + Math.floor(hash(py, px + 7) * step));
       const i = (jy * w + jx) * 4, R = d[i], G = d[i + 1], B = d[i + 2], lum = .3 * R + .59 * G + .11 * B, exg = 2 * G - R - B;
-      if (B > R + 8 && B >= G - 18) continue;   // water (sea, lakes, pools): blue at least near green and above red
+      // water (sea, lakes, pools): more blue than red. v0.8 (Punta Chivato: trees on shallow teal water, e.g. 60,122,102, which the
+      // v0.2 rule let through and the terrain model put 15 m above the sea): foliage, lit or shaded, almost never has blue above red
+      if (B > R + 6) continue;
       // v0.6 (Loreto: desert soil and olive scrub passed as green): vegetation needs green clearly above red, or a dark canopy pixel
       // that is still greener than red and blue; tan soil, grey rock and olive desert scrub (green ≈ red) mostly don't pass
       const gr = G / (R + G + B + 1), green = G > R + 6 && gr > .36;
@@ -105,6 +109,8 @@
     const { hAt } = opt, Y = opt.Y || (h => h), lift = opt.lift || 0, T = textures(THREE), group = new THREE.Group(), mats = [], geos = [];
     const R = REG[opt.region] || REG.temperate;
     // the region decides each spot's look and height; the imagery already decided where and tree vs bush
+    // v0.8: sea level checked again on the final terrain (the spots were placed on a coarser ring), when the app asks (opt.seaMin, m)
+    if (opt.seaMin != null) spots = spots.filter(s => hAt(s.x, s.z) >= opt.seaMin);
     const looks = spots.map((s, i) => { let k = s.kind, h = s.h;
       if (k === 'tree'){ if (R.scrub){ k = 'bush'; h = 1.5 + 2.5 * hash(i, 9); } else { h *= R.hs; const r = hash(i, 13); k = r < (R.con || 0) ? 'conifer' : r < (R.con || 0) + (R.palm || 0) ? 'palm' : 'tree'; if (k === 'conifer') h *= 1.25; if (k === 'palm') h = Math.max(7, h); } }
       return { s, k, h }; });
