@@ -1,5 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
+   v1.74 (16-Dec-2026, Wayne, Punta Chivato: trees in the water; computers can take more): trees.js v0.8 (blue-above-red = water,
+   sea level rechecked when drawn); computers 40,000 trees on a 5 m grid (was 16,000 / 7 m); phones unchanged (6,000 / 7 m).
    v1.73 (15-Dec-2026, Wayne, prototype on a preview): simple 3-D trees and bushes (site/trees.js), placed from the imagery, look by region; ?trees=0 to compare.
    v1.72 (15-Dec-2026, Wayne, SQA: buildings gone): v1.71's comment swallowed over.add, so buildings were built but never shown.
    v1.71 (15-Dec-2026, Wayne; Fly the Route at KHPN: roofs sunk into the ground): buildings.js v1.2, buildings stand on the ground as
@@ -487,7 +489,7 @@
         const c1 = px(toLL(m0[0] - ext, m0[1] - ext)), c2 = px(toLL(m0[0] + ext, m0[1] + ext));
         const rect = [Math.min(c1[0], c2[0]), Math.min(c1[1], c2[1]), Math.abs(c2[0] - c1[0]), Math.abs(c2[1] - c1[1])];
         const t0 = performance.now();
-        TREEPTS = GGP_TREES.sample(L.cv, L.I, spec.iz, { toXZ, keep, rect, cap: PHONE ? 6000 : 16000, cell: 7 });
+        TREEPTS = GGP_TREES.sample(L.cv, L.I, spec.iz, { toXZ, keep, rect, cap: PHONE ? 6000 : 40000, cell: PHONE ? 7 : 5 });   // v1.74: computers 2.5× (40,000, 5 m grid)
         if (window.GGP_DEBUG) console.log('trees sampled', TREEPTS.length, Math.round(performance.now() - t0) + ' ms');
       } catch (e){ console.warn('trees.js', e); TREEPTS = []; }
     }
@@ -496,7 +498,7 @@
       if (!TREEPTS || !TREEPTS.length) return;
       try { const a = toXZ(data.a), b = toXZ(data.b), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         const elev = hAt(m0[0], m0[1]), region = data.vegRegion || (elev < 1400 && TREEPTS.arid ? 'north' : GGP_TREES.regionFor(C[0], elev));
-        trees3d = GGP_TREES.build(THREE, TREEPTS, { hAt, Y, lift: .6, region }); over.add(trees3d.group);
+        trees3d = GGP_TREES.build(THREE, TREEPTS, { hAt, Y, lift: .6, region, seaMin: 1.5 });   // v1.74: sea level rechecked on the final terrain over.add(trees3d.group);
         if (window.GGP_DEBUG) console.log('trees', region, trees3d.n, trees3d.counts, 'green', TREEPTS.greenFrac && TREEPTS.greenFrac.toFixed(3));
       } catch (e){ console.warn('trees.js', e); trees3d = null; }
     }

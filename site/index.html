@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.24 (16-Dec-2026, Wayne, Punta Chivato: trees in the water; "computers have plenty of performance"): trees.js v0.8 — any pixel with more blue than red is water, and sea level is checked again on the final terrain; computers plant 40,000 trees on a 5 m grid (was 16,000 / 7 m), phones unchanged (view3d.js v1.74). -->
 <!-- Fly the Approach v0.23 (16-Dec-2026, Wayne, RCX / MX-0007 showed RWY end A / B): where OpenStreetMap's runway has no numbers, they're estimated from the magnetic heading (WMM-2025) and marked est., as Mexican Airstrips does for AFAC airstrips with none. -->
 <!-- Fly the Approach v0.22 (15-Dec-2026, prototype on a Netlify preview, Wayne): simple 3-D trees and bushes — shared site/trees.js v0.1, planted where the imagery looks like vegetation near the field and along the finals, crossed picture cards drawn in one batch per kind, look by region (Mexican Airstrips' vegetation presets; elsewhere by elevation and latitude); ?trees=0 turns them off to compare speed (view3d.js v1.73). -->
 <!-- Fly the Approach v0.21 (15-Dec-2026, Wayne, SQA in Mexican Airstrips: buildings gone): view3d.js v1.72 restores the line that adds the buildings to the scene (v1.71 had commented it out by mistake). -->
@@ -52,7 +53,7 @@
 <!-- NOAA World Magnetic Model WMM-2025 via geomagnetism 0.2.0 (Apache-2.0), bundled: vendor/wmm.js (v0.18) -->
 <script src="vendor/wmm.js"></script>
 <script src="buildings.js?v=1.2"></script>
-<script src="trees.js?v=0.7"></script>   <!-- v0.22: shared 3-D trees (prototype) -->   <!-- v0.17: shared 3-D buildings (types, roofs, facades) -->
+<script src="trees.js?v=0.8"></script>   <!-- v0.22: shared 3-D trees (prototype) -->   <!-- v0.17: shared 3-D buildings (types, roofs, facades) -->
 <script src="obstacles.js?v=1.6"></script>   <!-- v0.8: shared FAA obstacles (data, tooltips, 3-D models); App Conventions §3k -->
 <script>window.XP = { CATALOG: [], BY_ID: {}, EXCL_TYPES: [] };   /* v0.1: no X-Plane here; the parent page's X-Plane code never runs */</script>
 <style>
@@ -808,7 +809,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.23</span>
+    <span class="ver mono">v0.24</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -3018,7 +3019,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.73'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.74'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
