@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.26 (16-Dec-2026, Wayne: "should we filter out airfields with no runway data?"): Nearby airports hides fields with no runway data in OurAirports by default — a "Fields with no runway data" tickbox (remembered on the device) shows them, labeled "may not have a runway to fly"; the count line says how many are hidden. Of six tried near MROC, three got a runway from OpenStreetMap and three stopped at "No runway yet". -->
 <!-- Fly the Approach v0.25 (16-Dec-2026, via Netlify preview, Wayne): "Nearby airports ▸" link under card 2's heading opens the Mexican Airstrips-style Nearby pop-up (Wayne preferred it to a first-cut inline list), now for airports worldwide: 25/50/100 NM ring on the main map's base layer, list with NM and magnetic bearing (WMM-2025) from the airport, elevation, longest runway and surface; runway-length filter (fields with no runway data stay listed); Open loads an airport, Show airports near re-centres. OurAirports via netlify/functions/nearapt.js; heliports, balloonports and closed airports left out, seaplane bases on a tickbox. Card 2 summary says "Elev" for the field elevation; the duplicate data-source line under the search box is gone. -->
 <!-- Fly the Approach v0.24 (16-Dec-2026, Wayne, Punta Chivato: trees in the water; "computers have plenty of performance"): trees.js v0.8 — any pixel with more blue than red is water, and sea level is checked again on the final terrain; computers plant 40,000 trees on a 5 m grid (was 16,000 / 7 m), phones unchanged (view3d.js v1.74). -->
 <!-- Fly the Approach v0.23 (16-Dec-2026, Wayne, RCX / MX-0007 showed RWY end A / B): where OpenStreetMap's runway has no numbers, they're estimated from the magnetic heading (WMM-2025) and marked est., as Mexican Airstrips does for AFAC airstrips with none. -->
@@ -818,7 +819,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.25</span>
+    <span class="ver mono">v0.26</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1050,6 +1051,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       <div class="near-ctrls">
         <span><span data-es="Radio">Radius</span> <span class="near-seg" id="nearRad" role="group" aria-label="Radius" data-es-aria-label="Radio"><button type="button" data-r="25">25</button><button type="button" data-r="50" class="on">50</button><button type="button" data-r="100">100 NM</button></span></span>
         <label><span data-es="Pista de al menos">Runway at least</span> <select id="nearMin"><option value="0" data-es="cualquiera">any</option><option value="2000">2,000 ft</option><option value="3000">3,000 ft</option><option value="4000">4,000 ft</option><option value="5000">5,000 ft</option></select></label>
+        <label><input type="checkbox" id="nearNoRwy"> <span data-es="Aeródromos sin datos de pista">Fields with no runway data</span></label>
         <label id="nearSeaL"><input type="checkbox" id="nearSea"> <span data-es="Bases de hidroaviones">Seaplane bases</span></label>
       </div>
       <div class="near-body">
@@ -1058,7 +1060,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       </div>
       <div class="near-foot">
         <span class="legend"><span><span class="near-dot" style="background:var(--amber)"></span><t data-es="este aeropuerto">this airport</t></span><span><span class="near-dot" style="background:#b9c2cf"></span><t data-es="pavimentada">paved</t></span><span><span class="near-dot" style="background:#c08a52"></span><t data-es="pasto / terracería / grava">grass / dirt / gravel</t></span><span><span class="near-dot" style="background:#3fa7a0"></span><t data-es="agua">water</t></span><span><span class="near-dot" style="background:#6b7380"></span><t data-es="sin datos de pista">no runway data</t></span><span data-es="cuadrado = aeropuerto grande o mediano">square = large or medium airport</span></span><br>
-        <span data-es="Distancia en NM (círculo máximo) y rumbo magnético &lt;i&gt;desde&lt;/i&gt; el aeropuerto (variación WMM-2025 ahí); pista abierta más larga. Datos de OurAirports, sin helipuertos ni aeropuertos cerrados; los aeródromos sin datos de pista siguen en la lista con cualquier filtro de longitud. Con muchos, los códigos aparecen al acercarte. No apto para navegación.">Distance in NM (great circle) and magnetic bearing <i>from</i> the airport (WMM-2025 variation there); longest open runway. OurAirports data, heliports and closed airports left out; fields with no runway data stay listed whatever the length filter. With many airports, codes show when you zoom in. Not for navigation.</span>
+        <span data-es="Distancia en NM (círculo máximo) y rumbo magnético &lt;i&gt;desde&lt;/i&gt; el aeropuerto (variación WMM-2025 ahí); pista abierta más larga. Datos de OurAirports, sin helipuertos ni aeropuertos cerrados; los aeródromos sin datos de pista se ocultan salvo que los marques, y puede que no tengan pista para volar (a veces OpenStreetMap la tiene). Con muchos, los códigos aparecen al acercarte. No apto para navegación.">Distance in NM (great circle) and magnetic bearing <i>from</i> the airport (WMM-2025 variation there); longest open runway. OurAirports data, heliports and closed airports left out; fields with no runway data are hidden unless ticked, and may not have a runway to fly (OpenStreetMap sometimes has one). With many airports, codes show when you zoom in. Not for navigation.</span>
       </div>
     </div>
   </div>
@@ -1786,7 +1788,8 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   // OurAirports via netlify/functions/nearapt.js (everything within 100 NM of an airport, nearest 200, longest open runway).
   const NB_SEA_KEY = 'flyApproach.nbSea';
   const nearCache = new Map();   // OurAirports ident -> nearapt answer
-  try { $('nearSea').checked = localStorage.getItem(NB_SEA_KEY) === '1'; } catch(e){}
+  const NB_NORWY_KEY = 'flyApproach.nbNoRwy';
+  try { $('nearSea').checked = localStorage.getItem(NB_SEA_KEY) === '1'; $('nearNoRwy').checked = localStorage.getItem(NB_NORWY_KEY) === '1'; } catch(e){}
   function nbReset(ident){ $('nbRow').hidden = !ident; }
   async function nearData(ident){
     if (nearCache.has(ident)) return nearCache.get(ident);
@@ -1864,12 +1867,12 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       }
     }
     const varE = variation(home.lat, home.lon) || 0;
-    const minLen = +$('nearMin').value, sea = $('nearSea').checked;
+    const minLen = +$('nearMin').value, sea = $('nearSea').checked, noRwy = $('nearNoRwy').checked;
     $('nearSeaL').hidden = !d.rows.some(x => x.type === 'seaplane_base');   // only when there is one to show
     const all = d.rows.map(r => ({ r, code: r.code, name: r.name, big: /large|medium/.test(r.type) }));
-    nearRows = all.map(x => Object.assign(x, nearRng(home, x.r, varE))).filter(x => x.nm <= nearRadius)
-      .filter(x => (sea || x.r.type !== 'seaplane_base') && (!minLen || !x.r.len_ft || x.r.len_ft >= minLen))
-      .sort((a, b) => a.nm - b.nm);
+    const inRing = all.map(x => Object.assign(x, nearRng(home, x.r, varE))).filter(x => x.nm <= nearRadius && (sea || x.r.type !== 'seaplane_base'));
+    const hiddenNoRwy = noRwy ? 0 : inRing.filter(x => !x.r.len_ft).length;   // v0.26: hidden unless the tickbox is on (Wayne)
+    nearRows = inRing.filter(x => x.r.len_ft ? (!minLen || x.r.len_ft >= minLen) : noRwy).sort((a, b) => a.nm - b.nm);
     const capped = d.more && d.rows.length && nearRadius > d.rows[d.rows.length - 1].nm;
     nearLayer.clearLayers(); if (nearLine){ nearMap.removeLayer(nearLine); nearLine = null; }
     const c = [home.lat, home.lon];
@@ -1889,11 +1892,11 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const unit = nearRadius + tx(' NM of ', ' NM de ') + home.code;
     const oaT = t => ({ large_airport: tx('large airport', 'aeropuerto grande'), medium_airport: tx('medium airport', 'aeropuerto mediano'), small_airport: tx('small airport', 'aeropuerto pequeño'), seaplane_base: tx('seaplane base', 'base de hidroaviones') })[t] || '';
     const nmTxt = nm => nm < 9.95 ? nm.toFixed(1) : nm.toFixed(0);
-    $('nearList').innerHTML = `<div class="cnt">${nearRows.length}${capped ? '+' : ''} ${tx('within', 'a no más de')} ${esc(unit)}${nearRows.length ? tx(' · nearest first', ' · los más cercanos primero') : ''}${capped ? tx(' (the nearest 200 shown)', ' (se muestran los 200 más cercanos)') : ''}</div>`
+    $('nearList').innerHTML = `<div class="cnt">${nearRows.length}${capped ? '+' : ''} ${tx('within', 'a no más de')} ${esc(unit)}${nearRows.length ? tx(' · nearest first', ' · los más cercanos primero') : ''}${hiddenNoRwy ? ` · ${hiddenNoRwy} ${tx('more with no runway data', 'más sin datos de pista')}` : ''}${capped ? tx(' (the nearest 200 shown)', ' (se muestran los 200 más cercanos)') : ''}</div>`
       + (nearRows.length ? '' : `<div class="row" style="cursor:default;color:var(--text-muted)">${ES ? `Ninguno a menos de ${nearRadius} NM con estos filtros. Prueba un radio mayor.` : `None within ${nearRadius} NM with these filters. Try a larger radius.`}</div>`)
       + nearRows.map((x, i) => {
         const r = x.r, sc = r.len_ft ? surfCat(oaSurf(r.surface)) : null;
-        const rw = r.len_ft ? Math.round(r.len_ft).toLocaleString('en-US') + ' ft' + (sc ? ' ' + (sc === 'asphalt' || sc === 'concrete' ? tx('paved', 'pavimentada') : SURF[sc].label) : '') : tx('no runway data', 'sin datos de pista');
+        const rw = r.len_ft ? Math.round(r.len_ft).toLocaleString('en-US') + ' ft' + (sc ? ' ' + (sc === 'asphalt' || sc === 'concrete' ? tx('paved', 'pavimentada') : SURF[sc].label) : '') : tx('no runway data · may not have a runway to fly', 'sin datos de pista · puede no tener pista para volar');
         const sub = [oaT(r.type), r.elev_ft != null ? tx('elev ', 'elev. ') + Math.round(r.elev_ft).toLocaleString('en-US') + ' ft' : '', rw].filter(Boolean).join(' · ');
         const go = `<div class="acts"><button class="btn primary" type="button" data-go="${i}">${tx('Open', 'Abrir')} ${esc(x.code)}</button><button class="btn" type="button" data-ctr="${i}">${tx('Show airports near', 'Ver aeropuertos cerca de')} ${esc(x.code)}</button></div>`;
         return `<div class="row" data-i="${i}"><div class="top"><span><span class="code">${esc(x.code)}</span>${esc(x.name)}</span><span class="rng">${nmTxt(x.nm)} NM · ${String(x.brg).padStart(3, '0')}°</span></div><div class="sub">${esc(sub)}</div><div class="go">${go}</div></div>`;
@@ -1929,6 +1932,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     document.querySelectorAll('#nearRad button').forEach(x => x.classList.toggle('on', x === b)); nearRender(true);
   }));
   $('nearMin').addEventListener('change', () => nearRender(false));
+  $('nearNoRwy').addEventListener('change', () => { try { localStorage.setItem(NB_NORWY_KEY, $('nearNoRwy').checked ? '1' : '0'); } catch(e){} nearRender(false); });
   $('nearSea').addEventListener('change', () => { try { localStorage.setItem(NB_SEA_KEY, $('nearSea').checked ? '1' : '0'); } catch(e){} nearRender(false); });
 
   const geoMsg = (cls, t) => { $('geoStatus').className = 'status ' + (cls || ''); $('geoStatus').textContent = t; };
