@@ -498,7 +498,7 @@
       if (!TREEPTS || !TREEPTS.length) return;
       try { const a = toXZ(data.a), b = toXZ(data.b), m0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         const elev = hAt(m0[0], m0[1]), region = data.vegRegion || (elev < 1400 && TREEPTS.arid ? 'north' : GGP_TREES.regionFor(C[0], elev));
-        trees3d = GGP_TREES.build(THREE, TREEPTS, { hAt, Y, lift: .6, region, seaMin: 1.5 });   // v1.74: sea level rechecked on the final terrain over.add(trees3d.group);
+        trees3d = GGP_TREES.build(THREE, TREEPTS, { hAt, Y, lift: .6, region, seaMin: 1.5 }); over.add(trees3d.group);   // v1.74: sea level rechecked on the final terrain
         if (window.GGP_DEBUG) console.log('trees', region, trees3d.n, trees3d.counts, 'green', TREEPTS.greenFrac && TREEPTS.greenFrac.toFixed(3));
       } catch (e){ console.warn('trees.js', e); trees3d = null; }
     }
