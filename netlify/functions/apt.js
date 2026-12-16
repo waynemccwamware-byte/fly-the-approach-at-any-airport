@@ -125,3 +125,6 @@ exports.handler = async (event) => {
     return json(502, { error: String(e.message || e) });
   }
 };
+// v0.25 (Fly the Approach, 16-Dec-2026): shared with nearapt.js (Nearby airports), so both read the same warm CSV copy
+exports.load = load;
+exports.parseLine = parseLine;
