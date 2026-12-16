@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.25 (16-Dec-2026, via Netlify preview, Wayne): "Nearby airports ▸" link under card 2's heading opens a list of the nearest airports (10 within 50 NM, Show 10 more; out to 100 NM where fewer than 3 are within 50) with NM and magnetic bearing (WMM-2025) from the airport, longest runway and surface; tap one to open it. OurAirports via netlify/functions/nearapt.js; heliports, balloonports and closed airports left out, seaplane bases on a tickbox. Card 2 summary says "Elev" for the field elevation; the duplicate data-source line under the search box is gone. -->
 <!-- Fly the Approach v0.24 (16-Dec-2026, Wayne, Punta Chivato: trees in the water; "computers have plenty of performance"): trees.js v0.8 — any pixel with more blue than red is water, and sea level is checked again on the final terrain; computers plant 40,000 trees on a 5 m grid (was 16,000 / 7 m), phones unchanged (view3d.js v1.74). -->
 <!-- Fly the Approach v0.23 (16-Dec-2026, Wayne, RCX / MX-0007 showed RWY end A / B): where OpenStreetMap's runway has no numbers, they're estimated from the magnetic heading (WMM-2025) and marked est., as Mexican Airstrips does for AFAC airstrips with none. -->
 <!-- Fly the Approach v0.22 (15-Dec-2026, prototype on a Netlify preview, Wayne): simple 3-D trees and bushes — shared site/trees.js v0.1, planted where the imagery looks like vegetation near the field and along the finals, crossed picture cards drawn in one batch per kind, look by region (Mexican Airstrips' vegetation presets; elsewhere by elevation and latitude); ?trees=0 turns them off to compare speed (view3d.js v1.73). -->
@@ -172,6 +173,7 @@
   /* v0.62: step 1 tighter (Wayne: too much air) */
   .meta1{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px; margin-top:6px; }
   .meta1 .status, .meta1 .hint{ margin:0; min-height:0; }
+  .meta1:has(#listStatus:empty){ display:none; }   /* v0.25: no line under the search box unless it has news */
   #xpOpenStatus:empty, #xpStartStatus:empty{ display:none; }
   /* v0.62: steps 2–4 side by side while collapsed; an opened one takes the full row (Wayne) */
   .row3{ display:flex; flex-wrap:wrap; gap:10px; }
@@ -221,7 +223,33 @@
   .sec-head .sum.ok{ color:var(--teal); }
   .sec-head:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; border-radius:4px; }
   .step.collapsed .sec-head .chev{ transform:rotate(-90deg); }
-  .step.collapsed .step-body > :not(.sec-head){ display:none !important; }
+  .step.collapsed .step-body > :not(.sec-head):not(.nb-row):not(.nb-box){ display:none !important; }
+  /* v0.25: Nearby airports (card 2) */
+  .nb-row{ margin:1px 0 0 19px; font-size:12px; line-height:1.4; }
+  .nb-row[hidden], .nb-box[hidden]{ display:none !important; }
+  .nb-tog{ text-decoration:none; font-weight:500; }
+  .nb-tog .chev{ display:inline-block; font-size:10px; margin-left:3px; transition:transform .15s ease; }
+  .nb-tog[aria-expanded="true"] .chev{ transform:rotate(90deg); }
+  .nb-box{ margin:6px 0 0 19px; }
+  .nb-list{ list-style:none; margin:0; padding:0; border-top:1px solid var(--bezel); }
+  .nb-r{ display:grid; grid-template-columns:4.6em minmax(0,1fr) auto 10.5em; gap:0 10px; align-items:baseline; width:100%; background:none; border:0; border-bottom:1px solid var(--bezel); padding:5px 2px; color:var(--text); font:inherit; font-size:12.5px; text-align:left; cursor:pointer; }
+  .nb-r:hover, .nb-r:focus-visible{ background:rgba(245,166,35,0.08); outline:none; }
+  .nb-c{ font:500 12px 'IBM Plex Mono', monospace; color:var(--amber); }
+  .nb-n{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nb-d{ font-family:'IBM Plex Mono', monospace; font-size:12px; text-align:right; white-space:nowrap; }
+  .nb-w{ color:var(--text-muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .nb-foot{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 14px; margin-top:5px; font-size:12px; color:var(--text-muted); }
+  .nb-foot label{ display:inline-flex; align-items:center; gap:5px; cursor:pointer; }
+  .nb-fine{ margin-top:3px; font-size:11.5px; color:var(--text-muted); }
+  .nb-stat.warn{ color:var(--alert); }
+  .row3 > .step.nb-open{ flex-basis:100%; }
+  @media (max-width:600px){
+    .row3 > .step.collapsed.nb-open{ flex:1 1 100%; }
+    .row3 > .step.collapsed .nb-row{ margin-left:0; font-size:11.5px; }
+    .nb-box{ margin-left:0; }
+    .nb-r{ grid-template-columns:4.3em minmax(0,1fr) auto; }
+    .nb-w{ grid-column:2 / 4; }
+  }
   .step:not(.collapsed) .sec-head .sum{ display:none; }
   .lang{ display:inline-flex; border:1px solid var(--bezel-hi); border-radius:6px; overflow:hidden; float:right; margin:-2px 0 6px 10px; }
   .lang button{ background:var(--bg-deep); color:var(--text-muted); border:0; padding:5px 10px; font:500 12px 'IBM Plex Sans', sans-serif; cursor:pointer; }
@@ -809,7 +837,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.24</span>
+    <span class="ver mono">v0.25</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -838,6 +866,12 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       <div class="step-body">
         <div class="lang" role="group" aria-label="Language of the AFAC record" data-es-aria-label="Idioma del registro de la AFAC"><button type="button" data-lang="en" class="on" aria-pressed="true">English</button><button type="button" data-lang="es" aria-pressed="false">Español</button></div>
         <h2 id="recTitle" data-es="Registro de la AFAC">AFAC record</h2>
+        <div class="nb-row" id="nbRow" hidden><button class="linkbtn nb-tog" id="nbTog" type="button" aria-expanded="false" aria-controls="nbBox"><span data-es="Aeropuertos cercanos">Nearby airports</span><span class="chev" aria-hidden="true">▸</span></button></div>
+        <div class="nb-box" id="nbBox" hidden>
+          <ul class="nb-list" id="nbList"></ul>
+          <div class="nb-foot"><span class="nb-stat" id="nbStat" role="status" aria-live="polite"></span><button class="linkbtn" id="nbMore" type="button" hidden data-es="10 más">Show 10 more</button><label id="nbSeaL" hidden><input type="checkbox" id="nbSea"><span data-es="Bases de hidroaviones">Seaplane bases</span></label></div>
+          <p class="nb-fine" id="nbFine"></p>
+        </div>
         <p class="hint" id="recSource"></p>
         <table class="kv" id="recTable"></table>
         <div class="actions">
@@ -1201,7 +1235,6 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       if (!$('optVis').checked){ $('optVis').checked = true; visChanged(); }
     }
     fetch('data/mx-icao.json').then(r => r.json()).then(d => { ICAO = ICAO || d; }).catch(() => {});
-    $('listStatus').textContent = tx('Airports worldwide from OurAirports; US airports also from the FAA (NASR).', 'Aeropuertos de todo el mundo de OurAirports; los de EE. UU. también de la FAA (NASR).');
     if (LINK && LINK.icao) openLinked(); else restoreLast();
   }
 
@@ -1547,6 +1580,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     $('listStatus').className = 'status';
     $('recTitle').textContent = `${rec.des} · ${rec.name}`; setShortTitle('stepRec', rec.des);
     $('nearBtn').hidden = rec.country !== 'MX';      // Nearby airstrips lists AFAC's Mexican aerodromes
+    nbReset(a.ident);   // v0.25: Nearby airports for this airport
     setOpen('stepRec', false); setOpen('stepFF', false); setOpen('stepGeo', false);
     showIcaoRecord(rec);
     $('lnkSat').href = `https://www.google.com/maps/@?api=1&map_action=map&center=${rec.lat},${rec.lon}&zoom=15&basemap=satellite`;
@@ -1703,7 +1737,8 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     $('recTable').innerHTML = rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('');
     $('recSource').innerHTML = ES ? 'Aeropuerto y pistas de <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a> (dominio público); no es una fuente oficial: revisa el AIP / Chart Supplement. Plataforma y calles de rodaje: OpenStreetMap.' + (r.nasr ? ` En EE. UU.: FAA NASR, ciclo del ${fmtDate(r.nasr.cycle.effective, 'es')} al ${fmtDate(r.nasr.cycle.until, 'es')}.` : '')
       : 'Airport and runways from <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a> (public domain); not an official source, so check the AIP / Chart Supplement. Ramp and taxiways: OpenStreetMap.' + (r.nasr ? ` US data: FAA NASR, cycle ${fmtDate(r.nasr.cycle.effective, 'en')} to ${fmtDate(r.nasr.cycle.until, 'en')}.` : '');
-    setSum('stepRec', [oaType(r.type), r.oaRwys.length ? `${r.oaRwys.length} RWY` : '', r.elevFt != null ? `${Math.round(r.elevFt).toLocaleString('en-US')} ft` : ''].filter(Boolean).join(' · '), '', [r.oaRwys.length ? r.oaRwys.map(x => x.ref).join(' ') : '', r.elevFt != null ? `${Math.round(r.elevFt).toLocaleString('en-US')} ft` : ''].filter(Boolean).join(' · '));
+    const elv = r.elevFt != null ? `${tx('Elev', 'Elev.')} ${Math.round(r.elevFt).toLocaleString('en-US')} ft` : '';   // v0.25: "Elev" so it doesn't read as runway length (Wayne)
+    setSum('stepRec', [oaType(r.type), r.oaRwys.length ? `${r.oaRwys.length} RWY` : '', elv].filter(Boolean).join(' · '), '', [r.oaRwys.length ? r.oaRwys.map(x => x.ref).join(' ') : '', elv].filter(Boolean).join(' · '));
   }
   // Runway buttons under the map (two or more runways): which runway the pattern, visual approaches and Fly the approach use
   function rwySel(runways, prim){
@@ -1771,6 +1806,73 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const brg = Math.round(((t - (varE || 0)) % 360 + 360) % 360) || 360;
     return { nm, brg };
   }
+  // ---------- v0.25: Nearby airports (card 2; Wayne 16-Dec-2026) ----------
+  // The nearest airports to the one in card 2 (OurAirports via netlify/functions/nearapt.js): 10 within 50 NM, Show 10 more;
+  // where fewer than 3 are within 50 NM, the nearest out to 100 NM. NM and magnetic bearing FROM the airport (WMM-2025 at
+  // the airport, as ForeFlight does), longest open runway and surface. Tap a row to open that airport.
+  const NB_SEA_KEY = 'flyApproach.nbSea';
+  const nb = { id:null, code:'', data:null, seq:0, n:10, rows:[] };
+  try { $('nbSea').checked = localStorage.getItem(NB_SEA_KEY) === '1'; } catch(e){}
+  const nbSurf = s => { const c = surfCat(oaSurf(s)); return c === 'asphalt' || c === 'concrete' ? tx('paved', 'pavimentada') : c ? SURF[c].label : String(s || '').toLowerCase(); };
+  function nbReset(ident){
+    nb.id = ident; nb.code = (rec && (rec.icaoCode || (rec.country === 'US' && rec.local) || rec.gps || rec.local || rec.des)) || ident;
+    nb.data = null; nb.seq++; nb.n = 10; nb.rows = [];
+    $('nbRow').hidden = !ident; nbShow(false);
+  }
+  function nbShow(open){
+    $('nbTog').setAttribute('aria-expanded', String(open));
+    $('nbBox').hidden = !open; $('stepRec').classList.toggle('nb-open', open);
+    if (open){ if (nb.data) nbRender(); else nbLoad(); }
+  }
+  async function nbLoad(){
+    const my = ++nb.seq;
+    $('nbList').innerHTML = ''; $('nbMore').hidden = true; $('nbSeaL').hidden = true; $('nbFine').textContent = '';
+    $('nbStat').className = 'nb-stat'; $('nbStat').textContent = tx('Finding nearby airports…', 'Buscando aeropuertos cercanos…');
+    let d = null, err = '';
+    try { const r = await fetch('/.netlify/functions/nearapt?id=' + encodeURIComponent(nb.id) + '&v=1'); d = await r.json(); if (!r.ok) err = d.error || ('HTTP ' + r.status); }
+    catch (e){ err = e.message; }
+    if (my !== nb.seq) return;   // another airport was opened meanwhile
+    if (err || !d || !d.found){
+      $('nbStat').className = 'nb-stat warn';
+      $('nbStat').innerHTML = esc(err ? tx(`Couldn't get nearby airports (${err}).`, `No se pudieron obtener los aeropuertos cercanos (${err}).`) : tx('OurAirports has no position for this airport.', 'OurAirports no tiene la posición de este aeropuerto.'))
+        + (err ? ` <button class="linkbtn" type="button" id="nbRetry">${tx('Try again', 'Reintentar')}</button>` : '');
+      const rb = $('nbRetry'); if (rb) rb.addEventListener('click', nbLoad);
+      return;
+    }
+    nb.data = d; nbRender();
+  }
+  function nbRender(){
+    const d = nb.data, home = d.home;
+    let varE = null; try { varE = window.WMM ? window.WMM.declination(home.lat, home.lon, new Date()) : null; } catch(e){}
+    const sea = $('nbSea').checked;
+    $('nbSeaL').hidden = !d.rows.some(x => x.type === 'seaplane_base');   // only when there is one to show
+    const all = d.rows.filter(x => sea || x.type !== 'seaplane_base').map(x => Object.assign({}, x, nearRng(home, x, varE)));
+    const in50 = all.filter(x => x.nm <= 50), sparse = in50.length < 3, pool = sparse ? all : in50;
+    const plus = d.more && pool.length && pool[pool.length - 1].nm <= (sparse ? 100 : 50) ? '+' : '';
+    nb.rows = pool.slice(0, nb.n);
+    const dist = x => (x.nm < 9.95 ? x.nm.toFixed(1) : Math.round(x.nm)) + ' NM ' + String(x.brg).padStart(3, '0') + (varE == null ? '°T' : '°');
+    $('nbList').innerHTML = nb.rows.map((x, i) => `<li><button type="button" class="nb-r" data-i="${i}" title="${esc(tx('Open ', 'Abrir ') + x.code + ' · ' + x.name)}">`
+      + `<span class="nb-c">${esc(x.code)}</span><span class="nb-n">${esc(x.name)}</span><span class="nb-d">${dist(x)}</span>`
+      + `<span class="nb-w">${x.len_ft ? Math.round(x.len_ft).toLocaleString('en-US') + ' ft ' + esc(nbSurf(x.surface)) : tx('no runway data', 'sin datos de pista')}${x.type === 'seaplane_base' ? ' · ' + tx('seaplane base', 'hidroaviones') : ''}</span></button></li>`).join('');
+    $('nbStat').className = 'nb-stat';
+    $('nbStat').textContent = !all.length ? tx('No airports within 100 NM in OurAirports.', 'No hay aeropuertos a menos de 100 NM en OurAirports.')
+      : sparse ? (in50.length ? tx(`Only ${in50.length} within 50 NM, so the list goes out to 100 NM`, `Solo ${in50.length} a menos de 50 NM, así que la lista llega a 100 NM`) : tx('None within 50 NM, so the list goes out to 100 NM', 'Ninguno a menos de 50 NM, así que la lista llega a 100 NM'))
+          + ` (${nb.rows.length} ${tx('of', 'de')} ${pool.length}${plus})`
+      : nb.rows.length < pool.length ? tx(`Nearest ${nb.rows.length} of ${pool.length}${plus} within 50 NM`, `Los ${nb.rows.length} más cercanos de ${pool.length}${plus} a menos de 50 NM`)
+      : tx(`${pool.length} within 50 NM`, `${pool.length} a menos de 50 NM`);
+    $('nbMore').hidden = nb.rows.length >= pool.length;
+    $('nbFine').textContent = tx(`Distance (great circle) and ${varE == null ? 'true' : 'magnetic'} bearing from ${nb.code}${varE == null ? '' : ' (WMM-2025 variation there)'}; longest open runway. OurAirports data (heliports and closed airports left out): not for navigation. Tap one to open it.`,
+      `Distancia (círculo máximo) y rumbo ${varE == null ? 'verdadero' : 'magnético'} desde ${nb.code}${varE == null ? '' : ' (variación WMM-2025 ahí)'}; pista abierta más larga. Datos de OurAirports (sin helipuertos ni aeropuertos cerrados): no apto para navegación. Toca uno para abrirlo.`);
+  }
+  $('nbTog').addEventListener('click', () => nbShow($('nbBox').hidden));
+  $('nbMore').addEventListener('click', () => { nb.n += 10; nbRender(); });
+  $('nbSea').addEventListener('change', () => { try { localStorage.setItem(NB_SEA_KEY, $('nbSea').checked ? '1' : '0'); } catch(e){} nb.n = 10; nbRender(); });
+  $('nbList').addEventListener('click', e => {
+    const b = e.target.closest('.nb-r'); if (!b) return;
+    const x = nb.rows[+b.dataset.i]; if (!x) return;
+    clearTimeout(t); qSeq++; $('q').value = x.code; $('results').innerHTML = ''; openIcao(x.ident);   // as the sample buttons do
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
   function nearColor(x){
     if (x.icao) return '#7fd6ee';
     const c = surfCat(x.r.surf);
