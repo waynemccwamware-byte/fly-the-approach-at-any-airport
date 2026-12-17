@@ -1,0 +1,178 @@
+SUSAP KSANK2CAJADE K20    W     N32453501W116590851                       E0109     NAR           AJADE                    081772504
+SUSAP KSANK2CANRMN K20    W     N32370704W117061639                       E0109     NAR           ANRMN                    081782504
+SUSAP KSANK2CAZTEK K20    W     N32431253W116392676                       E0108     NAR           AZTEK                    081792605
+SUSAP KSANK2CBAUCA K20    W     N32513676W117153805                       E0109     NAR           BAUCA                    081802605
+SUSAP KSANK2CBOKNE K20    R     N32582469W117214268                       E0110     NAR           BOKNE                    081812605
+SUSAP KSANK2CBRGDY K20    W     N32453506W117215177                       E0109     NAR           BRGDY                    081822605
+SUSAP KSANK2CCAPUS K20    C     N32411622W117255601                       E0109     NAR           CAPUS                    081832605
+SUSAP KSANK2CCARDI K20    R     N33081164W117251895                       E0110     NAR           CARDI                    081842605
+SUSAP KSANK2CCATDG K20    W     N32444536W116574537                       E0109     NAR           CATDG                    081852403
+SUSAP KSANK2CCBOLA K20    W     N32524582W114431589                       E0103     NAR           CBOLA                    081862605
+SUSAP KSANK2CCCADE K20    R     N32465308W117280672                       E0110     NAR           CCADE                    081872605
+SUSAP KSANK2CCENZA K20    W     N32351214W117060785                       E0109     NAR           CENZA                    081882403
+SUSAP KSANK2CCFSCT K20    A     N32432904W116595148                       E0109     NAR           CFSCT(CNF)               081892403
+SUSAP KSANK2CCHRJR K20    W     N32423890W116510100                       E0108     NAR           CHRJR                    081902605
+SUSAP KSANK2CCIJHI K20    C     N32414993W117022448                       E0109     NAR           CIJHI                    081912504
+SUSAP KSANK2CCLSSY K20    W     N32405260W117211741                       E0109     NAR           CLSSY                    081922605
+SUSAP KSANK2CCLSTR K20    R     N32520952W117202454                       E0110     NAR           CLSTR                    081932504
+SUSAP KSANK2CCMPOE K20    W     N32470660W115505323                       E0106     NAR           CMPOE                    081942605
+SUSAP KSANK2CCRSNR K20    W     N32413051W116584525                       E0108     NAR           CRSNR                    081952605
+SUSAP KSANK2CDECEA K20    W     N33504900W118043600                       E0113     NAR           DECEA                    081962605
+SUSAP KSANK2CECHHO K20    W     N32580144W117222340                       E0110     NAR           ECHHO                    081972605
+SUSAP KSANK2CEIREE K20    C     N33135440W117532741                       E0111     NAR           EIREE                    081982605
+SUSAP KSANK2CFALCC K20    R     N33154106W117340647                       E0111     NAR           FALCC                    081992605
+SUSAP KSANK2CFLSHH K20    W     N33030200W117244100                       E0110     NAR           FLSHH                    082002605
+SUSAP KSANK2CGAMBT K20    W     N33262852W117482314                       E0112     NAR           GAMBT                    082012504
+SUSAP KSANK2CGATTO K20    C     N32454781W117184535                       E0109     NAR           GATTO                    082022605
+SUSAP KSANK2CGEEGN K20    W     N33535227W118450816                       E0114     NAR           GEEGN                    082032605
+SUSAP KSANK2CGOFUR K20    W     N33102972W117352614                       E0111     NAR           GOFUR                    082042605
+SUSAP KSANK2CGRIDR K20    W     N32401609W116451167                       E0108     NAR           GRIDR                    082052605
+SUSAP KSANK2CHEELX K20    W     N32450746W116170761                       E0107     NAR           HEELX                    082062605
+SUSAP KSANK2CHNAHH K20    W     N32442370W116445890                       E0108     NAR           HNAHH                    082072605
+SUSAP KSANK2CHSKER K20    W     N32504000W116362400                       E0108     NAR           HSKER                    082082605
+SUSAP KSANK2CHUULK K20    W     N34352730W118361139                       E0115     NAR           HUULK                    082092605
+SUSAP KSANK2CIFSOX K20    R     N32414205W117230170                       E0109     NAR           IFSOX                    082102605
+SUSAP KSANK2CISEMN K20    W     N32365370W116481895                       E0108     NAR           ISEMN                    082112605
+SUSAP KSANK2CJACKK K20    W     N32440700W116300300                       E0107     NAR           JACKK                    082122605
+SUSAP KSANK2CJEEVS K20    W     N32424920W116442400                       E0108     NAR           JEEVS                    082132605
+SUSAP KSANK2CJETTI K20    W     N32454950W117185238                       E0109     NAR           JETTI                    082142605
+SUSAP KSANK2CJOEKR K20    W     N33325145W117524394                       E0112     NAR           JOEKR                    082152605
+SUSAP KSANK2CJORRJ K20    W     N32395861W116573131                       E0108     NAR           JORRJ                    082162605
+SUSAP KSANK2CJUNOR K20    W     N32460405W116324312                       E0108     NAR           JUNOR                    082172504
+SUSAP KSANK2CKERNL K20    W     N32554680W117311310                       E0110     NAR           KERNL                    082182605
+SUSAP KSANK2CKLOMN K20    W     N32464394W117035183                       E0109     NAR           KLOMN                    082192605
+SUSAP KSANK2CKRMAA K20    W     N32515343W115202824                       E0105     NAR           KRMAA                    082202605
+SUSAP KSANK2CLANDN K20    W     N32473702W117181259                       E0109     NAR           LANDN                    082212605
+SUSAP KSANK2CLEGUE K20    W     N32515100W116500100                       E0108     NAR           LEGUE                    082222605
+SUSAP KSANK2CLEJEN K20    W     N33150414W117361249                       E0111     NAR           LEJEN                    082232605
+SUSAP KSANK2CLLAMP K20    W     N32430691W117225196                       E0109     NAR           LLAMP                    082242605
+SUSAP KSANK2CLNSAY K20    R     N33084620W117290806                       E0110     NAR           LNSAY                    082252605
+SUSAP KSANK2CLNTRN K20    W     N32550600W117180200                       E0110     NAR           LNTRN                    082262504
+SUSAP KSANK2CLUCKI K20    W     N32422700W116490500                       E0108     NAR           LUCKI                    082272605
+SUSAP KSANK2CLYNDI K20    W     N32411760W116524750                       E0108     NAR           LYNDI                    082282605
+SUSAP KSANK2CMAFAN K20    R     N33040591W117254695                       E0110     NAR           MAFAN                    082292605
+SUSAP KSANK2CMANRS K20    W     N32471474W114231050                       E0102     NAR           MANRS                    082302605
+SUSAP KSANK2CMELDY K20    R     N33052183W117413778                       E0111     NAR           MELDY                    082312605
+SUSAP KSANK2CMMOTO K20    W     N33161043W117414294                       E0111     NAR           MMOTO                    082322605
+SUSAP KSANK2CMNLYT K20    W     N32520531W117303187                       E0110     NAR           MNLYT                    082332605
+SUSAP KSANK2CMRVEL K20    W     N33463577W118134605                       E0113     NAR           MRVEL                    082342605
+SUSAP KSANK2CNADDO K20    W     N32450250W116593147                       E0109     NAR           NADDO                    082352504
+SUSAP KSANK2CNSHEE K20    W     N33235770W116225920                       E0108     NAR           NSHEE                    082362605
+SUSAP KSANK2COHBEA K20    W     N33174901W118001316                       E0112     NAR           OHBEA                    082372605
+SUSAP KSANK2COKAIN K20    C     N32405156W116582541                       E0108     NAR           OKAIN                    082382605
+SUSAP KSANK2COTISS K20    R     N33264346W117483629                       E0112     NAR           OTISS                    082392504
+SUSAP KSANK2CPEBLE K20    R     N33105502W117501020                       E0111     NAR           PEBLE                    082402605
+SUSAP KSANK2CPIEZZ K20    W     N33003389W116351481                       E0108     NAR           PIEZZ                    082412605
+SUSAP KSANK2CPITTD K20    W     N33182284W118053855                       E0112     NAR           PITTD                    082422605
+SUSAP KSANK2CPLYYA K20    W     N33081343W117481607                       E0111     NAR           PLYYA                    082432605
+SUSAP KSANK2CREEBO K20    C     N32422717W117045705                       E0109     NAR           REEBO                    082442605
+SUSAP KSANK2CRRONN K20    W     N32470072W117174511                       E0109     NAR           RRONN                    082452605
+SUSAP KSANK2CSAYAE K20    W     N32412310W117003450                       E0109     NAR           SAYAE                    082462403
+SUSAP KSANK2CSAYOW K20    W     N32410553W116591667                       E0108     NAR           SAYOW                    082472605
+SUSAP KSANK2CSHAMU K20    R     N33085300W117455802                       E0111     NAR           SHAMU                    082482605
+SUSAP KSANK2CSLAER K20    W     N33204285W118114983                       E0112     NAR           SLAER                    082492605
+SUSAP KSANK2CSOFII K20    W     N32503995W115291334                       E0105     NAR           SOFII                    082502605
+SUSAP KSANK2CSPYDE K20    W     N33330400W117560200                       E0112     NAR           SPYDE                    082512605
+SUSAP KSANK2CSWAMI K20    W     N33212887W118044783                       E0112     NAR           SWAMI                    082522605
+SUSAP KSANK2CTASCO K20    W     N33331300W118184600                       E0113     NAR           TASCO                    082532605
+SUSAP KSANK2CTEDEY K20    W     N33321525W117571480                       E0112     NAR           TEDEY                    082542605
+SUSAP KSANK2CTGOLD K20    W     N33072500W112431400                       E0098     NAR           TGOLD                    082552605
+SUSAP KSANK2CTMCAT K20    W     N32382888W117101714                       E0109     NAR           TMCAT                    082562605
+SUSAP KSANK2CTOKOE K20    W     N32422761W117045891                       E0109     NAR           TOKOE                    082572605
+SUSAP KSANK2CTORIE K20    C     N32512827W117160203                       E0109     NAR           TORIE                    082582605
+SUSAP KSANK2CWNFLD K20    W     N32475283W117185749                       E0109     NAR           WNFLD                    082592605
+SUSAP KSANK2CXMANS K20    W     N32484248W117124331                       E0109     NAR           XMANS                    082602605
+SUSAP KSANK2CZIPPP K20    W     N32355935W116582418                       E0108     NAR           ZIPPP                    082612605
+SUSAP KSANK2CZZOOO K20    W     N32375324W117144498                       E0109     NAR           ZZOOO                    082622605
+SUSAP KSANK2FH27-Z AKLOMN 010KLOMNK2PC0E  B    IF                                   06000     18000210              A-FS   086571612
+SUSAP KSANK2FH27-Z AKLOMN 020AJADEK2PC0E    010TF                                 + 05200                           A FS   086581612
+SUSAP KSANK2FH27-Z AKLOMN 030CATDGK2PC0E   R010RF       0021800950    13340015    + 04800                 CFSCT K2PCA FS   086591612
+SUSAP KSANK2FH27-Z AKLOMN 040CRSNRK2PC0E   R010RF       0021801334    23380038    + 03700                 CFSCT K2PCA FS   086601909
+SUSAP KSANK2FH27-Z AKLOMN 050SAYAEK2PC0EE  R010RF       0021802338    27510016    + 03200                 CFSCT K2PCA FS   086612413
+SUSAP KSANK2FH27-Z ALYNDI 010LYNDIK2PC0E  A    IF                                 + 05000     18000210              A-FS   086621612
+SUSAP KSANK2FH27-Z ALYNDI 020VYDDAK2EA0E  B 010TF                                 + 04000          200              A-FS   086632413
+SUSAP KSANK2FH27-Z ALYNDI 030OKAINK2PC0E    010TF                                 + 03600                           A FS   086641612
+SUSAP KSANK2FH27-Z ALYNDI 040SAYAEK2PC0EE   010TF                                 + 03200                           A FS   086652413
+SUSAP KSANK2FH27-Z H      010SAYAEK2PC0E  I    IF                                 + 03200     18000                 A FS   086662413
+SUSAP KSANK2FH27-Z H      011CIJHIK2PC0E    010TF                                 + 02700                           A FS   086672413
+SUSAP KSANK2FH27-Z H      020TOKOEK2PC1E  F 010TF                                 + 02000                 RW27  K2PGA FS   086682413
+SUSAP KSANK2FH27-Z H      020TOKOEK2PC2W                                                A031A112                      FS   086692413
+SUSAP KSANK2FH27-Z H      030RW27 K2PG0GY M 031TF                                   00090             -350          A FS   086702413
+SUSAP KSANK2FH27-Z H      040SARGSK2EA0EYM  010TF                                 + 02500                           A FS   086711612
+SUSAP KSANK2FH27-Z H      050SARGSK2EA0EE  R   HM                     09500050    + 02500                           A FS   086721612
+SUSAP KSANK2FI09-Y AMZB   010MZB  K2D 0V       IF                                             18000                 0 DS   086731804
+SUSAP KSANK2FI09-Y AMZB   020GATTOK2PC0E       TF                                 + 02800                           0 DS   086741804
+SUSAP KSANK2FI09-Y AMZB   030GATTOK2PC0EE AR   PI ISANK2      2750007323000100PI  + 02000                           0 DS   086751804
+SUSAP KSANK2FI09-Y I      010SARGSK2EA0E  I    IF ISANK2      27500113        PI  J 020000200018000                 0 NS   086761804
+SUSAP KSANK2FI09-Y I      020GATTOK2PC0E  F    CF ISANK2      2750007309500041PI  H 0200002000            MZB   K2D 0 NS   086771909
+SUSAP KSANK2FI09-Y I      030RW09 K2PG0GY M    CF ISANK2      2750001409500059PI    00071             -310          0 NS   086781804
+SUSAP KSANK2FI09-Y I      040         0  M     VI                     0950                                          0 NS   086791804
+SUSAP KSANK2FI09-Y I      050PGY  K2D 0V       CF PGY K2      0000000012000090D   + 05000                           0 NS   086801804
+SUSAP KSANK2FI09-Y I      060CAPUSK2PC0EY  R   CFYPGY K2      2676023426760230D   + 05000                           0 NS   086811804
+SUSAP KSANK2FI09-Y I      070CAPUSK2PC0EE  R   HM                     0876T010    + 05000                           0 NS   086821804
+SUSAP KSANK2FI09-Z AMZB   010MZB  K2D 0V       IF                                             18000                 0 DS   086832413
+SUSAP KSANK2FI09-Z AMZB   020GATTOK2PC0E       TF                                 + 02800                           0 DS   086842413
+SUSAP KSANK2FI09-Z AMZB   030GATTOK2PC0EE AR   PI ISANK2      2750007323000100PI  + 02000                           0 DS   086852413
+SUSAP KSANK2FI09-Z I      010SARGSK2EA0E  I    IF ISANK2      27500113        PI  J 020000200018000                 0 NS   086861804
+SUSAP KSANK2FI09-Z I      020GATTOK2PC0E  F    CF ISANK2      2750007309500041PI  H 0200002000            MZB   K2D 0 NS   086871909
+SUSAP KSANK2FI09-Z I      030RW09 K2PG0GY M    CF ISANK2      2750001409500059PI    00071             -310          0 NS   086881804
+SUSAP KSANK2FI09-Z I      040         0  M     VI                     0950                                          0 NS   086891804
+SUSAP KSANK2FI09-Z I      050PGY  K2D 0V       CF PGY K2      0000000012000090D   + 05000                           0 NS   086902413
+SUSAP KSANK2FI09-Z I      060CAPUSK2PC0EY  R   CFYPGY K2      2676023426760230D   + 05000                           0 NS   086911804
+SUSAP KSANK2FI09-Z I      070CAPUSK2PC0EE  R   HM                     0876T010    + 05000                           0 NS   086922413
+SUSAP KSANK2FL09-Y AMZB   010MZB  K2D 0V       IF                                             18000                 0 DS   086931804
+SUSAP KSANK2FL09-Y AMZB   020GATTOK2PC0E       TF                                 + 02800                           0 DS   086941804
+SUSAP KSANK2FL09-Y AMZB   030GATTOK2PC0EE AR   PI ISANK2      2750007323000100PI  + 02000                           0 DS   086951804
+SUSAP KSANK2FL09-Y L      010SARGSK2EA0E  I    IF ISANK2      27500113        PI  + 02000     18000                 0 NS   086961804
+SUSAP KSANK2FL09-Y L      020GATTOK2PC0E  F    CF ISANK2      2750007309500041PI  + 02000                 MZB   K2D 0 NS   086971804
+SUSAP KSANK2FL09-Y L      030RW09 K2PG0GY M    CF ISANK2      2750001409500059PI    00071             -311          0 NS   086981804
+SUSAP KSANK2FL09-Y L      040         0  M     VI                     0950                                          0 NS   086991804
+SUSAP KSANK2FL09-Y L      050PGY  K2D 0V       CF PGY K2      0000000012000090D   + 05000                           0 NS   087001804
+SUSAP KSANK2FL09-Y L      060CAPUSK2PC0EY  R   CFYPGY K2      2676023426760230D   + 05000                           0 NS   087011804
+SUSAP KSANK2FL09-Y L      070CAPUSK2PC0EE  R   HM                     0876T010    + 05000                           0 NS   087021804
+SUSAP KSANK2FL09-Z AMZB   010MZB  K2D 0V       IF                                             18000                 0 DS   087032413
+SUSAP KSANK2FL09-Z AMZB   020GATTOK2PC0E       TF                                 + 02800                           0 DS   087042413
+SUSAP KSANK2FL09-Z AMZB   030GATTOK2PC0EE AR   PI ISANK2      2750007323000100PI  + 02000                           0 DS   087052413
+SUSAP KSANK2FL09-Z L      010SARGSK2EA0E  I    IF ISANK2      27500113        PI  + 02000     18000                 0 NS   087061804
+SUSAP KSANK2FL09-Z L      020GATTOK2PC0E  F    CF ISANK2      2750007309500041PI  + 02000                 MZB   K2D 0 NS   087071804
+SUSAP KSANK2FL09-Z L      030RW09 K2PG0GY M    CF ISANK2      2750001409500059PI    00071             -310          0 NS   087081909
+SUSAP KSANK2FL09-Z L      040         0  M     VI                     0950                                          0 NS   087091804
+SUSAP KSANK2FL09-Z L      050PGY  K2D 0V       CF PGY K2      0000000012000090D   + 05000                           0 NS   087102413
+SUSAP KSANK2FL09-Z L      060CAPUSK2PC0EY  R   CFYPGY K2      2676023426760230D   + 05000                           0 NS   087111804
+SUSAP KSANK2FL09-Z L      070CAPUSK2PC0EE  R   HM                     0876T010    + 05000                           0 NS   087122413
+SUSAP KSANK2FL27   ALYNDI 010LYNDIK2PC0E  A    IF                                 + 05000     18000210              0-PS   087131909
+SUSAP KSANK2FL27   ALYNDI 020VYDDAK2EA0EE B 010TF IUBRK2      09500142        PI  + 04000                           0 PS   087142413
+SUSAP KSANK2FL27   L      010VYDDAK2EA0E  I    IF IUBRK2      09500142        PI  + 04000     18000                 0 NS   087152413
+SUSAP KSANK2FL27   L      011OKAINK2PC0E       CF IUBRK2      0950012227500020PI  + 03600                           0 NS   087162413
+SUSAP KSANK2FL27   L      012CIJHIK2PC0E       CF IUBRK2      0950008727500035PI  + 02700                           0 NS   087172413
+SUSAP KSANK2FL27   L      020REEBOK2PC0E  F    CF IUBRK2      0950006527500022PI  + 02000                 MZB   K2D 0 NS   087181509
+SUSAP KSANK2FL27   L      030RW27 K2PG0GY M    CF IUBRK2      0950001327500052PI    00080             -350          0 NS   087191509
+SUSAP KSANK2FL27   L      040         0  M     VI                     2750                                          0 NS   087201202
+SUSAP KSANK2FL27   L      050CCADEK2PC0EY      CF MZB K2      2548012325480040D   + 02500                           0 NS   087211612
+SUSAP KSANK2FL27   L      060CCADEK2PC0EE  R   HM                     0748T010    + 02500                           0 NS   087221612
+SUSAP KSANK2FR09   R      010SARGSK2EA0E  I    IF                                 + 02100     18000                 A JS   087231509
+SUSAP KSANK2FR09   R      020GATTOK2PC1E  F 010TF                                 + 02000                 RW09  K2PGA JS   087242413
+SUSAP KSANK2FR09   R      020GATTOK2PC2WALPV       ALNAV/VNAV ALNAV                                                   JS   087251509
+SUSAP KSANK2FR09   R      030RW09 K2PG0GY M 031TF                                   00071             -310          A JS   087262413
+SUSAP KSANK2FR09   R      040         0  M     CA                     0949        + 02000                           A JS   087271509
+SUSAP KSANK2FR09   R      050CAPUSK2PC0EY  R010DF                                 + 03000                           A JS   087281707
+SUSAP KSANK2FR09   R      060CAPUSK2PC0EE  R   HM                     00490040    + 03000                           A JS   087291509
+SUSAP KSANK2FR27-Y ALYNDI 010LYNDIK2PC0E  A    IF                                 + 05000     18000210              A-JS   087302413
+SUSAP KSANK2FR27-Y ALYNDI 020VYDDAK2EA0EE B 010TF                                 + 04000                           A JS   087312413
+SUSAP KSANK2FR27-Y R      010VYDDAK2EA0E  I    IF                                 + 04000     18000                 A JS   087321612
+SUSAP KSANK2FR27-Y R      011OKAINK2PC0E    010TF                                 + 03600                           A JS   087332413
+SUSAP KSANK2FR27-Y R      012CIJHIK2PC0E    010TF                                 + 02700                           A JS   087342413
+SUSAP KSANK2FR27-Y R      020REEBOK2PC1E  F 010TF                                 + 02000                 RW27  K2PGA JS   087352413
+SUSAP KSANK2FR27-Y R      020REEBOK2PC2WALP        N          ALNAV                                                   JS   087361612
+SUSAP KSANK2FR27-Y R      030RW27 K2PG0GY M 031TF                                   00080             -350          A JS   087372413
+SUSAP KSANK2FR27-Y R      040         0  M     CA                     2751        + 00417                           A JS   087381612
+SUSAP KSANK2FR27-Y R      050SARGSK2EA0EY   010DF                                 + 02500                           A JS   087391909
+SUSAP KSANK2FR27-Y R      060SARGSK2EA0EE  R   HM                     09500050    + 02500                           A JS   087401612
+SUSAP KSANK2GRW09    0094010950 N32441091W117120443         -0030200016100055200IISAN1                                     087412208
+SUSAP KSANK2GRW27    0094012750 N32435294W117105027         -0030600015181065200RIUBR0                                     087422208
+SUSAP KSANK2IISAN1   011155RW09 N32434760W1171028240950N32441077W1171152160147 10110469310E01105500013                     087432413
+SUSAP KSANK2IIUBR0   011090RW27 N32441479W1171220432750                   0422     0500   E0110                            087442413
+SUSAP KSANK2PR09   RW09 001 0000W09A0N3244109155W11712044300-003020310N3243463115W11710228945106750192000551F40035057EA7BB5087451509
+SUSAP KSANK2PR09   RW09 002E      +00049+00049LPV       49237                                                              087461509
+SUSAP KSANK2PR27-Y RW27 001Y0000W27A0N3243529445W11710502640-003060350N3244175400W11712318000106750440000650F40000085C0F374087471612
+SUSAP KSANK2PR27-Y RW27 002E      +00045+00045LP        82527                                                              087481612

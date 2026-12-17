@@ -1,4 +1,9 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.75 (17-Dec-2026, Wayne, Fly the Approach v0.27): instrument approaches from the FAA CIFP (data.iaps from the page; no-op
+   without it, so Mexican Airstrips is unchanged). Phase 1: straight-in transitions from an IAF, or vectors to final from the
+   IF; course reversals (HILPT, procedure turns) and the missed approach come in phase 2. Continuous descent: at or above
+   every coded altitude to the FAF, then the coded vertical angle (else a constant angle the app works out) to the threshold
+   crossing height. Lowest clearance over terrain / FAA obstacles shown in the Fly panel. Minimums: see the current chart.
    v0.72 (19-Nov-2026, from the approved SQA mockup); v0.77 pattern without AFAC elevation; v0.82 north-up start.
    v1.74 (16-Dec-2026, Wayne, Punta Chivato: trees in the water; computers can take more): trees.js v0.8 (blue-above-red = water,
    sea level rechecked when drawn); computers 40,000 trees on a 5 m grid (was 16,000 / 7 m); phones unchanged (6,000 / 7 m).
@@ -145,8 +150,18 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && big3 && S && !e.defaultPrevented) setBig3(S.box, false); });
   document.addEventListener('keydown', e => { if (S && S.alive && S.space) S.space(e, false); });   // v1.41: Space = pause / resume while flying
   document.addEventListener('keyup', e => { if (S && S.alive && S.space) S.space(e, true); });
+  // v1.75 (Wayne, iPhone at TILLI, KSBS: "running out of terrain"): with instrument approaches the base ring grows to cover the
+  // farthest fix plus 8 NM (20 NM at least, 40 at most); past 26 NM its terrain and imagery come one zoom level coarser (a quarter
+  // of the tiles), so a phone loads about what it did before. A ring that must grow when the approaches arrive rebuilds the scene.
+  function baseRing(data, C){
+    let far = 0; const k = Math.cos(C[0] * Math.PI / 180);
+    (data.iaps || []).forEach(a => [a.vtf].concat(a.trs.map(t => t.pts)).forEach(L => (L || []).forEach(q => { far = Math.max(far, Math.abs(q.lat - C[0]) * 60, Math.abs(q.lon - C[1]) * 60 * k); })));
+    const half = Math.round(Math.max(20, Math.min(40, far ? far + 8 : 20)));
+    return half <= 20 ? RINGS[0] : half <= 26 ? { ...RINGS[0], half: half * NM } : { ...RINGS[0], half: half * NM, tz: 11, iz: 11, N: 361 };
+  }
   async function open(box, data){
-    if (S && S.alive && S.box === box && S.key === rwyKey(data) && S.update){ S.update(data); return; }
+    const C0 = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2], R0 = baseRing(data, C0);
+    if (S && S.alive && S.box === box && S.key === rwyKey(data) && S.R0.half >= R0.half && S.update){ S.update(data); return; }
     const keepBig = big3; close(true);
     box.innerHTML = `<div class="v3-load">${tx('Loading 3-D…', 'Cargando 3-D…')}</div><div class="v3-cau" hidden>${tx('<b>Advisory only</b> · for situational awareness · not for navigation', '<b>Solo orientativa</b> · para conciencia situacional · no apta para navegación')}</div>
       <div class="v3-ctl"><div class="v3-grp" role="group" aria-label="${tx('3-D view', 'Vista 3-D')}"></div><div class="v3-grp" role="group" aria-label="${tx('Relief', 'Relieve')}"><button data-ex="1" aria-pressed="true">1×</button><button data-ex="1.5" aria-pressed="false">1.5×</button><button data-ex="2" aria-pressed="false">2×</button></div></div>
@@ -155,11 +170,11 @@
     { const bb = box.querySelector('.v3-big'); bb.addEventListener('click', e => { e.stopPropagation(); setBig3(box, !big3); }); setBig3(box, keepBig);
       box.querySelector('.v3-flybtn').addEventListener('click', e => { e.stopPropagation(); flyPanel(); }); }   // the page's Fly button is out of reach while expanded
     const status = t => { const el = box.querySelector('.v3-load'); if (el){ el.hidden = !t; el.textContent = t || ''; } };
-    const my = S = { box, alive: true, key: rwyKey(data) };
+    const my = S = { box, alive: true, key: rwyKey(data), R0 };
     try {
       status(tx('Loading 3-D library…', 'Cargando la biblioteca 3-D…')); await libs();
       const C = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2];
-      const base = await loadRing(C, RINGS[0], (d, n) => my.alive && status(ES ? `Cargando terreno e imágenes… ${d} de ${n}` : `Loading terrain and imagery… ${d} of ${n}`));
+      const base = await loadRing(C, my.R0, (d, n) => my.alive && status(ES ? `Cargando terreno e imágenes… ${d} de ${n}` : `Loading terrain and imagery… ${d} of ${n}`));
       if (!my.alive) return;
       status(tx('Building the terrain…', 'Armando el terreno…'));
       build(my, data, C, base);
@@ -199,6 +214,7 @@
       const i = Math.min(N - 2, Math.floor(fi)), j = Math.min(N - 2, Math.floor(fj)), u = fi - i, v = fj - j, H = r.H;
       return H[j*N+i]*(1-u)*(1-v) + H[j*N+i+1]*u*(1-v) + H[(j+1)*N+i]*(1-u)*v + H[(j+1)*N+i+1]*u*v; };
     const hAt = (x, z) => { for (let k = rings.length - 1; k >= 0; k--){ const v = ringH(rings[k], x, z); if (v != null) return v; } return 0; };
+    const hAtN = (x, z) => { for (let k = rings.length - 1; k >= 0; k--){ const v = ringH(rings[k], x, z); if (v != null) return v; } return NaN; };   // v1.75: NaN outside the terrain model (an IAF can lie beyond the base ring)
     const Y = h => h * EX;
     // v1.52 (Wayne, MMLT): runways graded in the terrain model (v1.53: smoothed, not a straight line; see below). Under each runway (plus 30 m each side and 60 m past each end)
     // the ground is set to a straight line fitted to the model's heights along the centerline, blending back to the raw model
@@ -272,7 +288,7 @@
       r.g.setIndex(idx);
     }
     function relief(r){ const p = r.g.attributes.position; for (let k = 0; k < r.H.length; k++) p.array[k*3+1] = r.H[k] * EX + r.lift; p.needsUpdate = true; r.g.computeVertexNormals(); r.g.computeBoundingSphere(); }
-    addRing(RINGS[0], base);
+    addRing(my.R0, base);
 
     // ---------- drawing helpers ----------
     const basic = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: opacity >= 1, ...extra });
@@ -468,7 +484,7 @@
     // ring's imagery (z15) looks like vegetation, within 1.5 km of the field and 650 m of each extended centerline out to 2 km past
     // the ends; none on runways (+25 m), ramps or taxiways (15 m). Look by region (Mexican Airstrips' vegetation presets where the
     // page passes data.vegRegion, else GGP_TREES.regionFor). ?trees=0 turns them off, to compare speed.
-    var TREEPTS = null, trees3d = null;   // var: addRing (above) runs for the base ring before this line; the middle ring comes later
+    var TREEPTS = null, trees3d = null, iapMarks = [];   // v1.75: iapMarks = the instrument approach's fix markers   // var: addRing (above) runs for the base ring before this line; the middle ring comes later
     var TREES_ON = !!window.GGP_TREES && !/[?&]trees=0\b/.test(location.search);
     function sampleTrees(spec, L){
       try {
@@ -611,6 +627,27 @@
           if (pubL(i)) rods([P[0], y, P[1]], [Q[0], y, Q[1]], 150, 100, 0x33d1ff); else rods([P[0], y, P[1]], [Q[0], y, Q[1]], 28, 72, 0x1f8fb0); });   // v1.25: see-through while flying
         if (lbl && data.pattern.dot){ const D = toXZ(data.pattern.dot); over.add(label(lbl, '#ffffff', D[0], y + 40, D[1])); }
       }
+      // v1.75: while flying an instrument approach, its path (magenta, see-through rods at the altitudes flown) and each fix
+      // with its coded altitude
+      iapMarks = [];
+      if (my.flying && F.P && F.P.iap){
+        const Q = F.P.P.filter((p, i) => i % 50 === 0 && p.s <= F.P.sT); Q.push(F.P.P.find(p => p.s >= F.P.sT) || F.P.P[F.P.P.length - 1]);
+        for (let i = 1; i < Q.length; i++) rods([Q[i - 1].x, Y(Q[i - 1].alt), Q[i - 1].z], [Q[i].x, Y(Q[i].alt), Q[i].z], 150, 100, 0xe86bf0);
+        (F.P.fx || []).filter(q => q.fix).forEach(q => { const y = Y(q.alt);
+          const o = new THREE.Mesh(new THREE.OctahedronGeometry(14), new THREE.MeshBasicMaterial({ color: 0xe86bf0, transparent: true, opacity: .6, depthWrite: false })); o.position.set(q.P[0], y, q.P[1]); over.add(o); iapMarks.push(o);
+          over.add(label(`${q.fix}${q.role ? ' ' + q.role : ''}${altTxt(q) ? ' ' + altTxt(q) : ''}`, '#f3a6f7', q.P[0], y + 30, q.P[1])); });
+        // v1.75 (Wayne): as on the visual approaches, a post on each low point — terrain or obstacle, before the FAF and on the final —
+        // with less than 300 ft between it and the path (red where the path is below it, amber otherwise), a thin line from its top
+        // to the path, and its clearance
+        const C = F.P.clr || {};
+        ['beforeT', 'beforeO', 'finalT', 'finalO'].forEach(k => { const x = C[k]; if (!x || !(x.c < 300 / FT)) return;
+          const red = x.c < 0, col = red ? 0xe0705f : 0xffb000, H = x.H, g = hAt(H[0], H[1]), top = x.top, ft = fmt(r10(Math.abs(x.c) * FT));
+          const post = tube([[H[0], Y(Math.min(g, top)) - 5, H[1]], [H[0], Y(Math.max(g, top)) + 40, H[1]]], col, 12), line = tube([[H[0], Y(top), H[1]], [x.path[0], Y(x.path[1]), x.path[2]]], col, 2.5);
+          post.userData.c = new THREE.Vector3(H[0], Y(top), H[1]); line.userData.c = new THREE.Vector3((H[0] + x.path[0]) / 2, (Y(top) + Y(x.path[1])) / 2, (H[1] + x.path[2]) / 2);
+          over.add(post); over.add(line); iapMarks.push(post, line);   // v1.75 (Wayne, iPhone): thinner, and hidden while the camera is right at them
+          const what = x.obs ? tx('obstacle', 'obstáculo') + (x.obs.typeName ? ' (' + x.obs.typeName + ')' : '') : tx('terrain', 'terreno');
+          over.add(label(`${what} ${(x.d / NM).toFixed(1)} NM · ${ft}' ${red ? tx('above path', 'sobre la trayectoria') : tx('below path', 'bajo la trayectoria')}`, red ? '#ff8a75' : '#ffb000', H[0], Y(Math.max(g, top)) + 60, H[1])); });
+      }
       V.forEach(v => {
         if (v.len){
           const steps = Math.ceil(v.len * 20), path = [], cur = [];
@@ -636,7 +673,8 @@
       // v1.40 (Wayne, LCS): in 3-D only the obstacles near where the aircraft flies, at any height: within 3 NM of the runway
       // midpoint (the pattern, 45° entry, midfield crossing), or within 1 NM either side of an extended centerline out to 5 NM
       // (the straight-ins); the rest of the 10 NM list stays in the note under the map
-      const mid3 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], nearPath = P => { if (Math.hypot(P[0] - mid3[0], P[1] - mid3[1]) <= 3 * NM) return true;
+      const iapPts = my.flying && F.P && F.P.iap ? F.P.P.filter((p, i) => i % 20 === 0 && p.ph !== 'rollout') : null;   // v1.75: obstacles along an instrument approach too
+      const mid3 = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], nearPath = P => { if (iapPts && iapPts.some(q => Math.hypot(P[0] - q.x, P[1] - q.z) <= .5 * NM)) return true; if (Math.hypot(P[0] - mid3[0], P[1] - mid3[1]) <= 3 * NM) return true;
         const along = (P[0] - mid3[0]) * ux + (P[1] - mid3[1]) * uz, across = Math.abs(-(P[0] - mid3[0]) * uz + (P[1] - mid3[1]) * ux);
         return across <= NM && Math.abs(along) <= len / 2 + 5 * NM; };
       // v1.52 (Wayne, MMTJ: a city's worth of labels): every tower in that area is still drawn, but only the ones that matter
@@ -656,6 +694,7 @@
       const margin = o => { const P = toXZ([o.lat, o.lon]), top = o.msl / FT; let m = Infinity;
         const inPat = legsXZ ? legsXZ.some(([a, b]) => segD(P, a, b) <= LAT) : Math.hypot(P[0] - mid3[0], P[1] - mid3[1]) <= 3 * NM;
         if (inPat && tpa3 - top < VERT) m = tpa3 - top;
+        if (iapPts) iapPts.forEach(q => { if (Math.hypot(P[0] - q.x, P[1] - q.z) <= LAT && q.alt - top < VERT) m = Math.min(m, q.alt - top); });   // v1.75
         [[A, -1, data.labA], [B, 1, data.labB]].forEach(([T0, sgn, id]) => { const g = (data.gp || []).find(x => x.id === id), T = g && g.thr ? toXZ(g.thr) : T0, tg = Math.tan(rad(g && g.gs ? g.gs : 3)), tch = (g && g.tch ? g.tch : 50) / FT;   // v1.64: the end's glidepath
           const dx = P[0] - T[0], dz = P[1] - T[1], s = sgn * (dx * ux + dz * uz), c = Math.abs(-dx * uz + dz * ux);
           if (s > 0 && s <= 5 * NM && c <= LAT){ const cl = hAt(T[0], T[1]) + tch + s * tg - top; if (cl < VERT) m = Math.min(m, cl); } });
@@ -724,7 +763,7 @@
       const c = camera.position, t = controls.target, m = Math.min(150, c.distanceTo(t) * 0.2) * EX; let need = c.y;
       for (let i = 0; i <= 40; i++){ const f = i / 50;
         const x = c.x + (t.x - c.x) * f, z = c.z + (t.z - c.z) * f;
-        if (Math.abs(x) > RINGS[0].half || Math.abs(z) > RINGS[0].half) continue;
+        if (Math.abs(x) > my.R0.half || Math.abs(z) > my.R0.half) continue;
         need = Math.max(need, (Y(hAt(x, z)) + m - t.y * f) / (1 - f)); }
       c.y = need;
     }
@@ -745,7 +784,7 @@
     // flown at a chosen groundspeed (calm wind), with 30° bank turns, a flare and rollout. Chase, orbit and pilot's views.
     // Advisory only: a picture for getting to know the airstrip, not navigation or training.
     const KT = 0.514444, G0 = 9.80665, TAN3 = Math.tan(rad(3));
-    const FP = { rw: 0, kind: 'L', entry: '45', ac: 'low', gs: 100 };
+    const FP = { rw: 0, kind: 'L', entry: '45', ac: 'low', gs: 100, iap: '', tr: '' };   // v1.75: iap / tr for kind 'I'
     try { Object.assign(FP, JSON.parse(localStorage.getItem('mxFly') || '{}')); } catch (e){}
     const saveFP = () => { try { localStorage.setItem('mxFly', JSON.stringify(FP)); } catch (e){} };
     const F = { look: { yaw: 0, pitch: 0 }, on: false, play: false, t: 0, rate: 1, sel: 0, auto: null, cam: 'chase', P: null, last: 0, model: null, prev: null, drag: false };
@@ -773,8 +812,14 @@
     const ends = () => [{ id: data.labA || tx('end A', 'extremo A'), T: A, Tf: B, d: [ux, uz] }, { id: data.labB || tx('end B', 'extremo B'), T: B, Tf: A, d: [-ux, -uz] }]
       .map(e => { const g = gpOf(e.id); return { ...e, g, Tl: g && g.thr ? toXZ(g.thr) : e.T, gs: g && g.gs ? g.gs : 3, tch: (g && g.tch ? g.tch : 50) / FT }; })
       .map(e => ({ ...e, v: V.find(v => v.id === e.id && v.p && Math.hypot(v.p[0] - e.Tl[0], v.p[1] - e.Tl[1]) < 400) || null }));   // v1.64: matched at the landing threshold
-    const PH = { entry: tx('45° entry', 'entrada a 45°'), downwind: tx('downwind', 'tramo a favor del viento'), base: tx('base', 'tramo básico'), final: tx('final', 'final'), flare: tx('flare', 'enderezada'), rollout: tx('rollout', 'carrera de aterrizaje') };
+    const PH = { vectors: tx('vectors', 'vectores'), initial: tx('initial', 'inicial'), intermediate: tx('intermediate', 'intermedia'), entry: tx('45° entry', 'entrada a 45°'), downwind: tx('downwind', 'tramo a favor del viento'), base: tx('base', 'tramo básico'), final: tx('final', 'final'), flare: tx('flare', 'enderezada'), rollout: tx('rollout', 'carrera de aterrizaje') };
     const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    // v1.75 (Wayne, 17-Dec-2026): instrument approaches (data.iaps, FAA CIFP via the page) for this runway end, the chosen one,
+    // and its starts: each straight-in transition (from an IAF) that phase 1 can fly, then vectors to final (from the IF)
+    const iapsFor = rw => { const e = ends()[rw]; return e ? (data.iaps || []).filter(a => a.end === e.id) : []; };
+    const iapOf = () => FP.kind === 'I' ? iapsFor(FP.rw).find(a => a.id === FP.iap) || null : null;
+    const trOpts = a => a ? a.trs.filter(t => t.ok).map(t => t.id).concat('VTF') : [];
+    const altTxt = q => q.fl != null && q.ce != null ? (q.fl === q.ce ? fmt(q.fl) : `${fmt(q.fl)}–${fmt(q.ce)}`) : q.fl != null ? fmt(q.fl) + '+' : q.ce != null ? fmt(q.ce) + '−' : '';
 
     // corners with turns of radius r (smaller where the legs are short): samples every ~5 m
     function samplePath(pts, phases, r){
@@ -821,14 +866,37 @@
     }
 
     function buildFlight(){
-      const E = ends()[FP.rw] || ends()[0], T = E.Tl, d = E.d, v = FP.gs * KT, r = v * v / (G0 * Math.tan(rad(30)));
-      const TANG = Math.tan(rad(E.gs));   // v1.64: this end's glidepath (was 3° everywhere); T = the landing (displaced) threshold
-      const thrH = hAt(T[0], T[1]), refH = E.v && E.v.thrFt != null ? E.v.thrFt / FT : thrH;
+      const E = ends()[FP.rw] || ends()[0], T = E.Tl, d = E.d, v = FP.gs * KT, IA = iapOf();
+      const r = v * v / (G0 * Math.tan(rad(IA ? 25 : 30)));   // v1.75: 25° bank on an instrument approach
+      let TANG = Math.tan(rad(E.gs));   // v1.64: this end's glidepath (was 3° everywhere); T = the landing (displaced) threshold
+      const thrH = hAt(T[0], T[1]), refH = IA && IA.thrFt != null ? IA.thrFt / FT : E.v && E.v.thrFt != null ? E.v.thrFt / FT : thrH;
       const RL = Math.hypot(E.Tf[0] - T[0], E.Tf[1] - T[1]), at = (k, n = [0, 0], w = 0) => [T[0] + d[0] * k + n[0] * w, T[1] + d[1] * k + n[1] * w];
       const xTD = Math.min(300, RL * .3), xStop = Math.max(xTD + 20, RL - 30);
-      let pts, ph, sAbeamPt = null, tpaM = tpaOf();
-      const straight = !(FP.kind === 'L' || FP.kind === 'R');
-      if (straight){
+      let pts, ph, sAbeamPt = null, tpaM = tpaOf(), FX = null, TR = null;
+      const straight = !IA && !(FP.kind === 'L' || FP.kind === 'R');
+      if (IA){
+        // v1.75: the chosen start (a transition's fixes through the final, or the final alone from the IF), then the landing
+        // threshold, touchdown and rollout. A missed approach point within 0.3 NM of the threshold (usually the runway itself)
+        // is dropped; one well off the extended centerline gets a joining point 0.5 NM out so the last turn is before the threshold.
+        TR = FP.tr === 'VTF' ? null : IA.trs.find(t => t.id === FP.tr && t.ok) || null;
+        FX = (TR ? TR.pts : IA.vtf).map(q => ({ ...q, P: toXZ([q.lat, q.lon]) }));
+        if (!TR && FX.length > 1){
+          // v1.75 (Wayne, like the 45° pattern entry): vectors to final join the course 30° to it, on a 2 NM leg ending at the IF,
+          // level at the IF's altitude; from the side the first IAF lies on (else the right of the course)
+          const a = FX[0].P, b = FX[1].P, L0 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L0, (b[1] - a[1]) / L0], n = [-u[1], u[0]];
+          const iaf = (IA.trs.find(t => t.ok && t.pts.length) || {}).pts, ip = iaf ? toXZ([iaf[0].lat, iaf[0].lon]) : null;
+          const sd = ip ? (Math.sign((ip[0] - a[0]) * n[0] + (ip[1] - a[1]) * n[1]) || 1) : 1, Lv = 2 * NM, c30 = Math.cos(rad(30)), s30 = Math.sin(rad(30));
+          FX.unshift({ fix: '', role: '', fl: FX[0].fl, ce: null, vec: true, P: [a[0] - Lv * (u[0] * c30 - n[0] * sd * s30), a[1] - Lv * (u[1] * c30 - n[1] * sd * s30)] });
+        }
+        while (FX.length > 1 && Math.hypot(FX[FX.length - 1].P[0] - T[0], FX[FX.length - 1].P[1] - T[1]) < .3 * NM) FX.pop();
+        const last = FX[FX.length - 1].P, off = Math.abs((last[0] - T[0]) * -d[1] + (last[1] - T[1]) * d[0]), back = -((last[0] - T[0]) * d[0] + (last[1] - T[1]) * d[1]);
+        pts = FX.map(q => q.P); if (off > 60 && back > .8 * NM) pts.push(at(-.5 * NM));
+        pts.push(at(0), at(xTD), at(xStop));
+        const iIF = Math.max(0, FX.findIndex(q => q.role === 'IF')), iF = FX.findIndex(q => q.role === 'FAF');
+        ph = pts.slice(1).map((q, i) => i >= pts.length - 3 ? (i === pts.length - 3 ? 'flare' : 'rollout') : (iF >= 0 && i >= iF) ? 'final' : i >= iIF ? 'intermediate' : 'initial');
+        ph[pts.length - 4] = 'final';   // the leg into the threshold
+        if (FX[0].vec) ph[0] = 'vectors';
+      } else if (straight){
         const k = +FP.kind * NM; pts = [at(-k), at(0), at(xTD), at(xStop)]; ph = ['final', 'flare', 'rollout'];
       } else {
         const W = (data.patW || .75) * NM, sgn = FP.kind === 'L' ? 1 : -1, n = [d[1] * sgn, -d[0] * sgn];   // left of the landing direction: (uz, -ux)
@@ -844,12 +912,35 @@
       const near = (Q, from = 0) => { let b = from, bd = 1e12; for (let i = from; i < P.length; i++){ const dd = Math.hypot(P[i].x - Q[0], P[i].z - Q[1]); if (dd < bd){ bd = dd; b = i; } } return b; };
       const iTurn = P.findIndex(p => p.ph === 'final'), sTurn = !straight && iTurn > 0 ? P[iTurn].s : 0;   // where the turn from base to final begins
       const iT = near(T), sT = P[iT].s, iTD = near(at(xTD), iT), sTD = P[iTD].s, sAb = sAbeamPt ? P[near(sAbeamPt)].s : 0;
-      const hTD = hAt(at(xTD)[0], at(xTD)[1]), tch = E.tch, hermite = x => { const u = Math.max(0, Math.min(1, x / xTD)), m0 = -TANG * xTD; return (2*u**3 - 3*u**2 + 1) * tch + (u**3 - 2*u**2 + u) * m0; };
+      let tch = E.tch, sF = 0, knots = null;
+      if (IA){
+        // v1.75: where each fix falls on the flown path; the final's angle (coded, else the shallowest constant angle from the
+        // threshold crossing height that is at or above every altitude from the FAF in, not under 2.75°); before the FAF a
+        // continuous descent, raised to pass each fix at or above its altitude (a coded altitude bounds the segment that ends there)
+        if (IA.tch) tch = IA.tch / FT;
+        let from = 0; FX.forEach(q => { from = near(q.P, from); q.s = P[from].s; });
+        const iF = FX.findIndex(q => q.role === 'FAF'), fafI = iF >= 0 ? iF : FX.length - 1; sF = Math.min(FX[fafI].s, sT);
+        if (IA.va) TANG = Math.tan(rad(IA.va));
+        else { let tg = Math.tan(rad(2.75)); FX.slice(fafI).forEach(q => { if (q.fl != null && q.role !== 'MAP' && sT - q.s > 100) tg = Math.max(tg, (q.fl / FT - refH - tch) / (sT - q.s)); }); TANG = tg; }
+        const glide = s => refH + tch + (sT - s) * TANG, firstFl = (FX.find(q => q.fl != null && q.s < sF) || {}).fl;
+        const a0 = Math.max(FX[0].fl != null ? FX[0].fl / FT : firstFl != null ? firstFl / FT : glide(sF), glide(sF));
+        knots = [[0, a0], [sF, glide(sF)]];
+        const kAt = s => { for (let i = 1; i < knots.length; i++) if (s <= knots[i][0]){ const [s0, h0] = knots[i - 1], [s1, h1] = knots[i]; return h0 + (h1 - h0) * (s - s0) / Math.max(1, s1 - s0); } return knots[knots.length - 1][1]; };
+        for (let it = 0; it < 20; it++){ let worst = null, wv = 1 / FT;
+          FX.forEach(q => { if (!(q.s > 1 && q.s < sF - 1)) return; const h = kAt(q.s);
+            if (q.fl != null && q.fl / FT - h > wv){ wv = q.fl / FT - h; worst = [q.s, q.fl / FT]; }
+            if (q.ce != null && h - q.ce / FT > wv){ wv = h - q.ce / FT; worst = [q.s, q.ce / FT]; } });
+          if (!worst) break; knots.push(worst); knots.sort((a, b) => a[0] - b[0]); }
+        FX.forEach(q => { q.alt = q.s <= sF ? kAt(q.s) : glide(q.s); });
+        knots.kAt = kAt;
+      }
+      const hTD = hAt(at(xTD)[0], at(xTD)[1]), hermite = x => { const u = Math.max(0, Math.min(1, x / xTD)), m0 = -TANG * xTD; return (2*u**3 - 3*u**2 + 1) * tch + (u**3 - 2*u**2 + u) * m0; };
       P.forEach(p => {
         const toThr = sT - p.s, gnd = hAt(p.x, p.z);
         if (p.s <= sT){
           const blend = Math.max(0, Math.min(1, 1 - toThr / NM)) * (thrH - refH);
-          if (straight) p.alt = refH + tch + toThr * TANG + blend;
+          if (IA) p.alt = p.s <= sF ? knots.kAt(p.s) + blend : refH + tch + toThr * TANG + blend;   // v1.75
+          else if (straight) p.alt = refH + tch + toThr * TANG + blend;
           // pattern (Wayne): TPA (1,000 ft AGL) on the 45° entry and downwind to abeam the threshold; 500 ft AGL where the turn
           // from base to final begins; then down to the threshold crossing height
           // (the 500 ft and the crossing height are above the runway as drawn, the terrain model's threshold height)
@@ -857,7 +948,7 @@
             p.alt = p.s <= sAb ? tpaM : p.s <= sTurn ? tpaM + (h500 - tpaM) * (p.s - sAb) / Math.max(1, sTurn - sAb) : h500 + (thrH + tch - h500) * (p.s - sTurn) / Math.max(1, sT - sTurn); }
         } else if (p.s <= sTD){ const u = (p.s - sT) / Math.max(1, sTD - sT); p.alt = thrH + (hTD - thrH) * u + hermite(p.s - sT); }   // flare over a straight line threshold → touchdown (no terrain-model bumps)
         else p.alt = gnd;
-        p.gnd = gnd; p.toThr = toThr;
+        p.gnd = IA ? hAtN(p.x, p.z) : gnd; p.toThr = toThr;   // v1.75: NaN where the terrain model doesn't reach
       });
       // speed: the chosen groundspeed to the threshold, 90 % of it at touchdown, then braking to a stop near the far end
       const vTD = v * .9, aB = Math.max(1.2, vTD * vTD / (2 * Math.max(30, P[P.length - 1].s - sTD)));
@@ -881,25 +972,32 @@
       // v1.32 flaps (notches 0-3: up, 10°, middle, full): pattern 10° abeam the threshold, the middle notch on base, full on final;
       // straight-in 10° from the start and full from 3 NM out
       const tAt = f => { const p = P.find(f); return p ? p.t : null; }, ev = [];
-      if (straight){ ev.push({ t: 0, n: 1 }); const t3 = tAt(p => p.toThr <= 3 * NM + 1); if (t3 != null) ev.push({ t: t3, n: 3 }); }
+      if (IA){ ev.push({ t: 0, n: 0 }); const ti = tAt(p => p.ph === 'intermediate' || p.ph === 'final'), tf = tAt(p => p.s >= sF - NM), t3 = tAt(p => p.toThr <= 3 * NM + 1);   // v1.75: clean, 10° from the IF, middle a mile before the FAF, full from 3 NM
+        if (ti != null && ti > 0) ev.push({ t: ti, n: 1 }); if (tf != null && tf > (ti || 0)) ev.push({ t: tf, n: 2 }); if (t3 != null) ev.push({ t: Math.max(t3, (tf || 0) + 1), n: 3 }); }
+      else if (straight){ ev.push({ t: 0, n: 1 }); const t3 = tAt(p => p.toThr <= 3 * NM + 1); if (t3 != null) ev.push({ t: t3, n: 3 }); }
       else { const ta = tAt(p => p.s >= sAb), tb = tAt(p => p.ph === 'base'), tf = tAt(p => p.ph === 'final');
         if (ta != null) ev.push({ t: ta, n: 1 }); if (tb != null) ev.push({ t: tb, n: 2 }); if (tf != null) ev.push({ t: tf, n: 3 }); }
-      const name = straight ? (ES ? `final de ${FP.kind} NM` : `${FP.kind} NM final`) : (FP.kind === 'L' ? tx('left traffic', 'tránsito por la izquierda') : tx('right traffic', 'tránsito por la derecha')) + '';
+      const name = IA ? IA.short + ' · ' + (TR ? TR.id : tx('vectors', 'vectores')) : straight ? (ES ? `final de ${FP.kind} NM` : `${FP.kind} NM final`) : (FP.kind === 'L' ? tx('left traffic', 'tránsito por la izquierda') : tx('right traffic', 'tránsito por la derecha')) + '';
       // v1.33 engine power (rpm) for the sound: pattern 2,300 on the entry and downwind, 1,700 abeam the threshold,
       // 1,550 on base, 1,500 on final; straight-in 1,700, 1,600 from 3 NM; idle (900) by touchdown, 800 on the rollout
       const pw = [];
-      if (straight){ pw.push({ t: 0, r: 1700 }); const t3 = tAt(p => p.toThr <= 3 * NM + 1); if (t3 != null && t3 > 0) pw.push({ t: t3, r: 1600 }); }
+      if (IA){ pw.push({ t: 0, r: 2300 }); const ti = tAt(p => p.ph === 'intermediate' || p.ph === 'final'), tf = tAt(p => p.s >= sF);
+        if (ti != null && ti > 0) pw.push({ t: ti, r: 1900 }); if (tf != null) pw.push({ t: tf, r: 1650 }); }
+      else if (straight){ pw.push({ t: 0, r: 1700 }); const t3 = tAt(p => p.toThr <= 3 * NM + 1); if (t3 != null && t3 > 0) pw.push({ t: t3, r: 1600 }); }
       else { pw.push({ t: 0, r: 2300 }); const ta = tAt(p => p.s >= sAb), tb = tAt(p => p.ph === 'base'), tf = tAt(p => p.ph === 'final');
         if (ta != null) pw.push({ t: ta, r: 1700 }); if (tb != null) pw.push({ t: tb, r: 1550 }); if (tf != null) pw.push({ t: tf, r: 1500 }); }
       const tThr = P[iT].t, tTD = P[iTD].t;
       // v1.46 (Wayne): for the Pilot view's PFD — the legs (for the HSI's course and CDI) and the target altitudes (the
       // altitude tape's cyan bug): pattern TPA to abeam the threshold, 500 ft AGL to the turn to final, then 50 ft over the
       // threshold; straight-in the visual approach's 3° path altitudes at 3, 2 and 1 NM (those inside the start), then the threshold
-      const legs = ph.map((name, i) => ({ ph: name, a: pts[i], b: pts[i + 1] }));
-      const tgts = straight ? [3, 2, 1].filter(n => n < +FP.kind).map(n => ({ s: sT - n * NM, ft: (refH + tch + n * NM * TANG) * FT }))
+      let legs = ph.map((name, i) => ({ ph: name, a: pts[i], b: pts[i + 1] }));
+      if (IA){   // v1.75: one leg per pair of fixes (by distance flown), then the threshold; targets at each fix
+        legs = FX.slice(1).map((q, i) => ({ ph: q.s <= sF + 1 ? (FX[i + 1].role === 'FAF' || q.s < sF ? 'intermediate' : 'final') : 'final', a: FX[i].P, b: q.P, s0: FX[i].s, s1: q.s, name: q.fix || (FX.slice(i + 2).find(z => z.fix) || {}).fix || 'RWY ' + E.id }));   // arc and course-from-fix points carry the next fix's name
+        legs.push({ ph: 'final', a: FX[FX.length - 1].P, b: T, s0: FX[FX.length - 1].s, s1: 1e12, name: 'RWY ' + E.id }); }
+      const tgts = IA ? FX.filter(q => q.s > 1).map(q => ({ s: q.s, ft: q.alt * FT })) : straight ? [3, 2, 1].filter(n => n < +FP.kind).map(n => ({ s: sT - n * NM, ft: (refH + tch + n * NM * TANG) * FT }))
         : [{ s: sAb, ft: tpaM * FT }, { s: sTurn, ft: (thrH + 500 / FT) * FT }];
       tgts.push({ s: sT, ft: (thrH + tch) * FT });
-      return { P, T: P[P.length - 1].t, sT, E, name, straight, ev, pw, tThr, tTD, mid: !straight && FP.entry === 'mid', legs, tgts };
+      return { P, T: P[P.length - 1].t, sT, E, name, straight, ev, pw, tThr, tTD, mid: !straight && !IA && FP.entry === 'mid', legs, tgts, iap: IA, fx: FX, tr: TR, sF, ang: deg(Math.atan(TANG)) };
     }
 
     // v1.32 (Wayne): detailed aircraft at real size, nose toward -z, wheels at y = 0, x to the right.
@@ -1141,17 +1239,17 @@
     function drawPfd(s){
       if (!F.pfd) return;
       const P = F.P, mv = data.magVar || 0, mag = t => ((t - mv) % 360 + 360) % 360;
-      const phN = s.ph === 'flare' || s.ph === 'rollout' ? 'final' : s.ph, leg = P.legs.find(l => l.ph === phN) || P.legs[P.legs.length - 1];
+      const phN = s.ph === 'flare' || s.ph === 'rollout' ? 'final' : s.ph, leg = P.iap ? (P.legs.find(l => s.s < l.s1) || P.legs[P.legs.length - 1]) : (P.legs.find(l => l.ph === phN) || P.legs[P.legs.length - 1]);   // v1.75: by distance flown
       const dx = leg.b[0] - leg.a[0], dz = leg.b[1] - leg.a[1], Ll = Math.hypot(dx, dz) || 1, u = [dx / Ll, dz / Ll];
       const xt = (s.x - leg.a[0]) * -u[1] + (s.z - leg.a[1]) * u[0];   // + = right of the leg
-      const fin = phN === 'final', fsc = (fin ? (s.toThr > 2 * NM ? 1 : .3 + .7 * Math.max(0, s.toThr) / (2 * NM)) : 1) * NM;
+      const fin = P.iap ? leg.s1 > 1e11 : phN === 'final', fsc = (fin ? (s.toThr > 2 * NM ? 1 : .3 + .7 * Math.max(0, s.toThr) / (2 * NM)) : 1) * NM;
       const toEnd = Math.max(0, (leg.b[0] - s.x) * u[0] + (leg.b[1] - s.z) * u[1]);
       const tg = P.tgts.find(t => t.s > s.s + 1);
       const phase = s.ph === 'entry' && P.mid ? tx('crossing midfield', 'cruce a medio campo') : (PH[s.ph] || s.ph);
       F.pfdL = F.pfd.draw({ fovDeg: camera.fov, pitchDeg: deg(s.pitch), bankDeg: deg(s.bank), fpaDeg: s.ph === 'rollout' ? null : deg(s.gam || 0),
-        gsKt: s.v / KT, altFt: s.alt * FT, vsFpm: s.vs, tgtAltFt: tg ? r10(tg.ft) : null, aglFt: s.ph === 'rollout' ? 0 : (s.alt - s.gnd) * FT,
-        hdgMag: mag(deg(s.h)), crsMag: mag(deg(Math.atan2(u[0], -u[1]))), dev: Math.max(-1, Math.min(1, xt / fsc)), mode: ['GPS', 'TERM'],
-        wpt: fin ? 'RWY ' + P.E.id : (PH[phN] || phN).toUpperCase(), dist: fin ? (s.toThr > 30 ? (s.toThr / NM).toFixed(1) + ' NM' : '') : (toEnd / NM).toFixed(1) + ' NM',
+        gsKt: s.v / KT, altFt: s.alt * FT, vsFpm: s.vs, tgtAltFt: tg ? r10(tg.ft) : null, aglFt: s.ph === 'rollout' ? 0 : isFinite(s.gnd) ? (s.alt - s.gnd) * FT : null,
+        hdgMag: mag(deg(s.h)), crsMag: mag(deg(Math.atan2(u[0], -u[1]))), dev: Math.max(-1, Math.min(1, xt / fsc)), mode: ['GPS', P.iap && s.s >= P.sF - 2 * NM ? 'APR' : 'TERM'],
+        wpt: fin ? 'RWY ' + P.E.id : P.iap ? leg.name : (PH[phN] || phN).toUpperCase(), dist: fin ? (s.toThr > 30 ? (s.toThr / NM).toFixed(1) + ' NM' : '') : (toEnd / NM).toFixed(1) + ' NM',
         title: `RWY ${P.E.id} · ${P.name} · ${phase}`, top: (cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6, bottom: (bar.hidden ? 0 : bar.offsetHeight + 8) + 8, lang: ES ? 'es' : 'en' });
       fhud.style.bottom = ((bar.hidden ? 0 : bar.offsetHeight + 8) + 8) + 'px';
     }
@@ -1165,16 +1263,22 @@
     const whyNot = (rw, kind) => { const g = data.gate; if (!g) return '';
       if (kind === 'L' || kind === 'R'){ const q = g.pats[AB(rw) + kind]; return q && !q.ok ? q.why : ''; }
       const e = g.ends[AB(rw)]; return e && e.max < +kind ? e.why : ''; };
-    const rwOk = rw => KINDS.some(k => allowed(rw, k));
+    const rwOk = rw => KINDS.some(k => allowed(rw, k)) || iapsFor(rw).length > 0;   // v1.75: or an instrument approach
     const midOk = () => /^[LR]$/.test(FP.kind) && midCheck(FP.rw, FP.kind).ok;
-    function fixChoice(){ if (FP.entry === 'mid' && /^[LR]$/.test(FP.kind) && allowed(FP.rw, FP.kind) && !midCheck(FP.rw, FP.kind).ok) FP.entry = '45';
+    function fixChoice(){
+      if (FP.kind === 'I'){   // v1.75: keep a known approach and start; else fall back to the visual choices
+        const L = iapsFor(FP.rw), a = L.find(x => x.id === FP.iap || (x.alias || []).includes(FP.iap)) || L[0];   // v1.75: alias = a merged LOC
+        if (a){ FP.iap = a.id; if (!trOpts(a).includes(FP.tr)) FP.tr = trOpts(a)[0]; return; }
+        FP.kind = '5'; }
+      if (FP.entry === 'mid' && /^[LR]$/.test(FP.kind) && allowed(FP.rw, FP.kind) && !midCheck(FP.rw, FP.kind).ok) FP.entry = '45';
       if (!allowed(FP.rw, FP.kind)){ if (!rwOk(FP.rw)){ const r = ends().findIndex((e, i) => rwOk(i)); if (r >= 0) FP.rw = r; }
       const k = KINDS.find(k => allowed(FP.rw, k)); if (k) FP.kind = k; } }
     function panelHtml(){
       fixChoice();
       const pc = val => data.patPub ? (data.patPub[AB(FP.rw) + val] === 'pub' ? ' class="pat-pub"' : ' class="pat-np"') : '';   // v1.57: dashed / dotted outline like the map (Fly the Approach)
-      const E = ends(), bt = (k, val, t) => { const dis = k === 'rw' ? !rwOk(+val) : k === 'kind' ? !allowed(FP.rw, val) : k === 'entry' ? (val === 'mid' && /^[LR]$/.test(FP.kind) && !midOk()) : false;
-        return `<button type="button"${k === 'kind' && /^[LR]$/.test(val) ? pc(val) : ''} data-k="${k}" data-val="${val}" aria-pressed="${!dis && String(FP[k]) === String(val)}"${dis ? ` disabled aria-label="${t} (${tx('not available', 'no disponible')})"` : ''}>${dis ? '<span class="nx" aria-hidden="true">✕</span>' : ''}${t}</button>`; };   // v1.41: an ✕ as well as dimming, so it reads as not available on iOS (no hover) (Wayne)
+      const E = ends(), bt = (k, val, t, why) => { const dis = why ? true : k === 'rw' ? !rwOk(+val) : k === 'kind' ? !allowed(FP.rw, val) : k === 'entry' ? (val === 'mid' && /^[LR]$/.test(FP.kind) && !midOk()) : false;
+        const on = !dis && String(FP[k]) === String(val) && (k !== 'iap' && k !== 'tr' || FP.kind === 'I');   // v1.75: an approach / start shows pressed only while an instrument approach is chosen
+        return `<button type="button"${k === 'kind' && /^[LR]$/.test(val) ? pc(val) : ''} data-k="${k}" data-val="${esc(String(val))}" aria-pressed="${on}"${dis ? ` disabled aria-label="${t} (${why || tx('not available', 'no disponible')})" title="${why || ''}"` : ''}>${dis ? '<span class="nx" aria-hidden="true">✕</span>' : ''}${t}</button>`; };   // v1.41: an ✕ as well as dimming, so it reads as not available on iOS (no hover) (Wayne)
       const anyOk = E.some((x, i) => rwOk(i)), why = [];
       { const seen = {}; ['L', 'R', '5', '3', '1'].forEach(k => { const w = whyNot(FP.rw, k); if (!w) return;
         const lab = k === 'L' ? tx('Left traffic', 'Izquierda') : k === 'R' ? tx('Right traffic', 'Derecha') : k + ' NM';
@@ -1183,34 +1287,102 @@
       const kLab = k => k === 'L' ? tx('left traffic', 'circuito por la izquierda') : k === 'R' ? tx('right traffic', 'circuito por la derecha') : tx('straight-in', 'directa');
       E.forEach((x, i) => { if (rwOk(i)) return; const r = []; ['L', 'R', '5'].forEach(k => { const w = whyNot(i, k === '5' ? '1' : k) || whyNot(i, k); if (w) r.push(`${kLab(k)}: ${w}`); });
         why.unshift(`<b>RWY ${x.id}</b> ${tx('not offered', 'no se ofrece')} · ${r.join(' · ')}`); });
+      if (FP.kind === 'I' && why.length){ const w = why.slice(); why.length = 0; F.patWhy = w; } else F.patWhy = null;   // v1.75: the pattern / straight-in checks go into Approach details then
       const e = E[FP.rw] || E[0], warn = (why.length ? `<p class="v3-fp-warn">${tx('Terrain checks', 'Revisión de terreno')}:<br>${why.join('<br>')}</p>` : '')
         + (!anyOk ? `<p class="v3-fp-warn">${tx('No approach at this airstrip passes the terrain checks.', 'Ninguna aproximación a esta pista pasa la revisión de terreno.')}</p>` : '')
         + (data.gate && !data.gate.ready ? `<p class="v3-fp-note">${tx('Terrain checks still loading or unavailable: choices may change.', 'La revisión de terreno aún carga o no está disponible: las opciones pueden cambiar.')}</p>` : '');
       const shared = F.note && F.note.length ? `<p class="v3-fp-shared">${F.note.join('<br>')}</p>` : '';   // v1.58: a shared link that couldn't be followed as sent
       return `<div class="v3-fp-box"><h3>${tx('Fly the approach', 'Volar la aproximación')}</h3>${shared}
         <div class="v3-fp-row"><span>${tx('Runway', 'Pista')}</span>${E.map((x, i) => bt('rw', i, 'RWY ' + x.id)).join('')}</div>
-        <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Pattern', 'Circuito')}</span>${bt('kind', 'L', tx('Left traffic', 'Izquierda'))}${bt('kind', 'R', tx('Right traffic', 'Derecha'))}</div>
+        ${typeRow(bt)}
+        ${/^[LR]$/.test(FP.kind) ? `<div class="v3-fp-row"><span>${tx('Traffic', 'Tránsito')}</span>${bt('kind', 'L', tx('Left traffic', 'Izquierda'))}${bt('kind', 'R', tx('Right traffic', 'Derecha'))}</div>
         ${data.patPub && /^[LR]$/.test(FP.kind) ? (st => `<p class="v3-fp-note">${st === 'pub' ? tx('Pattern side: published (FAA).', 'Lado del circuito: publicado (FAA).') : st === 'other' ? tx('Not the published side: fly it only when ATC assigns or approves it.', 'No es el lado publicado: vuélalo solo si el ATC lo asigna o lo aprueba.') : tx('Pattern not published: fly it only when ATC assigns or approves it, or as the AIP / Chart Supplement says.', 'Circuito no publicado: vuélalo solo si el ATC lo asigna o lo aprueba, o según el AIP / Chart Supplement.')}</p>`)(data.patPub[AB(FP.rw) + FP.kind]) : ''}
-        <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Entry', 'Entrada')}</span>${bt('entry', '45', tx('45° to downwind', '45° a favor del viento'))}${bt('entry', 'mid', tx('Cross midfield', 'Cruce a medio campo'))}</div>
-        <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? ' dim' : ''}"><span>${tx('Straight-in', 'Directa')}</span>${bt('kind', '5', tx('5 NM final', 'Final 5 NM'))}${bt('kind', '3', tx('3 NM', '3 NM'))}${bt('kind', '1', tx('1 NM', '1 NM'))}</div>
+        <div class="v3-fp-row"><span>${tx('Entry', 'Entrada')}</span>${bt('entry', '45', tx('45° to downwind', '45° a favor del viento'))}${bt('entry', 'mid', tx('Cross midfield', 'Cruce a medio campo'))}</div>` : ''}
+        ${/^[531]$/.test(FP.kind) ? `<div class="v3-fp-row"><span>${tx('Final', 'Final')}</span>${bt('kind', '5', tx('5 NM final', 'Final 5 NM'))}${bt('kind', '3', tx('3 NM', '3 NM'))}${bt('kind', '1', tx('1 NM', '1 NM'))}</div>` : ''}
+        ${iapRows(bt)}
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
         <div class="v3-fp-row"><span>${tx('Groundspeed', 'Vel. sobre el suelo')}</span>${bt('gs', 75, '75 kt')}${bt('gs', 100, '100 kt')}${bt('gs', 125, '125 kt')}</div>
         ${warn}<p class="v3-fp-adv">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</p>
-        <details class="v3-fp-more"><summary>${tx('How it flies', 'Cómo vuela')}</summary><p class="v3-fp-note">${tx('Calm wind, 30° bank turns. Straight-in: the visual approach\'s 3° path to 50 ft over the threshold. Pattern: from the 45° entry, or crossing midfield at TPA from the other side and turning onto downwind; TPA (1,000 ft AGL) to abeam the threshold, 500 ft AGL starting the turn to final, 50 ft over the threshold. <b>Advisory only:</b> a picture for getting to know the airstrip, not for navigation or training. Terrain and imagery are approximate.', 'Viento en calma, virajes a 30° de inclinación. Directa: la trayectoria de 3° de la aproximación visual hasta 50 ft sobre el umbral. Circuito: desde la entrada a 45°, o cruzando a medio campo a TPA desde el otro lado y virando al tramo a favor del viento; TPA (1,000 ft AGL) hasta el través del umbral, 500 ft AGL al iniciar el viraje a final, 50 ft sobre el umbral. <b>Solo orientativa:</b> una imagen para conocer la pista, no para navegación ni entrenamiento. Terreno e imágenes son aproximados.')}</p></details>
+        <details class="v3-fp-more"><summary>${tx('How it flies', 'Cómo vuela')}</summary><p class="v3-fp-note">${tx('Calm wind, 30° bank turns. Straight-in: the visual approach\'s 3° path to 50 ft over the threshold. Pattern: from the 45° entry, or crossing midfield at TPA from the other side and turning onto downwind; TPA (1,000 ft AGL) to abeam the threshold, 500 ft AGL starting the turn to final, 50 ft over the threshold. Instrument (US, FAA CIFP): 25° bank turns, the coded fixes, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (or the app\'s own constant angle where none is coded) to the threshold crossing height, and a landing; no minimums. Phase 1 does not fly circling approaches, course reversals (hold-in-lieu, procedure turn) or missed approaches yet. <b>Advisory only:</b> a picture for getting to know the airstrip, not for navigation or training. Terrain and imagery are approximate.', 'Viento en calma, virajes a 30° de inclinación. Directa: la trayectoria de 3° de la aproximación visual hasta 50 ft sobre el umbral. Circuito: desde la entrada a 45°, o cruzando a medio campo a TPA desde el otro lado y virando al tramo a favor del viento; TPA (1,000 ft AGL) hasta el través del umbral, 500 ft AGL al iniciar el viraje a final, 50 ft sobre el umbral. Instrumentos (EE. UU., FAA CIFP): virajes a 25°, los fijos codificados, descenso continuo a o por encima de cada altitud codificada hasta el FAF, luego el ángulo vertical codificado (o uno constante propio de la app si no hay) a la altura de cruce del umbral, y aterrizaje; sin mínimos. La fase 1 aún no vuela aproximaciones en circuito, inversiones de rumbo (espera, viraje de procedimiento) ni aproximaciones frustradas. <b>Solo orientativa:</b> una imagen para conocer la pista, no para navegación ni entrenamiento. Terreno e imágenes son aproximados.')}</p></details>
         ${F.shareUrl ? `<p class="v3-fp-link">${tx('Copy this link:', 'Copia este enlace:')}<input type="text" readonly value="${F.shareUrl.replace(/"/g, '&quot;')}" aria-label="${tx('Link to this approach', 'Enlace a esta aproximación')}"></p>` : ''}
         <div class="v3-fp-act">${shareFn && anyOk ? `<button type="button" class="share" data-share="1">${tx('Share the approach', 'Compartir la aproximación')}</button>` : ''}<button type="button" class="go" data-go="1"${anyOk ? '' : ' disabled'}>${tx('Fly', 'Volar')}</button><button type="button" data-go="0">${tx('Cancel', 'Cancelar')}</button></div></div>`;
     }
-    function openPanel(){ if (F.on) flyEnd(); if (FP.rw >= ends().length) FP.rw = 0; panel.innerHTML = panelHtml(); panel.hidden = false; }
+    // v1.75 (Wayne, 17-Dec-2026): the instrument approaches for this runway end (FAA CIFP), where to start, and what the app
+    // works out for the chosen one: the final's angle and the lowest clearance over the terrain model and FAA obstacles along
+    // the path flown (initial / intermediate segments and the final to 0.5 NM out). Minimums are not in the FAA data.
+    const clrCache = {};
+    function iapClear(FL){
+      const out = {}, obs = (data.obstacles || []).map(o => ({ P: toXZ([o.lat, o.lon]), top: o.msl / FT, o })), lat = .2 * NM;
+      let beyond = false;
+      // v1.75 (Wayne, KSBS: "a flag like the visual approaches' on the mountain we flew through"): per segment, the least clearance over
+      // terrain (under the path and 0.2 NM either side) and, separately, over FAA obstacles within 0.2 NM; each keeps where it is (H),
+      // its top and the path point, for the 3-D flag
+      const put = (seg, kind, c, p, H, top, o) => { const k = seg + kind, cur = out[k] || (out[k] = { c: 1e9 }); if (c < cur.c) Object.assign(cur, { c, d: p.toThr, t: p.t, s: p.s, obs: o || null, H, top, path: [p.x, p.alt, p.z] }); };
+      FL.P.forEach((p, i) => { if (!/^(vectors|initial|intermediate|final)$/.test(p.ph) || p.toThr < .5 * NM) return;
+        const seg = p.ph === 'final' ? 'final' : 'before';
+        if (!isFinite(p.gnd)) beyond = true; else put(seg, 'T', p.alt - p.gnd, p, [p.x, p.z], p.gnd);
+        if (i % 4 === 0){ const nx = Math.cos(p.h), nz = Math.sin(p.h);   // across the track (heading h: x = sin h, z = -cos h along)
+          for (const w of [-lat, -lat / 2, lat / 2, lat]){ const x = p.x + nx * w, z = p.z + nz * w, g = hAtN(x, z); if (isFinite(g)) put(seg, 'T', p.alt - g, p, [x, z], g); } }
+        if (i % 8 === 0) obs.forEach(q => { if (Math.hypot(q.P[0] - p.x, q.P[1] - p.z) <= lat) put(seg, 'O', p.alt - q.top, p, q.P, q.top, q.o); }); });
+      ['before', 'final'].forEach(seg => { const t = out[seg + 'T'], o = out[seg + 'O']; out[seg] = !t ? o : !o ? t : (o.c < t.c ? o : t); });   // the worse one, for the panel line
+      out.beyond = beyond; return out;
+    }
+    // v1.75 (Wayne, 17-Dec-2026: "a cleaner layout"): one Type row — Pattern · Straight-in · Instrument (where the FAA has one for this
+    // runway end) — and only the rows for the chosen type; each type comes back to the choice last made in it (this visit)
+    const typeOf = k => k === 'I' ? 'I' : /^[LR]$/.test(k) ? 'P' : 'S';
+    function typeRow(bt){
+      const tb = (t, lab, ok) => `<button type="button" data-k="type" data-val="${t}" aria-pressed="${ok && typeOf(FP.kind) === t}"${ok ? '' : ` disabled aria-label="${lab} (${tx('not available', 'no disponible')})"`}>${ok ? '' : '<span class="nx" aria-hidden="true">✕</span>'}${lab}</button>`;
+      return `<div class="v3-fp-row"><span>${tx('Type', 'Tipo')}</span>${tb('P', tx('Pattern', 'Circuito'), ['L', 'R'].some(k => allowed(FP.rw, k)))}${tb('S', tx('Straight-in', 'Directa'), ['5', '3', '1'].some(k => allowed(FP.rw, k)))}${iapsFor(FP.rw).length ? tb('I', tx('Instrument', 'Instrumentos'), true) : ''}</div>`;
+    }
+    function iapRows(bt){
+      const L = iapsFor(FP.rw), circ = data.iapsCircle || [];
+      // v1.75 (Wayne): say what phase 1 doesn't fly yet, wherever the airport has FAA approaches
+      const notYet = (L.length || circ.length) ? `<p class="v3-fp-note">${tx('Not flown yet (phase 1)', 'Aún no se vuelan (fase 1)')}: ${circ.length ? tx(`circling approaches (here: ${circ.map(esc).join(', ')}), `, `aproximaciones en circuito (aquí: ${circ.map(esc).join(', ')}), `) : tx('circling approaches, ', 'aproximaciones en circuito, ')}${tx('course reversals (hold-in-lieu, procedure turn), missed approaches, and approaches to runways other than the one shown in 3-D.', 'inversiones de rumbo (espera, viraje de procedimiento), aproximaciones frustradas y aproximaciones a pistas distintas de la que se ve en 3-D.')}</p>` : '';
+      if (!L.length || FP.kind !== 'I') return '';   // v1.75: only with the Instrument type
+      const on = FP.kind === 'I', a = on ? iapOf() : null;
+      let h = `<div class="v3-fp-row"><span>${tx('Approach', 'Aproximación')}</span>${L.map(x => bt('iap', x.id, esc(x.short))).join('')}</div>`;
+      if (!a) return h;
+      h += `<div class="v3-fp-row"><span>${tx('Start', 'Inicio')}</span>${a.trs.map(t => bt('tr', t.id, esc(t.id) + (t.iaf ? ' (IAF)' : ''), t.ok ? '' : t.why)).join('')}${bt('tr', 'VTF', tx('Vectors to final', 'Vectores a final'))}</div>`;
+      let FL = null; const key = [FP.rw, FP.iap, FP.tr, FP.gs].join('|');
+      try { FL = clrCache[key] ? clrCache[key].FL : buildFlight(); } catch (e){ FL = null; }
+      const notes = [], warnI = [], start = FP.tr === 'VTF' ? (a.vtf[0] || {}) : ((a.trs.find(t => t.id === FP.tr) || {}).pts || [])[0] || {};
+      const head = `<b>${esc(a.name)}</b> · ${tx('minimums: see the current chart', 'mínimos: ver la carta vigente')}`;
+      notes.push(`FAA CIFP${data.cifpEff ? ' ' + esc(data.cifpEff) : ''}.`);
+      if (FL){
+        const c = clrCache[key] || (clrCache[key] = { FL, C: iapClear(FL) }), C = c.C, fx = FL.fx || [];
+        notes.push(tx(`Starts at ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectors: joining the course 30° to it, 2 NM before)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `, `Empieza en ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectores: incorporándose al rumbo a 30°, 2 NM antes)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `)
+          + (a.va ? tx(`Final: the coded ${a.va.toFixed(2)}° path to ${fmt(Math.round(FL.E.tch * FT))} ft over the threshold.`, `Final: la trayectoria codificada de ${a.va.toFixed(2)}° a ${fmt(Math.round(FL.E.tch * FT))} ft sobre el umbral.`)
+            : tx(`No vertical angle in the FAA data: the app flies a constant ${FL.ang.toFixed(2)}° from the FAF to the threshold crossing height (its own, not a published path).`, `Sin ángulo vertical en los datos de la FAA: la app vuela un ángulo constante de ${FL.ang.toFixed(2)}° del FAF a la altura de cruce del umbral (propio, no publicado).`)));
+        const part = x => { const ft = r10(x.c * FT), cls = ft < 0 ? 'bad' : ft < 300 ? 'low' : '';
+          return `<span class="${cls}">${ft < 0 ? tx(`${fmt(-ft)} ft below`, `${fmt(-ft)} ft por debajo de`) : fmt(ft) + ' ft ' + tx('over', 'sobre')} ${x.obs ? tx('an obstacle', 'un obstáculo') + ` (${esc(x.obs.typeName || '')} ${fmt(x.obs.msl)}')` : tx('terrain', 'el terreno')}</span> ${(x.d / NM).toFixed(1)} NM ${tx('out', 'antes')}`; };
+        const one = (k, lab) => { const L = [C[k + 'T'], C[k + 'O']].filter(x => x && x.c < 1e8).sort((a, b) => a.c - b.c); return L.length ? `${lab}: ${L.map(part).join('; ')}` : ''; };   // v1.75: terrain and obstacles each
+        const lines = [one('before', tx('Before the FAF', 'Antes del FAF')), one('final', tx('Final (to 0.5 NM)', 'Final (hasta 0.5 NM)'))].filter(Boolean);
+        // v1.75 (Wayne, 17-Dec-2026: the panel got busy): clearances under 300 ft stay in sight; the rest folds into Approach details
+        ['before', 'final'].forEach(k => { const L = [C[k + 'T'], C[k + 'O']].filter(x => x && x.c < 300 / FT).sort((p, q) => p.c - q.c);
+          if (L.length) warnI.push(`⚠ ${k === 'final' ? tx('Final', 'Final') : tx('Before the FAF', 'Antes del FAF')}: ${L.map(part).join('; ')}`); });
+        if (lines.length) notes.push(tx('Lowest clearance on this path', 'Menor margen en esta trayectoria') + ' — ' + lines.join(' · ') + (C.beyond ? tx(' (part of the path is beyond the terrain model, about 20 NM)', ' (parte de la trayectoria queda fuera del modelo de terreno, unas 20 NM)') : ''));
+      }
+      if (F.patWhy && F.patWhy.length) notes.push(`<span class="v3-fp-warn">${tx('Pattern and straight-in terrain checks', 'Revisión de terreno de circuitos y directas')}: ${F.patWhy.join(' · ')}</span>`);
+      if (a.trs.some(t => !t.ok)) notes.push(tx('✕ starts have a course reversal (hold-in-lieu or procedure turn).', 'Los inicios con ✕ tienen inversión de rumbo (espera o viraje de procedimiento).'));
+      return h + `<p class="v3-fp-note v3-fp-iap">${head}${warnI.length ? '<br>' + warnI.join('<br>') : ''}</p>`
+        + `<details class="v3-fp-more v3-fp-det"${F.detOpen ? ' open' : ''}><summary>${tx('Approach details', 'Detalles de la aproximación')}</summary><p class="v3-fp-note v3-fp-iap">${notes.join('<br>')}</p>${notYet}</details>`;
+    }
+    function openPanel(){ if (F.on) flyEnd(); for (const k in clrCache) delete clrCache[k]; if (FP.rw >= ends().length) FP.rw = 0; panel.innerHTML = panelHtml(); panel.hidden = false; }
     panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.share){ shareNow(b); return; }
       F.note = null; F.shareUrl = '';
       if (b.dataset.go){ panel.hidden = true; if (b.dataset.go === '1') flyStart(); return; }
-      const k = b.dataset.k, v = b.dataset.val; FP[k] = k === 'rw' || k === 'gs' ? +v : v; saveFP(); panel.innerHTML = panelHtml(); });
+      const k = b.dataset.k, v = b.dataset.val;
+      if (k === 'type'){ FP.kind = v === 'I' ? 'I' : v === 'P' ? (FP.pk || 'L') : (FP.sk || '5'); }   // v1.75: back to the last choice of that type
+      else { FP[k] = k === 'rw' || k === 'gs' ? +v : v; if (k === 'iap') FP.kind = 'I'; }
+      if (/^[LR]$/.test(FP.kind)) FP.pk = FP.kind; else if (/^[531]$/.test(FP.kind)) FP.sk = FP.kind;
+      saveFP(); fixChoice(); panel.innerHTML = panelHtml(); });
+    panel.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.v3-fp-det')) F.detOpen = e.target.open; }, true);   // v1.75: remembered while the page is open
     panel.addEventListener('focusin', e => { if (e.target.matches('.v3-fp-link input')) e.target.select(); });
     // v1.58 (Wayne, 14-Dec-2026): Share the approach. The page hands View3D a share function (View3D.setShare); it gets the
     // runway end's label and the panel's choices, builds the link and shares it (share sheet, else copy). Pages that don't
     // set one (Mexican Airstrips) show no Share button.
-    const fpNow = () => { fixChoice(); const e = ends()[FP.rw] || ends()[0]; return { rwy: String(e.id), kind: FP.kind, entry: FP.entry, ac: FP.ac, gs: FP.gs }; };
+    const fpNow = () => { fixChoice(); const e = ends()[FP.rw] || ends()[0], a = iapOf(); return { rwy: String(e.id), kind: FP.kind, entry: FP.entry, ac: FP.ac, gs: FP.gs, iap: FP.iap, tr: FP.tr, iapName: a ? a.name : '' }; };
     async function shareNow(b){
       if (!shareFn || b.dataset.busy) return; b.dataset.busy = '1';
       let r = null; try { r = await shareFn(fpNow()); } catch (err){ r = null; }
@@ -1229,15 +1401,21 @@
         if (inT && !cur) cur = { t0: p.t, t1: p.t }; else if (inT) cur.t1 = p.t; else if (cur){ turns.push(cur); cur = null; } });
       if (cur) turns.push(cur);
       const tSlow = (P.find(p => p.ph === 'flare' || p.ph === 'rollout' || (p.ph === 'final' && p.toThr <= .25 * NM)) || P[P.length - 1]).t;
-      return { turns, tSlow };
+      const tFaf = FL.iap ? (P.find(p => p.s >= FL.sF) || P[P.length - 1]).t : null;
+      return { turns, tSlow, tFaf };
     }
+    // v1.75 (Wayne: the distances are longer): an instrument approach's Auto runs 16× on the straight legs to the FAF, 4× from the
+    // FAF, 2× through the turns (eased in about 8 s of flight time before each), 1× from 0.25 NM final; 8× and 16× buttons too
     const autoRate = t => { const A = F.auto; if (!A) return 1; if (t >= A.tSlow) return 1;
-      return A.turns.some(q => t >= q.t0 - 8 && t <= q.t1 + .5) ? 1 : 4; };
+      if (F.P && (F.P.cfl || []).some(c => c.red && t >= c.t - 10 && t <= c.t + 3)) return 1;   // v1.75: 1× around a path conflict
+      const inTurn = A.turns.some(q => t >= q.t0 - 8 && t <= q.t1 + .5);
+      if (A.tFaf != null) return inTurn ? 2 : t < A.tFaf ? 16 : 4;
+      return inTurn ? 1 : 4; };
     function barHtml(){
       const b = (k, v, t) => `<button type="button" data-${k}="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`;
       return `<div class="v3-grp"><button type="button" class="pp" data-pp="1">${F.play ? '❚❚' : '▶'}</button></div>
-        <input type="range" min="0" max="1000" step="1" value="0" aria-label="${tx('Position along the approach', 'Posición en la aproximación')}"><span class="v3-ft">0:00</span>
-        <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}</div>
+        <span class="v3-rng"><input type="range" min="0" max="1000" step="1" value="0" aria-label="${tx('Position along the approach', 'Posición en la aproximación')}">${(F.P && F.P.cfl || []).map(c => `<i class="v3-tick${c.red ? '' : ' amb'}" style="left:${(c.t / F.P.T * 100).toFixed(2)}%" title="${esc(c.short)}"></i>`).join('')}</span><span class="v3-ft">0:00</span>
+        <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}${F.P && F.P.iap ? b('sel', 8, '8×') + b('sel', 16, '16×') : ''}</div>
         <div class="v3-grp"><button type="button" class="snd" data-snd="1" aria-pressed="${SND.on}" aria-label="${SND.on ? tx('Engine sound on: tap to mute', 'Sonido del motor encendido: toca para silenciar') : tx('Engine sound muted: tap to turn on', 'Sonido del motor silenciado: toca para encender')}" title="${SND.on ? tx('Mute engine sound', 'Silenciar el motor') : tx('Turn on engine sound', 'Encender el sonido del motor')}">${SPK(SND.on)}</button></div>
         <div class="v3-grp cams">${b('cam', 'chase', tx('Chase', 'Seguir'))}${b('cam', 'orbit', tx('Orbit', 'Orbitar'))}${b('cam', 'pilot', tx('Pilot', 'Piloto'))}</div>
         <div class="v3-grp"><button type="button" data-labels="1" aria-pressed="${LABELS_ON}" title="${tx('Show or hide the labels in the 3-D view and the obstacle markers', 'Mostrar u ocultar las etiquetas de la vista 3-D y las marcas de obstáculos')}">${tx('Labels', 'Etiquetas')}</button></div>
@@ -1322,8 +1500,38 @@
     const sndOff = () => { if (SND.ctx){ SND.g = 0; SND.master.gain.setTargetAtTime(0, SND.ctx.currentTime, .12); } };
     const SPK = on => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'}</svg>`;
 
+    // v1.75 (Wayne, 17-Dec-2026, KSBS): path conflicts on an instrument approach, from iapClear: red where the path is below terrain or
+    // an FAA obstacle (tick on the scrub bar, Auto 1× around it, one pause with a note, then a strip), amber under 300 ft (tick only)
+    function conflicts(FL){
+      const C = FL.clr || {}, out = [], noVa = FL.iap && !FL.iap.va;
+      ['beforeT', 'beforeO', 'finalT', 'finalO'].forEach(k => { const x = C[k]; if (!x || !(x.c < 300 / FT)) return;
+        const red = x.c < 0, ft = fmt(Math.max(10, r10(Math.abs(x.c) * FT))), nm = (x.d / NM).toFixed(1);   // never "0 ft": at least 10
+        const what = x.obs ? tx(`an obstacle (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`, `un obstáculo (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`) : tx('terrain', 'el terreno');
+        out.push({ t: x.t, s: x.s, red,
+          short: red ? tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' above the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' sobre la trayectoria`) : tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' below the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' bajo la trayectoria`),
+          note: tx(`The app's path passes ${ft} ft below ${what} here, ${nm} NM from the threshold.`, `La trayectoria de la app pasa ${ft} ft por debajo de ${what} aquí, a ${nm} NM del umbral.`)
+            + (noVa && k[0] === 'f' ? ' ' + tx(`${FL.iap.name} has no coded vertical angle, so this constant descent is the app's own, not a published path.`, `${FL.iap.name} no tiene ángulo vertical codificado: este descenso constante es propio de la app, no una trayectoria publicada.`) : ''),
+          strip: tx(`Path conflict at ${nm} NM: ${x.obs ? 'obstacle' : 'terrain'} ${ft} ft above the path`, `Conflicto en la trayectoria a ${nm} NM: ${x.obs ? 'obstáculo' : 'terreno'} ${ft} ft sobre la trayectoria`) });
+      });
+      return out.sort((a, b) => a.t - b.t);
+    }
+    my.reclear = () => { for (const k in clrCache) delete clrCache[k];
+      if (!F.on || !F.P || !F.P.iap) return;
+      F.P.P.forEach(p => { if (p.ph !== 'flare' && p.ph !== 'rollout') p.gnd = hAtN(p.x, p.z); });
+      F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); F.auto = autoPlan(F.P); bar.innerHTML = barHtml(); syncBar(); overlays(); };
+    const cfBox = document.createElement('div'); cfBox.className = 'v3-arm v3-cf'; cfBox.hidden = true; box.appendChild(cfBox);
+    const cStrip = document.createElement('div'); cStrip.className = 'v3-cstrip'; cStrip.hidden = true; box.appendChild(cStrip);
+    function cfShow(c){
+      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${esc(c.note)}</div>
+        <button type="button" class="go" data-cf="go">▶ ${tx('Continue', 'Continuar')}</button> <button type="button" class="end" data-cf="end">${tx('End', 'Terminar')}</button>
+        <div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
+      cfBox.hidden = false; syncBar();
+    }
+    cfBox.addEventListener('click', e => { const b = e.target.closest('button[data-cf]'); if (!b) return; e.stopPropagation(); cfBox.hidden = true;
+      if (b.dataset.cf === 'end'){ flyEnd(); return; } F.play = true; sndInit(); syncBar(); });
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => cfBox.addEventListener(ev, e => e.stopPropagation()));
     function flyStart(armed){
-      F.P = buildFlight(); F.auto = autoPlan(F.P); F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
+      F.P = buildFlight(); if (F.P.iap){ F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); } F.auto = autoPlan(F.P); F.cfShown = false; cfBox.hidden = true; cStrip.hidden = true; F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
       if (!armed) sndInit();   // v1.59: armed (shared link): the sound starts in the Fly tap (§8b; iPhone stays silent for an AudioContext made outside a tap)
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
       F.model = aircraft(FP.ac); scene.add(F.model);
@@ -1334,7 +1542,7 @@
       if (F.armed) disarm();
       if (!F.on) return; F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); F.model = null; }
-      bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false;
+      bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false; cfBox.hidden = true; cStrip.hidden = true;
       if (F.pfd) F.pfd.show(false); box.classList.remove('pfd'); fhud.style.bottom = '';
       controls.enabled = true; controls.autoRotate = false; controls.minDistance = 40; camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix(); fly(current);
     }
@@ -1350,7 +1558,13 @@
       const dt = Math.min(.1, (now - F.last) / 1000); F.last = now;
       { const tgt = F.sel || autoRate(F.t); if (F.drag || !F.rate) F.rate = tgt; else F.rate += (tgt - F.rate) * (1 - Math.exp(-dt / .45)); }   // v1.48: eases between speeds
       if (F.armed && F.play) disarm();   // v1.58: any way of starting (▶, a tap on the view, Space) clears the shared-link start card
+      const t0c = F.t;
       if (F.play && !F.drag){ F.t += dt * F.rate; if (F.t >= F.P.T){ F.t = F.P.T; F.play = false; } }
+      // v1.75 (Wayne): the first red path conflict pauses the flight once, with a note (Continue / End); from there on a reverse-amber
+      // strip under the Advisory banner names it through the landing
+      const cf1 = (F.P.cfl || []).find(c => c.red);
+      if (cf1){ if (!F.cfShown && F.play && !F.drag && t0c < cf1.t && F.t >= cf1.t){ F.t = cf1.t; F.play = false; F.cfShown = true; cfShow(cf1); }
+        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } } }
       const s = state(), m = F.model;
       m.position.set(s.x, s.y, s.z); m.rotation.set(s.pitch, -s.h, -s.bank);
       { // v1.32: flaps, ailerons, elevator, prop, lights, attitude display
@@ -1379,11 +1593,16 @@
         m.scale.setScalar(1); const eye = V3(...m.userData.eye).applyQuaternion(tmpQ); camera.position.set(s.x + eye.x, s.y + eye.y, s.z + eye.z);
         tmpE.set(s.pitch, -s.h, -s.bank, 'YXZ'); camera.quaternion.setFromEuler(tmpE);   // v1.46: on the aircraft's own axes, so the PFD's horizon and ladder sit on the 3-D horizon
       }
-      for (const d of patDash){ const r = Math.max(.7, Math.min(9, camera.position.distanceTo(d.position) * .006)); d.scale.x = d.scale.z = r; }
+      for (const d of patDash){ const dc = camera.position.distanceTo(d.position), r = Math.max(.7, Math.min(9, dc * .006)); d.scale.x = d.scale.z = r;
+        if (F.P.iap) d.visible = dc > 260; }
+      for (const o of iapMarks) o.visible = camera.position.distanceTo(o.userData.c || o.position) > (o.userData.c ? 350 : 600);   // v1.75: a fix marker at the camera hides   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
       const agl = (s.alt - s.gnd) * FT, P = F.P;
+      const nf = P.iap ? (P.fx || []).find(q => q.s > s.s + 1 && q.fix) : null;   // v1.75: the next fix and its coded altitude
+      const cfNear = (P.cfl || []).find(c => c.red && Math.abs(c.s - s.s) < .15 * NM);
+      const next = (cfNear ? `<br><span class="bad">⚠ ${esc(cfNear.short)}</span>` : '') + (nf ? `<br>→ ${esc(nf.fix)}${nf.role ? ' ' + nf.role : ''}${altTxt(nf) ? ' · ' + altTxt(nf) : ''} · ${((nf.s - s.s) / NM).toFixed(1)} NM` : '');
       const where = s.toThr > 30 ? `${(s.toThr / NM).toFixed(1)} NM ${tx('to threshold', 'al umbral')}` : tx('on the runway', 'en la pista');
       const aglCls = agl < -1 ? 'bad' : (agl < 300 && s.toThr > NM) ? 'low' : '';
-      fhudT.innerHTML = `<b>RWY ${P.E.id} · ${P.name}</b> · ${s.ph === 'entry' && P.mid ? tx('crossing midfield', 'cruce a medio campo') : (PH[s.ph] || s.ph)}<br>GS ${Math.round(s.v / KT)} kt · VS ${s.vs > -20 && s.vs < 20 ? 0 : fmt(r10(s.vs))} fpm<br>${fmt(r10(s.alt * FT))}' MSL · <span class="${aglCls}">${agl < -1 ? tx('TERRAIN', 'TERRENO') : fmt(r10(Math.max(0, agl))) + "' AGL"}</span><br>${where}`;
+      fhudT.innerHTML = `<b>RWY ${P.E.id} · ${P.name}</b> · ${s.ph === 'entry' && P.mid ? tx('crossing midfield', 'cruce a medio campo') : (PH[s.ph] || s.ph)}<br>GS ${Math.round(s.v / KT)} kt · VS ${s.vs > -20 && s.vs < 20 ? 0 : fmt(r10(s.vs))} fpm<br>${fmt(r10(s.alt * FT))}' MSL · <span class="${aglCls}">${!isFinite(agl) ? "—' AGL" : agl < -1 ? tx('TERRAIN', 'TERRENO') : fmt(r10(Math.max(0, agl))) + "' AGL"}</span><br>${where}${next}`;
       drawMini(s); syncBar();
     }
     // v1.41 (Wayne): a north-up inset map under the readout: the runway, the planned path dashed (light blue for a pattern,
@@ -1401,7 +1620,7 @@
       const h = pfdOn ? Math.round(Math.min(w * .9, L.miniRoom)) : port ? w : Math.round(Math.min(w * 1.0, Math.max(w * .55, w * dz / dx), box.clientHeight * .32));
       if (P.mw !== w || P.mh !== h || P.md !== dpr){ P.mw = w; P.mh = h; P.md = dpr; mini.width = w * dpr; mini.height = h * dpr; mini.style.height = h + 'px'; mini.style.width = port || pfdOn ? w + 'px' : ''; P.bg = null; }
       const pad = 16, k = Math.min((w - 2 * pad) / dx, (h - 2 * pad) / dz), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-      const X = x => w / 2 + (x - cx) * k, Z = z => h / 2 + (z - cz) * k, hue = P.straight ? '#ffb000' : '#33d1ff';
+      const X = x => w / 2 + (x - cx) * k, Z = z => h / 2 + (z - cz) * k, hue = P.iap ? '#e86bf0' : P.straight ? '#ffb000' : '#33d1ff';   // v1.75: magenta for an instrument approach
       if (!P.bg){   // the parts that don't move, drawn once per size
         const cv = document.createElement('canvas'); cv.width = mini.width; cv.height = mini.height; const c = cv.getContext('2d'); c.scale(dpr, dpr);
         c.lineCap = 'round'; c.strokeStyle = '#c8ced6'; c.lineWidth = Math.max(3, (data.widthM || 15) * k);
@@ -1410,6 +1629,13 @@
         P.P.forEach((p, i) => i ? c.lineTo(X(p.x), Z(p.z)) : c.moveTo(X(p.x), Z(p.z))); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
         c.font = '600 10px "IBM Plex Mono", monospace'; c.fillStyle = '#e6ebf0'; c.textAlign = 'center'; c.textBaseline = 'middle';
         ends().forEach(e => { const q = [e.T[0] - e.d[0] * 9 / k, e.T[1] - e.d[1] * 9 / k]; c.fillText(e.id, X(q[0]), Z(q[1])); });   // each end's number just off its threshold
+        if (P.iap){   // v1.75 (Wayne): the approach's fixes, a magenta dot and the name beside it (to the side away from the runway)
+          const mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2;
+          (P.fx || []).filter(q => q.fix && !/^RW/.test(q.fix)).forEach(q => { const x = X(q.P[0]), z = Z(q.P[1]), left = q.P[0] < mx;
+            c.fillStyle = '#e86bf0'; c.beginPath(); c.arc(x, z, 2.6, 0, 2 * Math.PI); c.fill();
+            c.fillStyle = '#f3c6f6'; c.font = '600 9.5px "IBM Plex Mono", monospace'; c.textAlign = left ? 'right' : 'left'; c.textBaseline = 'middle';
+            c.fillText(q.fix, x + (left ? -5 : 5), z); });
+          c.fillStyle = '#e6ebf0'; c.font = '600 10px "IBM Plex Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; }
         c.fillStyle = '#9fb0c2'; c.textAlign = 'left'; c.fillText('N', 7, 15); c.beginPath(); c.moveTo(10, 2); c.lineTo(6, 9); c.lineTo(14, 9); c.closePath(); c.fill();
         const nm = [.25, .5, 1, 2, 5].find(n => n * NM * k >= 28) || 5, L = nm * NM * k;   // scale bar
         c.strokeStyle = '#9fb0c2'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(w - 7 - L, h - 6); c.lineTo(w - 7, h - 6); c.moveTo(w - 7 - L, h - 9); c.lineTo(w - 7 - L, h - 3); c.moveTo(w - 7, h - 9); c.lineTo(w - 7, h - 3); c.stroke();
@@ -1453,19 +1679,22 @@
     const arm = document.createElement('div'); arm.className = 'v3-arm'; arm.hidden = true; box.appendChild(arm);
     function disarm(){ F.armed = null; arm.hidden = true; }
     arm.addEventListener('click', e => { if (!e.target.closest('button.go')) return; e.stopPropagation(); disarm(); F.play = true; sndInit(); syncBar(); });
-    const kindLab = k => k === 'L' ? tx('Left traffic', 'Circuito por la izquierda') : k === 'R' ? tx('Right traffic', 'Circuito por la derecha') : tx(`${k} NM straight-in`, `Directa desde ${k} NM`);
+    const kindLab = k => k === 'I' ? (iapOf() ? iapOf().name + ' · ' + (FP.tr === 'VTF' ? tx('vectors to final', 'vectores a final') : FP.tr) : tx('Instrument approach', 'Aproximación por instrumentos')) : k === 'L' ? tx('Left traffic', 'Circuito por la izquierda') : k === 'R' ? tx('Right traffic', 'Circuito por la derecha') : tx(`${k} NM straight-in`, `Directa desde ${k} NM`);
     my.applyPre = () => {
       if (!PRE || !my.alive || !my.flyPanel) return;
       const late = PRE.late, ready = data.gate && data.gate.ready;
       if (!ready && !late) return;
       const p = PRE; PRE = null; clearTimeout(preTimer); F.req = p;
       const E = ends(), notes = [], rq = String(p.rwy || '').toUpperCase();
-      const want = { rw: E.findIndex(x => String(x.id).toUpperCase() === rq), kind: KINDS.includes(p.kind) ? p.kind : null,
+      const want = { rw: E.findIndex(x => String(x.id).toUpperCase() === rq), kind: KINDS.includes(p.kind) || p.kind === 'I' ? p.kind : null,
         entry: p.entry === 'mid' ? 'mid' : '45', ac: p.ac === 'high' ? 'high' : 'low', gs: [75, 100, 125].includes(+p.gs) ? +p.gs : 100 };
       if (want.rw < 0) notes.push(tx(`RWY ${esc(rq)} isn't on this airport's runway now (the runway data may have changed).`, `La RWY ${esc(rq)} no está ahora en este aeropuerto (los datos de pista pueden haber cambiado).`));
       if (!want.kind) notes.push(tx('The approach in the link wasn\'t recognized.', 'No se reconoció la aproximación del enlace.'));
       FP.rw = want.rw >= 0 ? want.rw : 0; if (want.kind) FP.kind = want.kind; FP.entry = want.entry; FP.ac = want.ac; FP.gs = want.gs;   // not saveFP(): this visit only
+      if (want.kind === 'I'){ FP.iap = String(p.iap || ''); FP.tr = String(p.tr || ''); }   // v1.75
       fixChoice();
+      if (want.kind === 'I' && FP.kind === 'I' && FP.iap !== String(p.iap || '') && !((iapOf() || {}).alias || []).includes(String(p.iap || ''))) notes.push(tx(`${esc(p.iap || 'The approach')} isn't in the current FAA data for RWY ${esc(E[FP.rw].id)}; ${esc(iapOf().name)} is set instead.`, `${esc(p.iap || 'La aproximación')} no está en los datos vigentes de la FAA para la RWY ${esc(E[FP.rw].id)}; se puso ${esc(iapOf().name)}.`));
+      else if (want.kind === 'I' && FP.kind === 'I' && FP.tr !== String(p.tr || '')) notes.push(tx(`The start ${esc(p.tr || '')} can't be flown here; ${FP.tr === 'VTF' ? 'vectors to final' : esc(FP.tr)} is set instead.`, `El inicio ${esc(p.tr || '')} no se puede volar aquí; se puso ${FP.tr === 'VTF' ? 'vectores a final' : esc(FP.tr)}.`));
       if (want.rw >= 0 && FP.rw !== want.rw) notes.push(tx(`RWY ${esc(E[want.rw].id)} isn't offered: it doesn't pass the terrain checks.`, `No se ofrece la RWY ${esc(E[want.rw].id)}: no pasa la revisión de terreno.`));
       else if (want.kind && FP.kind !== want.kind){ const w = whyNot(FP.rw, want.kind); notes.push(tx(`${kindLab(want.kind)} isn't offered on RWY ${esc(E[FP.rw].id)}`, `No se ofrece ${kindLab(want.kind).toLowerCase()} en la RWY ${esc(E[FP.rw].id)}`) + (w ? ': ' + w : '') + '.'); }
       else if (/^[LR]$/.test(FP.kind) && FP.entry !== want.entry) notes.push(tx('The midfield crossing isn\'t offered here; the 45° entry is set instead.', 'Aquí no se ofrece el cruce a medio campo; se puso la entrada a 45°.'));
@@ -1540,6 +1769,10 @@
         catch (e){}
       }
       sharp = '';
+      // v1.75 (Wayne, iPhone: the card said 0 ft where the panel said 90): the finer terrain is in now, so an instrument approach being
+      // flown gets its ground heights, clearances, conflicts and scrub-bar ticks again; the Fly panel's numbers are rebuilt on opening
+      if (my.alive && my.reclear) my.reclear();
+      if (my.alive) my.terrDone = true;
     })();
   }
 

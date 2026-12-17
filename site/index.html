@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.27 (17-Dec-2026, Wayne: instrument approaches, phase 1, on a preview): US airports get the FAA's instrument approaches (CIFP, site/data/cifp/, rebuilt each 28-day cycle by .github/workflows/faa-cifp.yml) in the Fly panel for the primary runway's ends — an Instrument row (e.g. RNAV (GPS) Z, ILS, LOC) and a Start row (straight-in transitions from an IAF, or vectors to final from the IF; starts with a hold-in-lieu or procedure turn listed with ✕ for phase 2). Flown at the coded fixes with 25° bank turns, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (else the app's own constant angle) to the threshold crossing height, and a landing; the path and fixes in magenta in 3-D, next fix and its altitude in the readout, the fix name on the PFD. The panel shows the lowest clearance over terrain / FAA obstacles before the FAF and on the final, and "minimums: see the current chart". Share links carry fly=I&iap=&tr= (view3d.js v1.75). -->
 <!-- Fly the Approach v0.26 (16-Dec-2026, Wayne: "should we filter out airfields with no runway data?"): Nearby airports hides fields with no runway data in OurAirports by default — a "Fields with no runway data" tickbox (remembered on the device) shows them, labeled "may not have a runway to fly"; the count line says how many are hidden. Of six tried near MROC, three got a runway from OpenStreetMap and three stopped at "No runway yet". -->
 <!-- Fly the Approach v0.25 (16-Dec-2026, via Netlify preview, Wayne): "Nearby airports ▸" link under card 2's heading opens the Mexican Airstrips-style Nearby pop-up (Wayne preferred it to a first-cut inline list), now for airports worldwide: 25/50/100 NM ring on the main map's base layer, list with NM and magnetic bearing (WMM-2025) from the airport, elevation, longest runway and surface; runway-length filter (fields with no runway data stay listed); Open loads an airport, Show airports near re-centres. OurAirports via netlify/functions/nearapt.js; heliports, balloonports and closed airports left out, seaplane bases on a tickbox. Card 2 summary says "Elev" for the field elevation; the duplicate data-source line under the search box is gone. -->
 <!-- Fly the Approach v0.24 (16-Dec-2026, Wayne, Punta Chivato: trees in the water; "computers have plenty of performance"): trees.js v0.8 — any pixel with more blue than red is water, and sea level is checked again on the final terrain; computers plant 40,000 trees on a 5 m grid (was 16,000 / 7 m), phones unchanged (view3d.js v1.74). -->
@@ -37,7 +38,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Fly the Approach">
 <!-- v0.5: shared airport field (App Conventions §3j). served by the Control Panel -->
-<script src="https://geezer-geek-pilot-control-panel.netlify.app/ggp-airport.js?v=1"></script>
+<script src="https://geezer-geek-pilot-control-panel.netlify.app/ggp-airport.js?v=1.2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -311,8 +312,8 @@
   .v3-fp[hidden], .v3-fbar[hidden], .v3-fhud[hidden], .v3-pit[hidden], .v3-ctl[hidden], .v3-hud[hidden]{ display:none; }
   .v3-fp-box{ width:100%; max-width:470px; max-height:100%; overflow:auto; background:rgba(22,28,36,.97); border:1px solid var(--bezel-hi); border-radius:10px; padding:12px 14px 0; }
   .v3-fp-box h3{ margin:0 0 8px; font-size:15px; color:var(--text-primary); }
-  .v3-fp-row{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:0 0 5px; }
-  .v3-fp-row > span{ width:92px; font-size:12px; color:var(--text-muted); }
+  .v3-fp-row{ position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:0 0 5px; padding-left:92px; min-height:32px; }
+  .v3-fp-row > span{ position:absolute; left:0; top:0; width:88px; line-height:32px; font-size:12px; color:var(--text-muted); }   /* v0.27: the label keeps its column; buttons that wrap stay under the buttons */
   .v3-fp-row.dim button, .v3-fp-row.dim em{ opacity:.4; }   /* the approach type not chosen (pattern vs straight-in); still tappable to switch */
   .v3-fp-row em{ font-size:11.5px; color:var(--text-muted); font-style:normal; }
   .v3-fp-row button.pat-pub{ border:2px dashed #33d1ff; }   /* v0.3: published pattern side, as on the map */
@@ -327,12 +328,16 @@
   .v3-fp button .nx{ display:inline-block; margin-right:5px; color:#ff8a75; font-weight:700; text-decoration:none; }   /* v1.41: ✕ on choices that aren't available (Wayne: dimming alone says nothing on iOS) */
   .v3-fp-why{ margin:2px 0 6px 98px; font-size:11.5px; color:#ff8a75; }
   .v3-fp-warn{ margin:4px 0; font-size:12px; color:#ff8a75; }
+  .v3-fp-iap .low{ color:#ffb000; } .v3-fp-iap .bad{ color:#ff5a4a; font-weight:600; }   /* v0.27: instrument approach clearance */
   .v3-fp-act{ position:sticky; bottom:0; display:flex; gap:8px; justify-content:flex-end; margin:0 -14px; padding:8px 14px 12px; background:rgba(22,28,36,.98); border-top:1px solid var(--bezel); }   /* v1.40: Fly stays in reach however tall the panel */
   .v3-fp-adv{ margin:6px 0 4px; font-size:11.5px; color:var(--text-muted); } .v3-fp-adv b{ color:#ffb000; }
-  .v3-fp-more{ margin:0 0 6px; } .v3-fp-more summary{ cursor:pointer; font-size:12px; color:#7fd6ee; } .v3-fp-more .v3-fp-note{ margin-top:4px; }
+  .v3-fp-more{ margin:0 0 6px; } .v3-fp-more summary{ cursor:pointer; font-size:12px; color:#7fd6ee; } .v3-fp-more summary::marker{ color:#ffb000; }   /* v0.27: amber disclosure arrows (App Conventions) */ .v3-fp-more .v3-fp-note{ margin-top:4px; }
   .v3-fp button.go{ color:#1a1200; background:#ffb000; border-color:#ffb000; min-width:90px; }
   /* v0.6: Share the approach (Fly panel), the shared-link note and copy box, and the armed start card */
   .v3-fp button.share{ margin-right:auto; }
+  @media (max-width:560px){   /* v0.27 (Wayne, iPhone): narrower labels, slightly smaller buttons, so Pattern · Straight-in · Instrument fit on one line */
+    .v3-fp-box{ padding:10px 10px 0; } .v3-fp-row{ padding-left:76px; min-height:30px; gap:4px; } .v3-fp-row > span{ width:73px; line-height:30px; font-size:11px; }
+    .v3-fp button{ min-height:30px; padding:0 7px; font-size:12px; } }
   .v3-fp-shared{ margin:0 0 8px; padding:6px 8px; border:1px solid rgba(255,176,0,.45); border-radius:8px; font-size:12px; line-height:1.4; color:var(--text-primary); background:rgba(255,176,0,.08); } .v3-fp-shared b{ color:#ffb000; }
   .v3-fp-link{ margin:6px 0; font-size:12px; color:var(--text-muted); } .v3-fp-link input{ display:block; width:100%; margin-top:4px; padding:6px 8px; border-radius:6px; border:1px solid #3a4454; background:#10141a; color:var(--text-primary); font:12px 'IBM Plex Mono', monospace; }
   .v3-arm{ position:absolute; left:50%; top:calc(50% + 34px); transform:translateX(-50%); z-index:4; pointer-events:none; }   /* below the aircraft, which the chase view puts mid-screen */
@@ -351,6 +356,15 @@
   .v3-fbar .v3-grp button[aria-pressed=true]{ position:relative; z-index:1; }
   .v3-fbar button.snd{ display:inline-flex; align-items:center; justify-content:center; padding:0 9px; }
   .v3-fbar input[type=range]{ flex:1 1 140px; min-width:120px; accent-color:#33d1ff; }
+  .v3-rng{ position:relative; display:flex; align-items:center; flex:1 1 140px; min-width:120px; } .v3-rng input[type=range]{ flex:1 1 auto; width:100%; margin:0; }   /* v0.27: path-conflict ticks on the scrub bar */
+  .v3-tick{ position:absolute; top:50%; height:16px; width:3px; margin:-8px 0 0 -1.5px; border-radius:2px; background:#ff5a4a; pointer-events:none; } .v3-tick.amb{ background:#ffb000; }
+  .v3-cf .v3-arm-box{ border-color:#ff5a4a; } .v3-cf-t{ font-size:13px; font-weight:700; color:#ff8a75; } .v3-cf-s{ margin:4px 0 8px; font-size:13px; color:var(--text-primary); text-align:left; }
+  .v3-cf button.end{ min-height:40px; padding:0 16px; border-radius:8px; border:1px solid var(--bezel-hi); background:transparent; color:#7fd6ee; font:600 14px 'IBM Plex Sans', sans-serif; cursor:pointer; }
+  .v3-cstrip{ position:absolute; left:64px; right:auto; max-width:min(560px, 58%); z-index:3; padding:4px 10px; border-radius:6px; border:1px solid #ffb000; background:rgba(20,16,4,.88); color:#ffb000; font-size:12.5px; font-weight:600; }   /* reverse amber */
+  .v3-cstrip[hidden]{ display:none; }
+  @media (max-width:560px){   /* v0.27 (Wayne, iPhone): the conflict card fits above the flight bar */
+    .v3-cf{ top:56px; } .v3-cf .v3-arm-box{ padding:8px 12px; } .v3-cf-s{ font-size:12px; line-height:1.35; margin:3px 0 6px; } .v3-cf .v3-arm-a{ display:none; }
+    .v3-cf button.go, .v3-cf button.end{ min-height:34px; min-width:0; padding:0 14px; font-size:13.5px; } }
   .v3-fbar .pp{ min-width:44px; color:#ffb000; }
   @media (max-width:600px){ .v3-fbar{ padding-right:54px; } }   /* room for the Feedback button */
   .v3-ft{ font:600 12px 'IBM Plex Mono', monospace; color:#fff; min-width:82px; }
@@ -819,7 +833,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.26</span>
+    <span class="ver mono">v0.27</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1096,8 +1110,9 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   // opens that airport in 3-D with the aircraft at the start of that approach, paused, one Fly button away (View3D.preset).
   // Nothing in it is saved on this device (not the last airport, not the Fly panel's choices, not pattern width or final
   // length); the language stays the visitor's own.
-  let flyLink = LINK && LINK.icao && /^[LR531]$/.test(QS.get('fly') || '') ? { apt: LINK.icao,
-    p: { rwy: LINK.rwy.replace(/^(\d)([LRC]?)$/, '0$1$2'), kind: QS.get('fly'), entry: QS.get('entry') === 'mid' ? 'mid' : '45', ac: QS.get('ac') === 'high' ? 'high' : 'low', gs: +QS.get('gs') || 100 },
+  let flyLink = LINK && LINK.icao && /^[LR531I]$/.test(QS.get('fly') || '') ? { apt: LINK.icao,
+    p: { rwy: LINK.rwy.replace(/^(\d)([LRC]?)$/, '0$1$2'), kind: QS.get('fly'), entry: QS.get('entry') === 'mid' ? 'mid' : '45', ac: QS.get('ac') === 'high' ? 'high' : 'low', gs: +QS.get('gs') || 100,
+      iap: (QS.get('iap') || '').toUpperCase().slice(0, 6), tr: (QS.get('tr') || '').toUpperCase().slice(0, 5) },   // v0.27: fly=I&iap=R32-Z&tr=ROUTT (or VTF)
     patw: parseFloat(QS.get('patw')), final: parseFloat(QS.get('final')), gp: QS.get('gp') || '' } : null;
   if (EMBED){ const n = document.getElementById('ggpNav'); if (n) n.remove(); }   // no Cmd-[ / Cmd-] (ggp-nav.js needs #ggpNav); swipe is off via data-ggp-noswipe
   // X-Plane catalog, exclusion types and vegetation presets load before the language core, so their Spanish goes in here
@@ -1567,6 +1582,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     build();      // OurAirports' runways draw at once; OpenStreetMap adds the ramp and taxiways when it answers
     fetchOsm();
     nasrLoad(rec);   // v0.1: US airports — FAA NASR adds pattern side, TPA and surveyed runway ends, then rebuilds
+    rec.cifpP = cifpLoad(rec);   // v0.27: US airports — instrument approaches (FAA CIFP) for Fly the approach
   }
   // ---------- v0.1: FAA NASR for US airports (netlify/functions/nasrapt.js) ----------
   const US = new Set(['US', 'PR', 'VI', 'GU', 'AS', 'MP']);
@@ -1582,6 +1598,84 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       } catch (e){ r.nasrErr = e.message; break; }
     }
     if (rec === r && r.nasrErr){ showIcaoRecord(r); build(); }
+  }
+  // ---------- v0.27 (17-Dec-2026, Wayne): instrument approaches from the FAA CIFP ----------
+  // site/data/cifp/<ident>.json, one file per US airport with approaches, rebuilt when the FAA's 28-day cycle changes by
+  // .github/workflows/faa-cifp.yml (tools/cifp/build_cifp.py). Phase 1: straight-in transitions and vectors to final; legs
+  // IF / TF / CF / DF / RF / AF / FC. Starts with a hold-in-lieu or procedure turn are listed but not flown (phase 2).
+  let cifpMeta = null;
+  async function cifpLoad(r){
+    r.cifp = null; if (!US.has(r.country)) return;
+    if (!cifpMeta){ try { const m = await fetch('data/cifp/meta.json'); if (m.ok) cifpMeta = await m.json(); } catch (e){} }
+    const ids = [...new Set([r.des, r.icaoCode, r.gps, r.local, r.local && r.local.length === 3 && r.country === 'US' ? 'K' + r.local : ''].filter(Boolean).map(x => String(x).toUpperCase()))];
+    for (const id of ids){
+      if (!/^[A-Z0-9]{2,5}$/.test(id)) continue;
+      try { const res = await fetch('data/cifp/' + id + '.json'); if (rec !== r) return;
+        if (res.ok && /json/.test(res.headers.get('content-type') || 'json')){ r.cifp = await res.json(); refresh3d(); return; } } catch (e){}
+    }
+  }
+  const IAP_TYPE = { R: 'RNAV (GPS)', H: 'RNAV (RNP)', I: 'ILS', L: 'LOC', B: 'LOC BC', D: 'VOR/DME', S: 'VOR', V: 'VOR', N: 'NDB', Q: 'NDB/DME', X: 'LDA', U: 'SDF', P: 'GPS', J: 'GLS', T: 'TACAN' };
+  const IAP_ORDER = 'IRLHXUDSVNQPBJT', IAP_LEGS = new Set(['IF', 'TF', 'CF', 'DF', 'RF', 'AF', 'FC']);
+  const geoBrg = (p, q) => { const f1 = p[0] * Math.PI / 180, f2 = q[0] * Math.PI / 180, dl = (q[1] - p[1]) * Math.PI / 180;
+    return (Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) * 180 / Math.PI + 360) % 360; };
+  const geoNm = (p, q) => { const f1 = p[0] * Math.PI / 180, f2 = q[0] * Math.PI / 180, a = Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin((q[1] - p[1]) * Math.PI / 360) ** 2;
+    return 2 * 3440.065 * Math.asin(Math.min(1, Math.sqrt(a))); };
+  const geoDest = (p, brg, nm) => { const d = nm / 3440.065, b = brg * Math.PI / 180, f1 = p[0] * Math.PI / 180, l1 = p[1] * Math.PI / 180;
+    const f2 = Math.asin(Math.sin(f1) * Math.cos(d) + Math.cos(f1) * Math.sin(d) * Math.cos(b)), l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(f1), Math.cos(d) - Math.sin(f1) * Math.sin(f2));
+    return [f2 * 180 / Math.PI, ((l2 * 180 / Math.PI + 540) % 360) - 180]; };
+  // one coded leg -> the points to fly (lat, lon, fix name, role, altitude floor / ceiling in ft)
+  function iapLeg(l, prev, fx, mv){
+    const role = { A: 'IAF', C: 'IAF', D: 'IAF', B: 'IF', I: 'IF', F: 'FAF', M: 'MAP' }[(l.d || '    ')[3]] || '';
+    const q = { fix: l.f || '', role, fl: null, ce: null }, a1 = l.a1 != null ? l.a1 : null, a2 = l.a2 != null ? l.a2 : null;
+    if (role !== 'MAP' && a1 != null){ if (l.ad === '-') q.ce = a1; else if (l.ad === 'B'){ q.ce = a1; q.fl = a2; } else q.fl = a1; }
+    if (l.pt === 'FC'){ if (!prev || l.dst == null || l.crs == null) return []; const p = geoDest([prev.lat, prev.lon], l.crs + (l.crsT ? 0 : mv), l.dst);
+      return [{ ...q, fix: '', role: '', lat: p[0], lon: p[1] }]; }
+    const P = fx[l.f]; if (!P) return null;
+    const end = { ...q, lat: P[0], lon: P[1] };
+    if ((l.pt === 'RF' || l.pt === 'AF') && prev){ const C = fx[l.pt === 'RF' ? l.cf : l.nav];
+      if (C){ const a0 = geoBrg(C, [prev.lat, prev.lon]), a1b = geoBrg(C, P), r = geoNm(C, P), cw = l.td !== 'L';
+        const sw = cw ? ((a1b - a0) % 360 + 360) % 360 : -(((a0 - a1b) % 360 + 360) % 360), n = Math.max(2, Math.ceil(Math.abs(sw) / 4)), out = [];
+        for (let k = 1; k < n; k++){ const p = geoDest(C, a0 + sw * k / n, r); out.push({ fix: '', role: '', fl: null, ce: null, lat: p[0], lon: p[1] }); }
+        return out.concat(end); } }
+    return [end];
+  }
+  function iapPts(legs, fx, mv, prev0){
+    const out = []; let prev = prev0 || null;
+    for (const l of legs){ const q = iapLeg(l, prev, fx, mv); if (q == null) return null; out.push(...q); if (q.length) prev = q[q.length - 1]; }
+    return out;
+  }
+  // v0.27 (Wayne): circling-only approaches (no runway in the FAA's id, e.g. RNV-E, VDM-A) are not flown in phase 1; the Fly panel names them
+  function iapCircleNames(){
+    const C = rec && rec.cifp; if (!C) return [];
+    return (C.ap || []).filter(a => !a.rwy).map(a => { const m = /-([A-Z])$/.exec(a.id); return (IAP_TYPE[a.rt] || a.rt) + (m ? '-' + m[1] : ''); });
+  }
+  function iapList(){
+    const C = rec && rec.cifp; if (!C || !geo || !geo.prim) return [];
+    const pr = geo.prim, labs = [pr.labA, pr.labB], mv = variation((pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2) || 0, fx = C.fx || {}, out = [];
+    (C.ap || []).forEach(a => {
+      if (!a.rwy || !labs.includes(a.rwy) || !(a.fin || []).length) return;
+      if (a.fin.some(l => !IAP_LEGS.has(l.pt)) || !a.fin.some(l => (l.d || '')[3] === 'M')) return;
+      const fin = iapPts(a.fin, fx, mv); if (!fin || !fin.length) return;
+      const rw = (C.rw || {})['RW' + a.rwy] || [], type = IAP_TYPE[a.rt] || a.rt, short = type + (a.suf ? ' ' + a.suf : '');
+      const vaL = a.fin.find(l => l.va && l.va < 0), trs = [];
+      Object.entries(a.tr || {}).forEach(([id, legs]) => {
+        if (id === '-' || !legs.length) return;
+        const bad = legs.find(l => !IAP_LEGS.has(l.pt)), iaf = /[ACD]/.test((legs[0].d || '    ')[3]);
+        if (bad){ trs.push({ id, iaf, ok: false, why: /^H[AFM]$/.test(bad.pt) ? tx('hold-in-lieu of a procedure turn (phase 2)', 'espera en lugar de viraje de procedimiento (fase 2)') : bad.pt === 'PI' ? tx('procedure turn (phase 2)', 'viraje de procedimiento (fase 2)') : tx(`${bad.pt} leg (not flown yet)`, `tramo ${bad.pt} (aún no)`) }); return; }
+        const tp = iapPts(legs, fx, mv); if (!tp || !tp.length){ trs.push({ id, iaf, ok: false, why: tx('a fix is missing from the FAA data', 'falta un fijo en los datos de la FAA') }); return; }
+        const last = tp[tp.length - 1], fp = iapPts(a.fin, fx, mv, last) || fin.map(x => ({ ...x }));   // a fresh copy of the final for each start
+        if (last.fix && last.fix === fp[0].fix){ tp.pop(); if (last.fl != null) fp[0].fl = Math.max(fp[0].fl != null ? fp[0].fl : 0, last.fl); }
+        trs.push({ id, iaf, ok: true, pts: tp.concat(fp) });
+      });
+      trs.sort((x, y) => (y.ok - x.ok) || x.id.localeCompare(y.id));
+      out.push({ id: a.id, end: a.rwy, short, name: `${short} RWY ${a.rwy.replace(/^0/, '')}`, va: vaL ? -vaL.va : null,
+        thrFt: rw[2] != null ? rw[2] : null, tch: rw[3] || null, trs, vtf: fin });
+    });
+    // v0.27 (Wayne, KSBA): an ILS and a LOC to the same runway (same letter, if any) are one button, "ILS/LOC", as the FAA charts
+    // them ("ILS or LOC RWY 7"); flown as the ILS (its glide slope angle), and an old LOC link still finds it (alias)
+    out.filter(a => a.id[0] === 'I').forEach(a => { const loc = out.find(b => b.id[0] === 'L' && b.end === a.end && b.id.slice(1) === a.id.slice(1)); if (!loc) return;
+      a.short = 'ILS/LOC' + (a.short.match(/ [A-Z]$/) || [''])[0]; a.name = `ILS or LOC${a.short.match(/ [A-Z]$/) ? a.short.slice(-2) : ''} RWY ${a.end.replace(/^0/, '')}`; a.alias = [loc.id]; out.splice(out.indexOf(loc), 1); });
+    return out.sort((x, y) => (IAP_ORDER.indexOf(x.id[0]) - IAP_ORDER.indexOf(y.id[0])) || x.id.localeCompare(y.id));
   }
   // NASR's TPA field is the pattern height above the field (checked 12-Dec-2026 on the live data: 541 of 19,450 airports
   // have one, mostly 800 / 1,000 / 1,500 ft, whatever the field elevation), so MSL = field elevation + TPA
@@ -3053,6 +3147,7 @@ ${visNearHtml(e)}
       pattern: sides.length ? { legs: sides.flatMap(P => P.lines), pub: sides.flatMap(P => P.linePub), tpaM: tpaFt() != null ? tpaFt() * 0.3048 : null, label: tpaLabel(), dot: sides[sides.length - 1].dots[0] } : null,
       // v0.9: each end's glidepath (angle, TCH, landing threshold), for the 3-D lines and Fly the approach even with visual approaches off
       gp: visEnds().map(e => ({ id: e.id, thr: e.thr, gs: e.gs, tch: e.tch, src: e.gpSrc })),
+      iaps: iapList(), iapsCircle: iapCircleNames(), cifpEff: cifpMeta && cifpMeta.eff ? tx('cycle of ', 'ciclo del ') + fmtDate(cifpMeta.eff, lang) : '',   // v0.27: instrument approaches (FAA CIFP) for the primary runway's ends
       visuals: !xp && visReady() ? vis.ends.map(e => ({ id: e.id, thr: e.thr, crs: e.crs, back: e.back, thrFt: e.thrFt, gs: e.gs, tch: e.tch, len: e.len, pen: e.pen, warn: e.warn ? { d: e.warn.d, p: e.warn.p, terrFt: e.warn.terrFt, c: e.warn.c, obs: e.warn.obs || null } : null, state: e.state, marks: e.marks.map(m => ({ d: m.d, alt: m.alt })) })) : [],
     };
   }
@@ -3063,13 +3158,15 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.74'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.17'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
     if (window.View3D.setShare) window.View3D.setShare(shareApproach);   // v0.6
     await window.View3D.open($('map3d'), d);
-    if (flyLink && rec && rec.icao && window.View3D.preset){ window.View3D.preset(flyLink.p); flyLink = null; }   // v0.6: a shared approach, armed once the terrain checks are in
+    if (flyLink && rec && rec.icao && window.View3D.preset){ const fl = flyLink; flyLink = null;
+      if (fl.p.kind === 'I' && rec.cifpP){ const r = rec; await Promise.race([r.cifpP, new Promise(ok => setTimeout(ok, 8000))]); if (rec !== r) return; refresh3d(); }   // v0.27: the approaches first
+      window.View3D.preset(fl.p); }   // v0.6: a shared approach, armed once the terrain checks are in
   }
   // v0.6 (Wayne, 14-Dec-2026): Share the approach (the Fly panel's Share button). The link opens this airport with the same
   // choices, at the start of the approach, ready to fly. Share sheet where there is one, else the clipboard, else the panel
@@ -3079,11 +3176,12 @@ ${visNearHtml(e)}
     const u = new URL(location.origin + location.pathname), q = u.searchParams;
     q.set('icao', rec.des); q.set('rwy', fp.rwy); q.set('fly', fp.kind);
     if (/^[LR]$/.test(fp.kind)) q.set('entry', fp.entry === 'mid' ? 'mid' : '45');
+    if (fp.kind === 'I'){ q.set('iap', fp.iap); q.set('tr', fp.tr); }   // v0.27
     q.set('ac', fp.ac); q.set('gs', String(fp.gs));
     if (Math.abs(patW() - 0.75) > 0.001) q.set('patw', String(patW()));
     const fl = parseFloat($('visLen').value); if (fl && Math.abs(fl - 5) > 0.001) q.set('final', String(fl));
     if ($('visGp').value !== 'pub') q.set('gp', $('visGp').value);   // v0.9: the glidepath the sender chose
-    const url = u.toString(), kind = fp.kind === 'L' ? tx('left traffic', 'circuito por la izquierda') : fp.kind === 'R' ? tx('right traffic', 'circuito por la derecha') : tx(`${fp.kind} NM straight-in`, `directa desde ${fp.kind} NM`);
+    const url = u.toString(), kind = fp.kind === 'I' ? fp.iapName + (fp.tr === 'VTF' ? tx(', vectors to final', ', vectores a final') : tx(` from ${fp.tr}`, ` desde ${fp.tr}`)) : fp.kind === 'L' ? tx('left traffic', 'circuito por la izquierda') : fp.kind === 'R' ? tx('right traffic', 'circuito por la derecha') : tx(`${fp.kind} NM straight-in`, `directa desde ${fp.kind} NM`);
     const title = tx(`Fly the approach: ${rec.des} RWY ${fp.rwy}, ${kind}`, `Volar la aproximación: ${rec.des} RWY ${fp.rwy}, ${kind}`);
     if (navigator.share){
       try { await navigator.share({ title, url }); return { how: 'sheet', url }; }
@@ -3093,7 +3191,7 @@ ${visNearHtml(e)}
     return { how: 'show', url };
   }
   // v1.12: the key covers the tab and the X-Plane layout too; on the same runway View3D only redraws its overlays
-  const k3d = d => visKey() + '|' + visOn() + '|' + $('optPat').checked + '|' + (visReady() ? 'v' : '') + '|' + JSON.stringify(d.xp) + '|' + JSON.stringify(d.rwys) + '|' + JSON.stringify(d.gate) + '|' + JSON.stringify(d.pattern && d.pattern.legs) + '|' + (d.obstacles || []).length + '|' + JSON.stringify(d.gp);
+  const k3d = d => visKey() + '|' + visOn() + '|' + $('optPat').checked + '|' + (visReady() ? 'v' : '') + '|' + JSON.stringify(d.xp) + '|' + JSON.stringify(d.rwys) + '|' + JSON.stringify(d.gate) + '|' + JSON.stringify(d.pattern && d.pattern.legs) + '|' + (d.obstacles || []).length + '|' + JSON.stringify(d.gp) + '|' + (d.iaps || []).map(a => a.id + ':' + a.trs.length).join(',');
   // rebuild the 3-D scene when what it shows changes (another airstrip, moved ends, visuals or pattern switched)
   function refresh3d(){ if (!in3d || !geo || !window.View3D) return; const d = data3d(), k = k3d(d); if (k !== key3d){ key3d = k; window.View3D.open($('map3d'), d); } }
   function visChanged(){ $('visLenRow').hidden = !visOn(); $('visGpRow').hidden = !visOn(); $('visNote').hidden = !visOn(); if (geo){ visUpdate(); draw(); } else visPanel(); }
