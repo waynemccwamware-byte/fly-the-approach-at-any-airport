@@ -1,4 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.77 (17-Dec-2026, Wayne, KSMX RWY 30): sharp imagery squares along each instrument approach's own final (out to ~6.5 NM), not only the extended centerlines.
    v1.76 (17-Dec-2026, Wayne, KTRK: "odd terrain textures"): the 20 NM base ring keeps its full detail; approaches reaching farther get a coarser outer ring around it (was: the whole base ring grew and went coarse past 26 NM).
    v1.75 (17-Dec-2026, Wayne, Fly the Approach v0.27): instrument approaches from the FAA CIFP (data.iaps from the page; no-op
    without it, so Mexican Airstrips is unchanged). Phase 1: straight-in transitions from an IAF, or vectors to final from the
@@ -783,7 +784,7 @@
     const size = () => { place(); const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(size); ro.observe(box);
     let sharp = '';
-    my.update = d => { if (my.flyEnd) my.flyEnd(); data = d; geom(); cau.hidden = !V.length; place(); overlays(); const was = current; viewButtons(); if (was !== current) fly(current);  if (my.flyPanelRefresh) my.flyPanelRefresh(); };
+    my.update = d => { if (my.flyEnd) my.flyEnd(); data = d; if (my.terrDone && !my.sqIap && (d.iaps || []).length) my.iapPatches(); geom(); cau.hidden = !V.length; place(); overlays(); const was = current; viewButtons(); if (was !== current) fly(current);  if (my.flyPanelRefresh) my.flyPanelRefresh(); };
     geom(); cau.hidden = !V.length; viewButtons(); overlays(); size(); fly('ov');
 
     // ---------- v1.25: Fly the approach (Wayne, 09-Dec-2026) ----------
@@ -1741,6 +1742,26 @@
     // v1.57 (Wayne): switching airports mid-flight left the old engine running alongside the new one; closing the view now stops its sound
     my.dispose = () => { try { if (SND.ctx){ SND.ctx.close(); SND.ctx = null; } } catch (e){} cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e){} };
 
+    // v1.77 (Wayne, KSMX RWY 30: sharp and blurry squares on an instrument final): each instrument approach's own final, out to
+    // about 6.5 NM from the field, also gets the sharp squares (z16 imagery, z15 on phones), on a fixed grid so they tile without
+    // overlapping; squares already there (the extended centerlines) are kept and not doubled. At most 10 more per airport.
+    my.sq = []; my.sqIap = false;
+    my.iapPatches = async () => {
+      if (my.sqIap || !(data.iaps || []).length || !rings[BI]) return; my.sqIap = true;
+      const R0 = rings[BI], h7 = 7 * R0.cell, G = 2 * h7, gc = v => Math.round((v + R0.half - h7) / G) * G - R0.half + h7, want = new Map();
+      (data.iaps || []).forEach(a => { const P = (a.vtf || []).map(q => toXZ([q.lat, q.lon]));
+        for (let i = 1; i < P.length; i++){ const [x0, z0] = P[i - 1], [x1, z1] = P[i], L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 200);
+          for (let k = 0; k <= n; k++){ const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n, dm = Math.hypot(x - mid[0], z - mid[1]);
+            if (dm > 12000) continue; const c = [gc(x), gc(z)];
+            if (Math.max(Math.abs(c[0] - mid[0]), Math.abs(c[1] - mid[1])) + h7 <= RINGS[1].half) continue;   // inside the middle ring already
+            const key = c.join(','); if (!want.has(key)) want.set(key, { c, dm }); } } });
+      const list = [...want.values()].filter(w => !my.sq.some(o => Math.max(Math.abs(o[0] - w.c[0]), Math.abs(o[1] - w.c[1])) < G - 1)).sort((a, b) => a.dm - b.dm).slice(0, 10);
+      for (const w of list){ if (!my.alive) return;
+        const spec = { half: h7, N: 151, tz: 14, iz: PHONE ? 15 : 16, lift: .9, off: w.c };
+        try { const L = await loadRing(toLL(w.c[0], w.c[1]), spec); if (!my.alive) return; addRing(spec, L); my.sq.push(w.c); overlays(); } catch (e){}
+      }
+      if (my.reclear) my.reclear();
+    };
     // the two inner rings, after the first picture is up
     (async () => {
       for (let i = 1; i < RINGS.length; i++){
@@ -1772,9 +1793,10 @@
       for (const d of [[-ux, -uz], [ux, uz]]) for (const k of [0, 1]){
         if (!my.alive) return;
         const dm = RINGS[1].half + h7 + k * 2 * h7, off = [snap(mid[0] + d[0] * dm), snap(mid[1] + d[1] * dm)], spec = { half: h7, N: 151, tz: 14, iz: 16, lift: .9, off };
-        try { const L = await loadRing(toLL(off[0], off[1]), spec); if (!my.alive) return; addRing(spec, L); overlays(); }
+        try { const L = await loadRing(toLL(off[0], off[1]), spec); if (!my.alive) return; addRing(spec, L); overlays(); my.sq.push(off); }
         catch (e){}
       }
+      await my.iapPatches();
       sharp = '';
       // v1.75 (Wayne, iPhone: the card said 0 ft where the panel said 90): the finer terrain is in now, so an instrument approach being
       // flown gets its ground heights, clearances, conflicts and scrub-bar ticks again; the Fly panel's numbers are rebuilt on opening
