@@ -16,7 +16,7 @@ Usage:
   python3 tools/cifp/build_cifp.py PATH.zip        # a zip already on disk (cycle read from the file)
 
 Output:
-  site/data/cifp/meta.json  {"src": ..., "cycle": "2612", "eff": "2026-11-26", "zip": "CIFP_261126.zip", "built": "...", "n": N}
+  site/data/cifp/meta.json  {"src": ..., "eff": "2026-11-26", "zip": "CIFP_261126.zip", "built": "...", "n": N}
   site/data/cifp/<IDENT>.json per airport with approaches (IDENT as CIFP spells it: KSBA, PHNL, L52 ...):
     {"apt": "KSBA", "rw": {"RW25": [lat, lon, thrElevFt|null, tchFt|null, dispFt|null], ...},
      "fx": {"FIX": [lat, lon], ...},            every fix the approaches name (legs, arc centres, recommended navaids)
@@ -112,6 +112,10 @@ def parse_leg(L):
         'spd': num(col(L, 100, 102)), 'va': num(col(L, 103, 106), 100),
         'cf': col(L, 107, 111).strip(), 'cfs': col(L, 115, 116),
     }
+    if not leg['va']:
+        leg['va'] = None              # '000' or blank: no vertical angle coded
+    if leg['pt'] != 'RF':
+        leg['cf'] = ''                # cols 107-111 carry other things on non-arc legs (e.g. the MAP on a FAF record)
     c, true = course(col(L, 71, 74))
     if c is not None:
         leg['crs'] = c
@@ -153,13 +157,10 @@ def main():
     print(name, len(lines), 'records')
 
     wp_e, wp_t, vor, ndb, ndb_t, rwy, procs, samples = {}, {}, {}, {}, {}, {}, {}, {}
-    cycle4 = ''
     for L in lines:
         if len(L) < 132 or L[0] not in 'ST':
             continue
         sec, sub = L[4], L[5]
-        if not cycle4:
-            cycle4 = col(L, 129, 132)
         if sec == 'P':
             apt, sub = col(L, 7, 10).strip(), L[12]
             if apt in SAMPLES and sub in 'CFGIPN':
@@ -264,7 +265,7 @@ def main():
             os.remove(os.path.join(OUT, fn))
             removed += 1
     eff = datetime.date(2000 + int(yymmdd[:2]), int(yymmdd[2:4]), int(yymmdd[4:])).isoformat() if yymmdd != '000000' else ''
-    meta = {'src': 'FAA Coded Instrument Flight Procedures (CIFP), ARINC 424-18', 'cycle': cycle4.strip(), 'eff': eff,
+    meta = {'src': 'FAA Coded Instrument Flight Procedures (CIFP), ARINC 424-18', 'eff': eff,
             'zip': 'CIFP_%s.zip' % yymmdd, 'built': today.isoformat(), 'n': len(keep)}
     with open(meta_path, 'w') as f:
         json.dump(meta, f, separators=(',', ':'))
