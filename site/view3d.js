@@ -642,8 +642,9 @@
         const C = F.P.clr || {};
         ['beforeT', 'beforeO', 'finalT', 'finalO'].forEach(k => { const x = C[k]; if (!x || !(x.c < 300 / FT)) return;
           const red = x.c < 0, col = red ? 0xe0705f : 0xffb000, H = x.H, g = hAt(H[0], H[1]), top = x.top, ft = fmt(r10(Math.abs(x.c) * FT));
-          over.add(tube([[H[0], Y(Math.min(g, top)) - 5, H[1]], [H[0], Y(Math.max(g, top)) + 40, H[1]]], col, 18));
-          over.add(tube([[H[0], Y(top), H[1]], [x.path[0], Y(x.path[1]), x.path[2]]], col, 4));
+          const post = tube([[H[0], Y(Math.min(g, top)) - 5, H[1]], [H[0], Y(Math.max(g, top)) + 40, H[1]]], col, 12), line = tube([[H[0], Y(top), H[1]], [x.path[0], Y(x.path[1]), x.path[2]]], col, 2.5);
+          post.userData.c = new THREE.Vector3(H[0], Y(top), H[1]); line.userData.c = new THREE.Vector3((H[0] + x.path[0]) / 2, (Y(top) + Y(x.path[1])) / 2, (H[1] + x.path[2]) / 2);
+          over.add(post); over.add(line); iapMarks.push(post, line);   // v1.75 (Wayne, iPhone): thinner, and hidden while the camera is right at them
           const what = x.obs ? tx('obstacle', 'obstáculo') + (x.obs.typeName ? ' (' + x.obs.typeName + ')' : '') : tx('terrain', 'terreno');
           over.add(label(`${what} ${(x.d / NM).toFixed(1)} NM · ${ft}' ${red ? tx('above path', 'sobre la trayectoria') : tx('below path', 'bajo la trayectoria')}`, red ? '#ff8a75' : '#ffb000', H[0], Y(Math.max(g, top)) + 60, H[1])); });
       }
@@ -1581,7 +1582,7 @@
       }
       for (const d of patDash){ const dc = camera.position.distanceTo(d.position), r = Math.max(.7, Math.min(9, dc * .006)); d.scale.x = d.scale.z = r;
         if (F.P.iap) d.visible = dc > 260; }
-      for (const o of iapMarks) o.visible = camera.position.distanceTo(o.position) > 600;   // v1.75: a fix marker at the camera hides   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
+      for (const o of iapMarks) o.visible = camera.position.distanceTo(o.userData.c || o.position) > (o.userData.c ? 350 : 600);   // v1.75: a fix marker at the camera hides   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
       const agl = (s.alt - s.gnd) * FT, P = F.P;
       const nf = P.iap ? (P.fx || []).find(q => q.s > s.s + 1 && q.fix) : null;   // v1.75: the next fix and its coded altitude
       const cfNear = (P.cfl || []).find(c => c.red && Math.abs(c.s - s.s) < .15 * NM);
