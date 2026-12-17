@@ -812,7 +812,7 @@
     const ends = () => [{ id: data.labA || tx('end A', 'extremo A'), T: A, Tf: B, d: [ux, uz] }, { id: data.labB || tx('end B', 'extremo B'), T: B, Tf: A, d: [-ux, -uz] }]
       .map(e => { const g = gpOf(e.id); return { ...e, g, Tl: g && g.thr ? toXZ(g.thr) : e.T, gs: g && g.gs ? g.gs : 3, tch: (g && g.tch ? g.tch : 50) / FT }; })
       .map(e => ({ ...e, v: V.find(v => v.id === e.id && v.p && Math.hypot(v.p[0] - e.Tl[0], v.p[1] - e.Tl[1]) < 400) || null }));   // v1.64: matched at the landing threshold
-    const PH = { initial: tx('initial', 'inicial'), intermediate: tx('intermediate', 'intermedia'), entry: tx('45° entry', 'entrada a 45°'), downwind: tx('downwind', 'tramo a favor del viento'), base: tx('base', 'tramo básico'), final: tx('final', 'final'), flare: tx('flare', 'enderezada'), rollout: tx('rollout', 'carrera de aterrizaje') };
+    const PH = { vectors: tx('vectors', 'vectores'), initial: tx('initial', 'inicial'), intermediate: tx('intermediate', 'intermedia'), entry: tx('45° entry', 'entrada a 45°'), downwind: tx('downwind', 'tramo a favor del viento'), base: tx('base', 'tramo básico'), final: tx('final', 'final'), flare: tx('flare', 'enderezada'), rollout: tx('rollout', 'carrera de aterrizaje') };
     const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     // v1.75 (Wayne, 17-Dec-2026): instrument approaches (data.iaps, FAA CIFP via the page) for this runway end, the chosen one,
     // and its starts: each straight-in transition (from an IAF) that phase 1 can fly, then vectors to final (from the IF)
@@ -895,6 +895,7 @@
         const iIF = Math.max(0, FX.findIndex(q => q.role === 'IF')), iF = FX.findIndex(q => q.role === 'FAF');
         ph = pts.slice(1).map((q, i) => i >= pts.length - 3 ? (i === pts.length - 3 ? 'flare' : 'rollout') : (iF >= 0 && i >= iF) ? 'final' : i >= iIF ? 'intermediate' : 'initial');
         ph[pts.length - 4] = 'final';   // the leg into the threshold
+        if (FX[0].vec) ph[0] = 'vectors';
       } else if (straight){
         const k = +FP.kind * NM; pts = [at(-k), at(0), at(xTD), at(xStop)]; ph = ['final', 'flare', 'rollout'];
       } else {
@@ -1317,7 +1318,7 @@
       // terrain (under the path and 0.2 NM either side) and, separately, over FAA obstacles within 0.2 NM; each keeps where it is (H),
       // its top and the path point, for the 3-D flag
       const put = (seg, kind, c, p, H, top, o) => { const k = seg + kind, cur = out[k] || (out[k] = { c: 1e9 }); if (c < cur.c) Object.assign(cur, { c, d: p.toThr, t: p.t, s: p.s, obs: o || null, H, top, path: [p.x, p.alt, p.z] }); };
-      FL.P.forEach((p, i) => { if (!/^(initial|intermediate|final)$/.test(p.ph) || p.toThr < .5 * NM) return;
+      FL.P.forEach((p, i) => { if (!/^(vectors|initial|intermediate|final)$/.test(p.ph) || p.toThr < .5 * NM) return;
         const seg = p.ph === 'final' ? 'final' : 'before';
         if (!isFinite(p.gnd)) beyond = true; else put(seg, 'T', p.alt - p.gnd, p, [p.x, p.z], p.gnd);
         if (i % 4 === 0){ const nx = Math.cos(p.h), nz = Math.sin(p.h);   // across the track (heading h: x = sin h, z = -cos h along)
