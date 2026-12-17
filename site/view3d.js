@@ -474,7 +474,7 @@
     // ring's imagery (z15) looks like vegetation, within 1.5 km of the field and 650 m of each extended centerline out to 2 km past
     // the ends; none on runways (+25 m), ramps or taxiways (15 m). Look by region (Mexican Airstrips' vegetation presets where the
     // page passes data.vegRegion, else GGP_TREES.regionFor). ?trees=0 turns them off, to compare speed.
-    var TREEPTS = null, trees3d = null;   // var: addRing (above) runs for the base ring before this line; the middle ring comes later
+    var TREEPTS = null, trees3d = null, iapMarks = [];   // v1.75: iapMarks = the instrument approach's fix markers   // var: addRing (above) runs for the base ring before this line; the middle ring comes later
     var TREES_ON = !!window.GGP_TREES && !/[?&]trees=0\b/.test(location.search);
     function sampleTrees(spec, L){
       try {
@@ -619,11 +619,12 @@
       }
       // v1.75: while flying an instrument approach, its path (magenta, see-through rods at the altitudes flown) and each fix
       // with its coded altitude
+      iapMarks = [];
       if (my.flying && F.P && F.P.iap){
         const Q = F.P.P.filter((p, i) => i % 50 === 0 && p.s <= F.P.sT); Q.push(F.P.P.find(p => p.s >= F.P.sT) || F.P.P[F.P.P.length - 1]);
         for (let i = 1; i < Q.length; i++) rods([Q[i - 1].x, Y(Q[i - 1].alt), Q[i - 1].z], [Q[i].x, Y(Q[i].alt), Q[i].z], 150, 100, 0xe86bf0);
         (F.P.fx || []).filter(q => q.fix).forEach(q => { const y = Y(q.alt);
-          const o = new THREE.Mesh(new THREE.OctahedronGeometry(14), new THREE.MeshBasicMaterial({ color: 0xe86bf0, transparent: true, opacity: .6, depthWrite: false })); o.position.set(q.P[0], y, q.P[1]); over.add(o);
+          const o = new THREE.Mesh(new THREE.OctahedronGeometry(14), new THREE.MeshBasicMaterial({ color: 0xe86bf0, transparent: true, opacity: .6, depthWrite: false })); o.position.set(q.P[0], y, q.P[1]); over.add(o); iapMarks.push(o);
           over.add(label(`${q.fix}${q.role ? ' ' + q.role : ''}${altTxt(q) ? ' ' + altTxt(q) : ''}`, '#f3a6f7', q.P[0], y + 30, q.P[1])); });
       }
       V.forEach(v => {
@@ -1491,7 +1492,8 @@
         tmpE.set(s.pitch, -s.h, -s.bank, 'YXZ'); camera.quaternion.setFromEuler(tmpE);   // v1.46: on the aircraft's own axes, so the PFD's horizon and ladder sit on the 3-D horizon
       }
       for (const d of patDash){ const dc = camera.position.distanceTo(d.position), r = Math.max(.7, Math.min(9, dc * .006)); d.scale.x = d.scale.z = r;
-        if (F.P.iap) d.visible = dc > 260; }   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
+        if (F.P.iap) d.visible = dc > 260; }
+      for (const o of iapMarks) o.visible = camera.position.distanceTo(o.position) > 600;   // v1.75: a fix marker at the camera hides   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
       const agl = (s.alt - s.gnd) * FT, P = F.P;
       const nf = P.iap ? (P.fx || []).find(q => q.s > s.s + 1 && q.fix) : null;   // v1.75: the next fix and its coded altitude
       const next = nf ? `<br>→ ${esc(nf.fix)}${nf.role ? ' ' + nf.role : ''}${altTxt(nf) ? ' · ' + altTxt(nf) : ''} · ${((nf.s - s.s) / NM).toFixed(1)} NM` : '';
