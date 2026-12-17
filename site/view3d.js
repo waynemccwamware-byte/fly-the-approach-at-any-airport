@@ -880,6 +880,14 @@
         // is dropped; one well off the extended centerline gets a joining point 0.5 NM out so the last turn is before the threshold.
         TR = FP.tr === 'VTF' ? null : IA.trs.find(t => t.id === FP.tr && t.ok) || null;
         FX = (TR ? TR.pts : IA.vtf).map(q => ({ ...q, P: toXZ([q.lat, q.lon]) }));
+        if (!TR && FX.length > 1){
+          // v1.75 (Wayne, like the 45° pattern entry): vectors to final join the course 30° to it, on a 2 NM leg ending at the IF,
+          // level at the IF's altitude; from the side the first IAF lies on (else the right of the course)
+          const a = FX[0].P, b = FX[1].P, L0 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / L0, (b[1] - a[1]) / L0], n = [-u[1], u[0]];
+          const iaf = (IA.trs.find(t => t.ok && t.pts.length) || {}).pts, ip = iaf ? toXZ([iaf[0].lat, iaf[0].lon]) : null;
+          const sd = ip ? (Math.sign((ip[0] - a[0]) * n[0] + (ip[1] - a[1]) * n[1]) || 1) : 1, Lv = 2 * NM, c30 = Math.cos(rad(30)), s30 = Math.sin(rad(30));
+          FX.unshift({ fix: '', role: '', fl: FX[0].fl, ce: null, vec: true, P: [a[0] - Lv * (u[0] * c30 - n[0] * sd * s30), a[1] - Lv * (u[1] * c30 - n[1] * sd * s30)] });
+        }
         while (FX.length > 1 && Math.hypot(FX[FX.length - 1].P[0] - T[0], FX[FX.length - 1].P[1] - T[1]) < .3 * NM) FX.pop();
         const last = FX[FX.length - 1].P, off = Math.abs((last[0] - T[0]) * -d[1] + (last[1] - T[1]) * d[0]), back = -((last[0] - T[0]) * d[0] + (last[1] - T[1]) * d[1]);
         pts = FX.map(q => q.P); if (off > 60 && back > .8 * NM) pts.push(at(-.5 * NM));
@@ -1341,7 +1349,7 @@
       notes.push(`FAA CIFP${data.cifpEff ? ' ' + esc(data.cifpEff) : ''}.`);
       if (FL){
         const c = clrCache[key] || (clrCache[key] = { FL, C: iapClear(FL) }), C = c.C, fx = FL.fx || [];
-        notes.push(tx(`Starts at ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectored to the IF)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `, `Empieza en ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectores al IF)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `)
+        notes.push(tx(`Starts at ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectors: joining the course 30° to it, 2 NM before)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `, `Empieza en ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectores: incorporándose al rumbo a 30°, 2 NM antes)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `)
           + (a.va ? tx(`Final: the coded ${a.va.toFixed(2)}° path to ${fmt(Math.round(FL.E.tch * FT))} ft over the threshold.`, `Final: la trayectoria codificada de ${a.va.toFixed(2)}° a ${fmt(Math.round(FL.E.tch * FT))} ft sobre el umbral.`)
             : tx(`No vertical angle in the FAA data: the app flies a constant ${FL.ang.toFixed(2)}° from the FAF to the threshold crossing height (its own, not a published path).`, `Sin ángulo vertical en los datos de la FAA: la app vuela un ángulo constante de ${FL.ang.toFixed(2)}° del FAF a la altura de cruce del umbral (propio, no publicado).`)));
         const part = x => { const ft = r10(x.c * FT), cls = ft < 0 ? 'bad' : ft < 300 ? 'low' : '';
