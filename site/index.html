@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.30 (17-Dec-2026, Wayne): tap the path in the inset map to jump the flight there (view3d.js v1.79). -->
 <!-- Fly the Approach v0.29 (17-Dec-2026, Wayne): KSMX RWY 30 sharp imagery along instrument finals on one grid; DME arcs and RF legs flown at one steady bank, PFD distance to the named fix (view3d.js v1.78). -->
 <!-- Fly the Approach v0.28 (17-Dec-2026, Wayne, KTRK: "odd terrain textures"): the 20 NM base terrain keeps its full detail; instrument approaches reaching farther get a coarser outer ring around it (view3d.js v1.76). -->
 <!-- Fly the Approach v0.27 (17-Dec-2026, Wayne: instrument approaches, phase 1, on a preview): US airports get the FAA's instrument approaches (CIFP, site/data/cifp/, rebuilt each 28-day cycle by .github/workflows/faa-cifp.yml) in the Fly panel for the primary runway's ends — an Instrument row (e.g. RNAV (GPS) Z, ILS, LOC) and a Start row (straight-in transitions from an IAF, or vectors to final from the IF; starts with a hold-in-lieu or procedure turn listed with ✕ for phase 2). Flown at the coded fixes with 25° bank turns, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (else the app's own constant angle) to the threshold crossing height, and a landing; the path and fixes in magenta in 3-D, next fix and its altitude in the readout, the fix name on the PFD. The panel shows the lowest clearance over terrain / FAA obstacles before the FAF and on the final, and "minimums: see the current chart". Share links carry fly=I&iap=&tr= (view3d.js v1.75). -->
@@ -371,7 +372,7 @@
   @media (max-width:600px){ .v3-fbar{ padding-right:54px; } }   /* room for the Feedback button */
   .v3-ft{ font:600 12px 'IBM Plex Mono', monospace; color:#fff; min-width:82px; }
   .v3-fhud{ position:absolute; right:8px; top:44px; z-index:3; padding:6px 9px; border-radius:8px; background:rgba(10,12,16,.72); font:500 12px/1.5 'IBM Plex Mono', monospace; color:#fff; pointer-events:none; max-width:calc(100% - 70px); }
-  .v3-fhud .v3-mini{ display:block; width:100%; margin:6px 0 2px; border-radius:5px; background:rgba(8,10,14,.92); }   /* v1.41: north-up inset map */
+  .v3-fhud .v3-mini{ cursor:pointer; display:block; width:100%; margin:6px 0 2px; border-radius:5px; background:rgba(8,10,14,.92); }   /* v1.41: north-up inset map */
   /* v1.45 (Wayne; from Fly the Route): tap the readout or the inset map to fold it to a small tab; on a phone held upright, two boxes side by side */
   .map3d .v3-fhud{ pointer-events:auto; cursor:pointer; }
   .map3d .v3-fhud .v3-mini[hidden]{ display:none; }
@@ -835,7 +836,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.29</span>
+    <span class="ver mono">v0.30</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo; y aproximaciones por instrumentos en muchos aeropuertos de EE. UU. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide; and instrument approaches at many US airports. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -3161,7 +3162,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.78'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.79'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
