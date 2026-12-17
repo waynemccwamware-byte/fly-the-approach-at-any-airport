@@ -1295,7 +1295,7 @@
       // v1.75 (Wayne, KSBS: "a flag like the visual approaches' on the mountain we flew through"): per segment, the least clearance over
       // terrain (under the path and 0.2 NM either side) and, separately, over FAA obstacles within 0.2 NM; each keeps where it is (H),
       // its top and the path point, for the 3-D flag
-      const put = (seg, kind, c, p, H, top, o) => { const k = seg + kind, cur = out[k] || (out[k] = { c: 1e9 }); if (c < cur.c) Object.assign(cur, { c, d: p.toThr, obs: o || null, H, top, path: [p.x, p.alt, p.z] }); };
+      const put = (seg, kind, c, p, H, top, o) => { const k = seg + kind, cur = out[k] || (out[k] = { c: 1e9 }); if (c < cur.c) Object.assign(cur, { c, d: p.toThr, t: p.t, s: p.s, obs: o || null, H, top, path: [p.x, p.alt, p.z] }); };
       FL.P.forEach((p, i) => { if (!/^(initial|intermediate|final)$/.test(p.ph) || p.toThr < .5 * NM) return;
         const seg = p.ph === 'final' ? 'final' : 'before';
         if (!isFinite(p.gnd)) beyond = true; else put(seg, 'T', p.alt - p.gnd, p, [p.x, p.z], p.gnd);
@@ -1323,8 +1323,9 @@
         notes.push(tx(`Starts at ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectored to the IF)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `, `Empieza en ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectores al IF)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `)
           + (a.va ? tx(`Final: the coded ${a.va.toFixed(2)}° path to ${fmt(Math.round(FL.E.tch * FT))} ft over the threshold.`, `Final: la trayectoria codificada de ${a.va.toFixed(2)}° a ${fmt(Math.round(FL.E.tch * FT))} ft sobre el umbral.`)
             : tx(`No vertical angle in the FAA data: the app flies a constant ${FL.ang.toFixed(2)}° from the FAF to the threshold crossing height (its own, not a published path).`, `Sin ángulo vertical en los datos de la FAA: la app vuela un ángulo constante de ${FL.ang.toFixed(2)}° del FAF a la altura de cruce del umbral (propio, no publicado).`)));
-        const one = (k, lab) => { const x = C[k]; if (!x || x.c > 1e8) return ''; const ft = r10(x.c * FT), cls = ft < 0 ? 'bad' : ft < 300 ? 'low' : '';
-          return `${lab}: <span class="${cls}">${ft < 0 ? tx(`${fmt(-ft)} ft below`, `${fmt(-ft)} ft por debajo de`) : fmt(ft) + ' ft ' + tx('over', 'sobre')} ${x.obs ? tx('an obstacle', 'un obstáculo') + ` (${esc(x.obs.typeName || '')} ${fmt(x.obs.msl)}')` : tx('terrain', 'el terreno')}</span> ${(x.d / NM).toFixed(1)} NM ${tx('out', 'antes')}`; };
+        const part = x => { const ft = r10(x.c * FT), cls = ft < 0 ? 'bad' : ft < 300 ? 'low' : '';
+          return `<span class="${cls}">${ft < 0 ? tx(`${fmt(-ft)} ft below`, `${fmt(-ft)} ft por debajo de`) : fmt(ft) + ' ft ' + tx('over', 'sobre')} ${x.obs ? tx('an obstacle', 'un obstáculo') + ` (${esc(x.obs.typeName || '')} ${fmt(x.obs.msl)}')` : tx('terrain', 'el terreno')}</span> ${(x.d / NM).toFixed(1)} NM ${tx('out', 'antes')}`; };
+        const one = (k, lab) => { const L = [C[k + 'T'], C[k + 'O']].filter(x => x && x.c < 1e8).sort((a, b) => a.c - b.c); return L.length ? `${lab}: ${L.map(part).join('; ')}` : ''; };   // v1.75: terrain and obstacles each
         const lines = [one('before', tx('Before the FAF', 'Antes del FAF')), one('final', tx('Final (to 0.5 NM)', 'Final (hasta 0.5 NM)'))].filter(Boolean);
         if (lines.length) notes.push(tx('Lowest clearance on this path', 'Menor margen en esta trayectoria') + ' — ' + lines.join(' · ') + (C.beyond ? tx(' (part of the path is beyond the terrain model, about 20 NM)', ' (parte de la trayectoria queda fuera del modelo de terreno, unas 20 NM)') : ''));
       }
@@ -1366,13 +1367,14 @@
     // v1.75 (Wayne: the distances are longer): an instrument approach's Auto runs 16× on the straight legs to the FAF, 4× from the
     // FAF, 2× through the turns (eased in about 8 s of flight time before each), 1× from 0.25 NM final; 8× and 16× buttons too
     const autoRate = t => { const A = F.auto; if (!A) return 1; if (t >= A.tSlow) return 1;
+      if (F.P && (F.P.cfl || []).some(c => c.red && t >= c.t - 10 && t <= c.t + 3)) return 1;   // v1.75: 1× around a path conflict
       const inTurn = A.turns.some(q => t >= q.t0 - 8 && t <= q.t1 + .5);
       if (A.tFaf != null) return inTurn ? 2 : t < A.tFaf ? 16 : 4;
       return inTurn ? 1 : 4; };
     function barHtml(){
       const b = (k, v, t) => `<button type="button" data-${k}="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`;
       return `<div class="v3-grp"><button type="button" class="pp" data-pp="1">${F.play ? '❚❚' : '▶'}</button></div>
-        <input type="range" min="0" max="1000" step="1" value="0" aria-label="${tx('Position along the approach', 'Posición en la aproximación')}"><span class="v3-ft">0:00</span>
+        <span class="v3-rng"><input type="range" min="0" max="1000" step="1" value="0" aria-label="${tx('Position along the approach', 'Posición en la aproximación')}">${(F.P && F.P.cfl || []).map(c => `<i class="v3-tick${c.red ? '' : ' amb'}" style="left:${(c.t / F.P.T * 100).toFixed(2)}%" title="${esc(c.short)}"></i>`).join('')}</span><span class="v3-ft">0:00</span>
         <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}${F.P && F.P.iap ? b('sel', 8, '8×') + b('sel', 16, '16×') : ''}</div>
         <div class="v3-grp"><button type="button" class="snd" data-snd="1" aria-pressed="${SND.on}" aria-label="${SND.on ? tx('Engine sound on: tap to mute', 'Sonido del motor encendido: toca para silenciar') : tx('Engine sound muted: tap to turn on', 'Sonido del motor silenciado: toca para encender')}" title="${SND.on ? tx('Mute engine sound', 'Silenciar el motor') : tx('Turn on engine sound', 'Encender el sonido del motor')}">${SPK(SND.on)}</button></div>
         <div class="v3-grp cams">${b('cam', 'chase', tx('Chase', 'Seguir'))}${b('cam', 'orbit', tx('Orbit', 'Orbitar'))}${b('cam', 'pilot', tx('Pilot', 'Piloto'))}</div>
@@ -1458,8 +1460,34 @@
     const sndOff = () => { if (SND.ctx){ SND.g = 0; SND.master.gain.setTargetAtTime(0, SND.ctx.currentTime, .12); } };
     const SPK = on => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'}</svg>`;
 
+    // v1.75 (Wayne, 17-Dec-2026, KSBS): path conflicts on an instrument approach, from iapClear: red where the path is below terrain or
+    // an FAA obstacle (tick on the scrub bar, Auto 1× around it, one pause with a note, then a strip), amber under 300 ft (tick only)
+    function conflicts(FL){
+      const C = FL.clr || {}, out = [], noVa = FL.iap && !FL.iap.va;
+      ['beforeT', 'beforeO', 'finalT', 'finalO'].forEach(k => { const x = C[k]; if (!x || !(x.c < 300 / FT)) return;
+        const red = x.c < 0, ft = fmt(r10(Math.abs(x.c) * FT)), nm = (x.d / NM).toFixed(1);
+        const what = x.obs ? tx(`an obstacle (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`, `un obstáculo (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`) : tx('terrain', 'el terreno');
+        out.push({ t: x.t, s: x.s, red,
+          short: red ? tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' above the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' sobre la trayectoria`) : tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' below the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' bajo la trayectoria`),
+          note: tx(`The app's path passes ${ft} ft below ${what} here, ${nm} NM from the threshold.`, `La trayectoria de la app pasa ${ft} ft por debajo de ${what} aquí, a ${nm} NM del umbral.`)
+            + (noVa && k[0] === 'f' ? ' ' + tx(`${FL.iap.name} has no coded vertical angle, so this constant descent is the app's own, not a published path.`, `${FL.iap.name} no tiene ángulo vertical codificado: este descenso constante es propio de la app, no una trayectoria publicada.`) : ''),
+          strip: tx(`Path conflict at ${nm} NM: ${x.obs ? 'obstacle' : 'terrain'} ${ft} ft above the path`, `Conflicto en la trayectoria a ${nm} NM: ${x.obs ? 'obstáculo' : 'terreno'} ${ft} ft sobre la trayectoria`) });
+      });
+      return out.sort((a, b) => a.t - b.t);
+    }
+    const cfBox = document.createElement('div'); cfBox.className = 'v3-arm v3-cf'; cfBox.hidden = true; box.appendChild(cfBox);
+    const cStrip = document.createElement('div'); cStrip.className = 'v3-cstrip'; cStrip.hidden = true; box.appendChild(cStrip);
+    function cfShow(c){
+      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${esc(c.note)}</div>
+        <button type="button" class="go" data-cf="go">▶ ${tx('Continue', 'Continuar')}</button> <button type="button" class="end" data-cf="end">${tx('End', 'Terminar')}</button>
+        <div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
+      cfBox.hidden = false; syncBar();
+    }
+    cfBox.addEventListener('click', e => { const b = e.target.closest('button[data-cf]'); if (!b) return; e.stopPropagation(); cfBox.hidden = true;
+      if (b.dataset.cf === 'end'){ flyEnd(); return; } F.play = true; sndInit(); syncBar(); });
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => cfBox.addEventListener(ev, e => e.stopPropagation()));
     function flyStart(armed){
-      F.P = buildFlight(); if (F.P.iap) F.P.clr = iapClear(F.P); F.auto = autoPlan(F.P); F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
+      F.P = buildFlight(); if (F.P.iap){ F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); } F.auto = autoPlan(F.P); F.cfShown = false; cfBox.hidden = true; cStrip.hidden = true; F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
       if (!armed) sndInit();   // v1.59: armed (shared link): the sound starts in the Fly tap (§8b; iPhone stays silent for an AudioContext made outside a tap)
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
       F.model = aircraft(FP.ac); scene.add(F.model);
@@ -1470,7 +1498,7 @@
       if (F.armed) disarm();
       if (!F.on) return; F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); F.model = null; }
-      bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false;
+      bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false; cfBox.hidden = true; cStrip.hidden = true;
       if (F.pfd) F.pfd.show(false); box.classList.remove('pfd'); fhud.style.bottom = '';
       controls.enabled = true; controls.autoRotate = false; controls.minDistance = 40; camera.fov = 50; camera.near = 1; camera.updateProjectionMatrix(); fly(current);
     }
@@ -1486,7 +1514,13 @@
       const dt = Math.min(.1, (now - F.last) / 1000); F.last = now;
       { const tgt = F.sel || autoRate(F.t); if (F.drag || !F.rate) F.rate = tgt; else F.rate += (tgt - F.rate) * (1 - Math.exp(-dt / .45)); }   // v1.48: eases between speeds
       if (F.armed && F.play) disarm();   // v1.58: any way of starting (▶, a tap on the view, Space) clears the shared-link start card
+      const t0c = F.t;
       if (F.play && !F.drag){ F.t += dt * F.rate; if (F.t >= F.P.T){ F.t = F.P.T; F.play = false; } }
+      // v1.75 (Wayne): the first red path conflict pauses the flight once, with a note (Continue / End); from there on a reverse-amber
+      // strip under the Advisory banner names it through the landing
+      const cf1 = (F.P.cfl || []).find(c => c.red);
+      if (cf1){ if (!F.cfShown && F.play && !F.drag && t0c < cf1.t && F.t >= cf1.t){ F.t = cf1.t; F.play = false; F.cfShown = true; cfShow(cf1); }
+        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } } }
       const s = state(), m = F.model;
       m.position.set(s.x, s.y, s.z); m.rotation.set(s.pitch, -s.h, -s.bank);
       { // v1.32: flaps, ailerons, elevator, prop, lights, attitude display
@@ -1520,7 +1554,8 @@
       for (const o of iapMarks) o.visible = camera.position.distanceTo(o.position) > 600;   // v1.75: a fix marker at the camera hides   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
       const agl = (s.alt - s.gnd) * FT, P = F.P;
       const nf = P.iap ? (P.fx || []).find(q => q.s > s.s + 1 && q.fix) : null;   // v1.75: the next fix and its coded altitude
-      const next = nf ? `<br>→ ${esc(nf.fix)}${nf.role ? ' ' + nf.role : ''}${altTxt(nf) ? ' · ' + altTxt(nf) : ''} · ${((nf.s - s.s) / NM).toFixed(1)} NM` : '';
+      const cfNear = (P.cfl || []).find(c => c.red && Math.abs(c.s - s.s) < .15 * NM);
+      const next = (cfNear ? `<br><span class="bad">⚠ ${esc(cfNear.short)}</span>` : '') + (nf ? `<br>→ ${esc(nf.fix)}${nf.role ? ' ' + nf.role : ''}${altTxt(nf) ? ' · ' + altTxt(nf) : ''} · ${((nf.s - s.s) / NM).toFixed(1)} NM` : '');
       const where = s.toThr > 30 ? `${(s.toThr / NM).toFixed(1)} NM ${tx('to threshold', 'al umbral')}` : tx('on the runway', 'en la pista');
       const aglCls = agl < -1 ? 'bad' : (agl < 300 && s.toThr > NM) ? 'low' : '';
       fhudT.innerHTML = `<b>RWY ${P.E.id} · ${P.name}</b> · ${s.ph === 'entry' && P.mid ? tx('crossing midfield', 'cruce a medio campo') : (PH[s.ph] || s.ph)}<br>GS ${Math.round(s.v / KT)} kt · VS ${s.vs > -20 && s.vs < 20 ? 0 : fmt(r10(s.vs))} fpm<br>${fmt(r10(s.alt * FT))}' MSL · <span class="${aglCls}">${!isFinite(agl) ? "—' AGL" : agl < -1 ? tx('TERRAIN', 'TERRENO') : fmt(r10(Math.max(0, agl))) + "' AGL"}</span><br>${where}${next}`;

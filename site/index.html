@@ -353,6 +353,12 @@
   .v3-fbar .v3-grp button[aria-pressed=true]{ position:relative; z-index:1; }
   .v3-fbar button.snd{ display:inline-flex; align-items:center; justify-content:center; padding:0 9px; }
   .v3-fbar input[type=range]{ flex:1 1 140px; min-width:120px; accent-color:#33d1ff; }
+  .v3-rng{ position:relative; display:flex; align-items:center; flex:1 1 140px; min-width:120px; } .v3-rng input[type=range]{ flex:1 1 auto; width:100%; margin:0; }   /* v0.27: path-conflict ticks on the scrub bar */
+  .v3-tick{ position:absolute; top:50%; height:16px; width:3px; margin:-8px 0 0 -1.5px; border-radius:2px; background:#ff5a4a; pointer-events:none; } .v3-tick.amb{ background:#ffb000; }
+  .v3-cf .v3-arm-box{ border-color:#ff5a4a; } .v3-cf-t{ font-size:13px; font-weight:700; color:#ff8a75; } .v3-cf-s{ margin:4px 0 8px; font-size:13px; color:var(--text-primary); text-align:left; }
+  .v3-cf button.end{ min-height:40px; padding:0 16px; border-radius:8px; border:1px solid var(--bezel-hi); background:transparent; color:#7fd6ee; font:600 14px 'IBM Plex Sans', sans-serif; cursor:pointer; }
+  .v3-cstrip{ position:absolute; left:10px; right:auto; max-width:min(560px, 58%); z-index:3; padding:4px 10px; border-radius:6px; border:1px solid #ffb000; background:rgba(20,16,4,.88); color:#ffb000; font-size:12.5px; font-weight:600; }   /* reverse amber */
+  .v3-cstrip[hidden]{ display:none; }
   .v3-fbar .pp{ min-width:44px; color:#ffb000; }
   @media (max-width:600px){ .v3-fbar{ padding-right:54px; } }   /* room for the Feedback button */
   .v3-ft{ font:600 12px 'IBM Plex Mono', monospace; color:#fff; min-width:82px; }
@@ -3142,7 +3148,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.7'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.8'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
