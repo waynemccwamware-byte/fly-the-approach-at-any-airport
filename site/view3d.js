@@ -1341,15 +1341,20 @@
         if (inT && !cur) cur = { t0: p.t, t1: p.t }; else if (inT) cur.t1 = p.t; else if (cur){ turns.push(cur); cur = null; } });
       if (cur) turns.push(cur);
       const tSlow = (P.find(p => p.ph === 'flare' || p.ph === 'rollout' || (p.ph === 'final' && p.toThr <= .25 * NM)) || P[P.length - 1]).t;
-      return { turns, tSlow };
+      const tFaf = FL.iap ? (P.find(p => p.s >= FL.sF) || P[P.length - 1]).t : null;
+      return { turns, tSlow, tFaf };
     }
+    // v1.75 (Wayne: the distances are longer): an instrument approach's Auto runs 16× on the straight legs to the FAF, 4× from the
+    // FAF, 2× through the turns (eased in about 8 s of flight time before each), 1× from 0.25 NM final; 8× and 16× buttons too
     const autoRate = t => { const A = F.auto; if (!A) return 1; if (t >= A.tSlow) return 1;
-      return A.turns.some(q => t >= q.t0 - 8 && t <= q.t1 + .5) ? 1 : 4; };
+      const inTurn = A.turns.some(q => t >= q.t0 - 8 && t <= q.t1 + .5);
+      if (A.tFaf != null) return inTurn ? 2 : t < A.tFaf ? 16 : 4;
+      return inTurn ? 1 : 4; };
     function barHtml(){
       const b = (k, v, t) => `<button type="button" data-${k}="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`;
       return `<div class="v3-grp"><button type="button" class="pp" data-pp="1">${F.play ? '❚❚' : '▶'}</button></div>
         <input type="range" min="0" max="1000" step="1" value="0" aria-label="${tx('Position along the approach', 'Posición en la aproximación')}"><span class="v3-ft">0:00</span>
-        <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}</div>
+        <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}${F.P && F.P.iap ? b('sel', 8, '8×') + b('sel', 16, '16×') : ''}</div>
         <div class="v3-grp"><button type="button" class="snd" data-snd="1" aria-pressed="${SND.on}" aria-label="${SND.on ? tx('Engine sound on: tap to mute', 'Sonido del motor encendido: toca para silenciar') : tx('Engine sound muted: tap to turn on', 'Sonido del motor silenciado: toca para encender')}" title="${SND.on ? tx('Mute engine sound', 'Silenciar el motor') : tx('Turn on engine sound', 'Encender el sonido del motor')}">${SPK(SND.on)}</button></div>
         <div class="v3-grp cams">${b('cam', 'chase', tx('Chase', 'Seguir'))}${b('cam', 'orbit', tx('Orbit', 'Orbitar'))}${b('cam', 'pilot', tx('Pilot', 'Piloto'))}</div>
         <div class="v3-grp"><button type="button" data-labels="1" aria-pressed="${LABELS_ON}" title="${tx('Show or hide the labels in the 3-D view and the obstacle markers', 'Mostrar u ocultar las etiquetas de la vista 3-D y las marcas de obstáculos')}">${tx('Labels', 'Etiquetas')}</button></div>
