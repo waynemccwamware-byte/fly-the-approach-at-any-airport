@@ -946,7 +946,7 @@
       else if (straight){ ev.push({ t: 0, n: 1 }); const t3 = tAt(p => p.toThr <= 3 * NM + 1); if (t3 != null) ev.push({ t: t3, n: 3 }); }
       else { const ta = tAt(p => p.s >= sAb), tb = tAt(p => p.ph === 'base'), tf = tAt(p => p.ph === 'final');
         if (ta != null) ev.push({ t: ta, n: 1 }); if (tb != null) ev.push({ t: tb, n: 2 }); if (tf != null) ev.push({ t: tf, n: 3 }); }
-      const name = IA ? IA.name + ' · ' + (TR ? TR.id : tx('vectors', 'vectores')) : straight ? (ES ? `final de ${FP.kind} NM` : `${FP.kind} NM final`) : (FP.kind === 'L' ? tx('left traffic', 'tránsito por la izquierda') : tx('right traffic', 'tránsito por la derecha')) + '';
+      const name = IA ? IA.short + ' · ' + (TR ? TR.id : tx('vectors', 'vectores')) : straight ? (ES ? `final de ${FP.kind} NM` : `${FP.kind} NM final`) : (FP.kind === 'L' ? tx('left traffic', 'tránsito por la izquierda') : tx('right traffic', 'tránsito por la derecha')) + '';
       // v1.33 engine power (rpm) for the sound: pattern 2,300 on the entry and downwind, 1,700 abeam the threshold,
       // 1,550 on base, 1,500 on final; straight-in 1,700, 1,600 from 3 NM; idle (900) by touchdown, 800 on the rollout
       const pw = [];
@@ -1490,7 +1490,8 @@
         m.scale.setScalar(1); const eye = V3(...m.userData.eye).applyQuaternion(tmpQ); camera.position.set(s.x + eye.x, s.y + eye.y, s.z + eye.z);
         tmpE.set(s.pitch, -s.h, -s.bank, 'YXZ'); camera.quaternion.setFromEuler(tmpE);   // v1.46: on the aircraft's own axes, so the PFD's horizon and ladder sit on the 3-D horizon
       }
-      for (const d of patDash){ const r = Math.max(.7, Math.min(9, camera.position.distanceTo(d.position) * .006)); d.scale.x = d.scale.z = r; }
+      for (const d of patDash){ const dc = camera.position.distanceTo(d.position), r = Math.max(.7, Math.min(9, dc * .006)); d.scale.x = d.scale.z = r;
+        if (F.P.iap) d.visible = dc > 260; }   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
       const agl = (s.alt - s.gnd) * FT, P = F.P;
       const nf = P.iap ? (P.fx || []).find(q => q.s > s.s + 1) : null;   // v1.75: the next fix and its coded altitude
       const next = nf ? `<br>→ ${esc(nf.fix)}${nf.role ? ' ' + nf.role : ''}${altTxt(nf) ? ' · ' + altTxt(nf) : ''} · ${((nf.s - s.s) / NM).toFixed(1)} NM` : '';
