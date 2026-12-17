@@ -1,4 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.78 (17-Dec-2026, Wayne, KPRB VOR RWY 19): DME arcs and RF legs flown as one arc at a steady bank (not 25° turns at each 4° point); PFD distance on an arc is to the named fix. With approach data, the finals squares are one grid over the centerlines and each instrument final.
    v1.77 (17-Dec-2026, Wayne, KSMX RWY 30): sharp imagery squares along each instrument approach's own final (out to ~6.5 NM), not only the extended centerlines.
    v1.76 (17-Dec-2026, Wayne, KTRK: "odd terrain textures"): the 20 NM base ring keeps its full detail; approaches reaching farther get a coarser outer ring around it (was: the whole base ring grew and went coarse past 26 NM).
    v1.75 (17-Dec-2026, Wayne, Fly the Approach v0.27): instrument approaches from the FAA CIFP (data.iaps from the page; no-op
