@@ -1496,7 +1496,7 @@
     function conflicts(FL){
       const C = FL.clr || {}, out = [], noVa = FL.iap && !FL.iap.va;
       ['beforeT', 'beforeO', 'finalT', 'finalO'].forEach(k => { const x = C[k]; if (!x || !(x.c < 300 / FT)) return;
-        const red = x.c < 0, ft = fmt(r10(Math.abs(x.c) * FT)), nm = (x.d / NM).toFixed(1);
+        const red = x.c < 0, ft = fmt(Math.max(10, r10(Math.abs(x.c) * FT))), nm = (x.d / NM).toFixed(1);   // never "0 ft": at least 10
         const what = x.obs ? tx(`an obstacle (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`, `un obstáculo (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`) : tx('terrain', 'el terreno');
         out.push({ t: x.t, s: x.s, red,
           short: red ? tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' above the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' sobre la trayectoria`) : tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' below the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' bajo la trayectoria`),
@@ -1506,6 +1506,10 @@
       });
       return out.sort((a, b) => a.t - b.t);
     }
+    my.reclear = () => { for (const k in clrCache) delete clrCache[k];
+      if (!F.on || !F.P || !F.P.iap) return;
+      F.P.P.forEach(p => { if (p.ph !== 'flare' && p.ph !== 'rollout') p.gnd = hAtN(p.x, p.z); });
+      F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); F.auto = autoPlan(F.P); bar.innerHTML = barHtml(); syncBar(); overlays(); };
     const cfBox = document.createElement('div'); cfBox.className = 'v3-arm v3-cf'; cfBox.hidden = true; box.appendChild(cfBox);
     const cStrip = document.createElement('div'); cStrip.className = 'v3-cstrip'; cStrip.hidden = true; box.appendChild(cStrip);
     function cfShow(c){
@@ -1756,6 +1760,10 @@
         catch (e){}
       }
       sharp = '';
+      // v1.75 (Wayne, iPhone: the card said 0 ft where the panel said 90): the finer terrain is in now, so an instrument approach being
+      // flown gets its ground heights, clearances, conflicts and scrub-bar ticks again; the Fly panel's numbers are rebuilt on opening
+      if (my.alive && my.reclear) my.reclear();
+      if (my.alive) my.terrDone = true;
     })();
   }
 
