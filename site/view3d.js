@@ -1,4 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.79 (17-Dec-2026, Wayne): tap the path in the inset map to jump the flight there; elsewhere still folds the map.
    v1.78 (17-Dec-2026, Wayne, KPRB VOR RWY 19): DME arcs and RF legs flown as one arc at a steady bank (not 25° turns at each 4° point); PFD distance on an arc is to the named fix. With approach data, the finals squares are one grid over the centerlines and each instrument final.
    v1.77 (17-Dec-2026, Wayne, KSMX RWY 30): sharp imagery squares along each instrument approach's own final (out to ~6.5 NM), not only the extended centerlines.
    v1.76 (17-Dec-2026, Wayne, KTRK: "odd terrain textures"): the 20 NM base ring keeps its full detail; approaches reaching farther get a coarser outer ring around it (was: the whole base ring grew and went coarse past 26 NM).
@@ -800,7 +801,7 @@
     const panel = document.createElement('div'); panel.className = 'v3-fp'; panel.hidden = true; box.appendChild(panel);
     const bar = document.createElement('div'); bar.className = 'v3-fbar'; bar.hidden = true; bar.setAttribute('data-ggp-fab-avoid', ''); box.appendChild(bar);   // the Feedback button lifts clear of it
     const fhud = document.createElement('div'); fhud.className = 'v3-fhud'; fhud.hidden = true; box.appendChild(fhud);
-    fhud.innerHTML = '<div class="v3-fh-t" title="Tap to fold the readout"></div><canvas class="v3-mini" width="10" height="10" title="Tap to fold the map"></canvas><button type="button" class="v3-mini-tab" hidden title="Show the inset map">Map</button>';   // v1.41: readout, then the north-up inset map
+    fhud.innerHTML = '<div class="v3-fh-t" title="Tap to fold the readout"></div><canvas class="v3-mini" width="10" height="10" title="Tap the path to jump there · tap elsewhere to fold the map"></canvas><button type="button" class="v3-mini-tab" hidden title="Show the inset map">Map</button>';   // v1.41: readout, then the north-up inset map
     const fhudT = fhud.querySelector('.v3-fh-t'), mini = fhud.querySelector('.v3-mini');
     // v1.45 (Wayne; from Fly the Route v0.91–v0.93): the readout and the inset map fold separately: a tap folds each to a small tab
     // ("Readout" / "Map"), a tap on the tab brings it back; remembered on this device. On a phone held upright they are two boxes
@@ -811,7 +812,18 @@
     try { setMini(localStorage.getItem('mxMini') === 'off'); setRead(localStorage.getItem('mxReadout') === 'off'); } catch (e){}
     fhud.addEventListener('click', e => { e.stopPropagation();
       if (e.target.closest('.v3-fh-t')) setRead(!fhudT.classList.contains('min'));
+      else if (e.target === mini && miniJump(e)) return;
       else if (e.target === mini || e.target === miniTab) setMini(!mini.hidden); });
+    // v1.79 (Wayne): a tap on or near the drawn path in the inset map jumps the flight to that point (playing or paused as it was);
+    // a tap anywhere else on the map still folds it
+    function miniJump(e){
+      const P = F.P, M = P && P.mx; if (!M || !F.on) return false;
+      const r = mini.getBoundingClientRect(), px = e.clientX - r.left, pz = e.clientY - r.top, Q = P.P;
+      let bi = -1, bd = 1e9; for (let i = 0; i < Q.length; i += 2){ const d = Math.hypot(M.w / 2 + (Q[i].x - M.cx) * M.k - px, M.h / 2 + (Q[i].z - M.cz) * M.k - pz); if (d < bd){ bd = d; bi = i; } }
+      if (bi < 0 || bd > 14) return false;
+      F.t = Math.min(P.T, Q[bi].t);
+      syncBar(); return true;
+    }
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => fhud.addEventListener(ev, e => e.stopPropagation()));
     const pit = document.createElement('div'); pit.className = 'v3-pit'; pit.hidden = true; box.appendChild(pit);
     const ctl = box.querySelector('.v3-ctl');
@@ -1632,7 +1644,7 @@
       const h = pfdOn ? Math.round(Math.min(w * .9, L.miniRoom)) : port ? w : Math.round(Math.min(w * 1.0, Math.max(w * .55, w * dz / dx), box.clientHeight * .32));
       if (P.mw !== w || P.mh !== h || P.md !== dpr){ P.mw = w; P.mh = h; P.md = dpr; mini.width = w * dpr; mini.height = h * dpr; mini.style.height = h + 'px'; mini.style.width = port || pfdOn ? w + 'px' : ''; P.bg = null; }
       const pad = 16, k = Math.min((w - 2 * pad) / dx, (h - 2 * pad) / dz), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-      const X = x => w / 2 + (x - cx) * k, Z = z => h / 2 + (z - cz) * k, hue = P.iap ? '#e86bf0' : P.straight ? '#ffb000' : '#33d1ff';   // v1.75: magenta for an instrument approach
+      P.mx = { w, h, k, cx, cz }; const X = x => w / 2 + (x - cx) * k, Z = z => h / 2 + (z - cz) * k, hue = P.iap ? '#e86bf0' : P.straight ? '#ffb000' : '#33d1ff';   // v1.75: magenta for an instrument approach
       if (!P.bg){   // the parts that don't move, drawn once per size
         const cv = document.createElement('canvas'); cv.width = mini.width; cv.height = mini.height; const c = cv.getContext('2d'); c.scale(dpr, dpr);
         c.lineCap = 'round'; c.strokeStyle = '#c8ced6'; c.lineWidth = Math.max(3, (data.widthM || 15) * k);
