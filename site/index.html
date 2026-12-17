@@ -1632,6 +1632,11 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     for (const l of legs){ const q = iapLeg(l, prev, fx, mv); if (q == null) return null; out.push(...q); if (q.length) prev = q[q.length - 1]; }
     return out;
   }
+  // v0.27 (Wayne): circling-only approaches (no runway in the FAA's id, e.g. RNV-E, VDM-A) are not flown in phase 1; the Fly panel names them
+  function iapCircleNames(){
+    const C = rec && rec.cifp; if (!C) return [];
+    return (C.ap || []).filter(a => !a.rwy).map(a => { const m = /-([A-Z])$/.exec(a.id); return (IAP_TYPE[a.rt] || a.rt) + (m ? '-' + m[1] : ''); });
+  }
   function iapList(){
     const C = rec && rec.cifp; if (!C || !geo || !geo.prim) return [];
     const pr = geo.prim, labs = [pr.labA, pr.labB], mv = variation((pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2) || 0, fx = C.fx || {}, out = [];
@@ -3126,7 +3131,7 @@ ${visNearHtml(e)}
       pattern: sides.length ? { legs: sides.flatMap(P => P.lines), pub: sides.flatMap(P => P.linePub), tpaM: tpaFt() != null ? tpaFt() * 0.3048 : null, label: tpaLabel(), dot: sides[sides.length - 1].dots[0] } : null,
       // v0.9: each end's glidepath (angle, TCH, landing threshold), for the 3-D lines and Fly the approach even with visual approaches off
       gp: visEnds().map(e => ({ id: e.id, thr: e.thr, gs: e.gs, tch: e.tch, src: e.gpSrc })),
-      iaps: iapList(), cifpEff: cifpMeta && cifpMeta.eff ? tx('cycle of ', 'ciclo del ') + fmtDate(cifpMeta.eff, lang) : '',   // v0.27: instrument approaches (FAA CIFP) for the primary runway's ends
+      iaps: iapList(), iapsCircle: iapCircleNames(), cifpEff: cifpMeta && cifpMeta.eff ? tx('cycle of ', 'ciclo del ') + fmtDate(cifpMeta.eff, lang) : '',   // v0.27: instrument approaches (FAA CIFP) for the primary runway's ends
       visuals: !xp && visReady() ? vis.ends.map(e => ({ id: e.id, thr: e.thr, crs: e.crs, back: e.back, thrFt: e.thrFt, gs: e.gs, tch: e.tch, len: e.len, pen: e.pen, warn: e.warn ? { d: e.warn.d, p: e.warn.p, terrFt: e.warn.terrFt, c: e.warn.c, obs: e.warn.obs || null } : null, state: e.state, marks: e.marks.map(m => ({ d: m.d, alt: m.alt })) })) : [],
     };
   }
@@ -3137,7 +3142,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.5'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.6'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
