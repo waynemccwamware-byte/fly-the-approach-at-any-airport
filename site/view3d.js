@@ -1003,7 +1003,7 @@
       // threshold; straight-in the visual approach's 3° path altitudes at 3, 2 and 1 NM (those inside the start), then the threshold
       let legs = ph.map((name, i) => ({ ph: name, a: pts[i], b: pts[i + 1] }));
       if (IA){   // v1.75: one leg per pair of fixes (by distance flown), then the threshold; targets at each fix
-        legs = FX.slice(1).map((q, i) => ({ ph: q.s <= sF + 1 ? (FX[i + 1].role === 'FAF' || q.s < sF ? 'intermediate' : 'final') : 'final', a: FX[i].P, b: q.P, s0: FX[i].s, s1: q.s, name: q.fix || (FX.slice(i + 2).find(z => z.fix) || {}).fix || 'RWY ' + E.id }));   // arc and course-from-fix points carry the next fix's name
+        legs = FX.slice(1).map((q, i) => ({ ph: q.s <= sF + 1 ? (FX[i + 1].role === 'FAF' || q.s < sF ? 'intermediate' : 'final') : 'final', a: FX[i].P, b: q.P, s0: FX[i].s, s1: q.s, sTo: (FX.slice(i + 1).find(z => z.fix) || {}).s, name: q.fix || (FX.slice(i + 2).find(z => z.fix) || {}).fix || 'RWY ' + E.id }));   // arc and course-from-fix points carry the next fix's name
         legs.push({ ph: 'final', a: FX[FX.length - 1].P, b: T, s0: FX[FX.length - 1].s, s1: 1e12, name: 'RWY ' + E.id }); }
       const tgts = IA ? FX.filter(q => q.s > 1).map(q => ({ s: q.s, ft: q.alt * FT })) : straight ? [3, 2, 1].filter(n => n < +FP.kind).map(n => ({ s: sT - n * NM, ft: (refH + tch + n * NM * TANG) * FT }))
         : [{ s: sAb, ft: tpaM * FT }, { s: sTurn, ft: (thrH + 500 / FT) * FT }];
@@ -1260,7 +1260,7 @@
       F.pfdL = F.pfd.draw({ fovDeg: camera.fov, pitchDeg: deg(s.pitch), bankDeg: deg(s.bank), fpaDeg: s.ph === 'rollout' ? null : deg(s.gam || 0),
         gsKt: s.v / KT, altFt: s.alt * FT, vsFpm: s.vs, tgtAltFt: tg ? r10(tg.ft) : null, aglFt: s.ph === 'rollout' ? 0 : isFinite(s.gnd) ? (s.alt - s.gnd) * FT : null,
         hdgMag: mag(deg(s.h)), crsMag: mag(deg(Math.atan2(u[0], -u[1]))), dev: Math.max(-1, Math.min(1, xt / fsc)), mode: ['GPS', P.iap && s.s >= P.sF - 2 * NM ? 'APR' : 'TERM'],
-        wpt: fin ? 'RWY ' + P.E.id : P.iap ? leg.name : (PH[phN] || phN).toUpperCase(), dist: fin ? (s.toThr > 30 ? (s.toThr / NM).toFixed(1) + ' NM' : '') : (toEnd / NM).toFixed(1) + ' NM',
+        wpt: fin ? 'RWY ' + P.E.id : P.iap ? leg.name : (PH[phN] || phN).toUpperCase(), dist: fin ? (s.toThr > 30 ? (s.toThr / NM).toFixed(1) + ' NM' : '') : ((P.iap && leg.sTo != null ? Math.max(0, leg.sTo - s.s) : toEnd) / NM).toFixed(1) + ' NM',   // v1.78: on an arc, the distance flown to the named fix, not to the next arc point
         title: `RWY ${P.E.id} · ${P.name} · ${phase}`, top: (cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6, bottom: (bar.hidden ? 0 : bar.offsetHeight + 8) + 8, lang: ES ? 'es' : 'en' });
       fhud.style.bottom = ((bar.hidden ? 0 : bar.offsetHeight + 8) + 8) + 'px';
     }
