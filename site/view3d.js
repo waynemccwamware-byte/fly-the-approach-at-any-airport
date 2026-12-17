@@ -626,6 +626,16 @@
         (F.P.fx || []).filter(q => q.fix).forEach(q => { const y = Y(q.alt);
           const o = new THREE.Mesh(new THREE.OctahedronGeometry(14), new THREE.MeshBasicMaterial({ color: 0xe86bf0, transparent: true, opacity: .6, depthWrite: false })); o.position.set(q.P[0], y, q.P[1]); over.add(o); iapMarks.push(o);
           over.add(label(`${q.fix}${q.role ? ' ' + q.role : ''}${altTxt(q) ? ' ' + altTxt(q) : ''}`, '#f3a6f7', q.P[0], y + 30, q.P[1])); });
+        // v1.75 (Wayne): as on the visual approaches, a post on each low point — terrain or obstacle, before the FAF and on the final —
+        // with less than 300 ft between it and the path (red where the path is below it, amber otherwise), a thin line from its top
+        // to the path, and its clearance
+        const C = F.P.clr || {};
+        ['beforeT', 'beforeO', 'finalT', 'finalO'].forEach(k => { const x = C[k]; if (!x || !(x.c < 300 / FT)) return;
+          const red = x.c < 0, col = red ? 0xe0705f : 0xffb000, H = x.H, g = hAt(H[0], H[1]), top = x.top, ft = fmt(r10(Math.abs(x.c) * FT));
+          over.add(tube([[H[0], Y(Math.min(g, top)) - 5, H[1]], [H[0], Y(Math.max(g, top)) + 40, H[1]]], col, 18));
+          over.add(tube([[H[0], Y(top), H[1]], [x.path[0], Y(x.path[1]), x.path[2]]], col, 4));
+          const what = x.obs ? tx('obstacle', 'obstáculo') + (x.obs.typeName ? ' (' + x.obs.typeName + ')' : '') : tx('terrain', 'terreno');
+          over.add(label(`${what} ${(x.d / NM).toFixed(1)} NM · ${ft}' ${red ? tx('above path', 'sobre la trayectoria') : tx('below path', 'bajo la trayectoria')}`, red ? '#ff8a75' : '#ffb000', H[0], Y(Math.max(g, top)) + 60, H[1])); });
       }
       V.forEach(v => {
         if (v.len){
@@ -1282,11 +1292,17 @@
     function iapClear(FL){
       const out = {}, obs = (data.obstacles || []).map(o => ({ P: toXZ([o.lat, o.lon]), top: o.msl / FT, o })), lat = .2 * NM;
       let beyond = false;
+      // v1.75 (Wayne, KSBS: "a flag like the visual approaches' on the mountain we flew through"): per segment, the least clearance over
+      // terrain (under the path and 0.2 NM either side) and, separately, over FAA obstacles within 0.2 NM; each keeps where it is (H),
+      // its top and the path point, for the 3-D flag
+      const put = (seg, kind, c, p, H, top, o) => { const k = seg + kind, cur = out[k] || (out[k] = { c: 1e9 }); if (c < cur.c) Object.assign(cur, { c, d: p.toThr, obs: o || null, H, top, path: [p.x, p.alt, p.z] }); };
       FL.P.forEach((p, i) => { if (!/^(initial|intermediate|final)$/.test(p.ph) || p.toThr < .5 * NM) return;
-        const seg = p.ph === 'final' ? 'final' : 'before', cur = out[seg] || (out[seg] = { c: 1e9 });
-        if (!isFinite(p.gnd)) beyond = true;
-        else if (p.alt - p.gnd < cur.c) Object.assign(cur, { c: p.alt - p.gnd, d: p.toThr, obs: null });
-        if (i % 8 === 0) obs.forEach(q => { if (Math.hypot(q.P[0] - p.x, q.P[1] - p.z) <= lat && p.alt - q.top < cur.c) Object.assign(cur, { c: p.alt - q.top, d: p.toThr, obs: q.o }); }); });
+        const seg = p.ph === 'final' ? 'final' : 'before';
+        if (!isFinite(p.gnd)) beyond = true; else put(seg, 'T', p.alt - p.gnd, p, [p.x, p.z], p.gnd);
+        if (i % 4 === 0){ const nx = Math.cos(p.h), nz = Math.sin(p.h);   // across the track (heading h: x = sin h, z = -cos h along)
+          for (const w of [-lat, -lat / 2, lat / 2, lat]){ const x = p.x + nx * w, z = p.z + nz * w, g = hAtN(x, z); if (isFinite(g)) put(seg, 'T', p.alt - g, p, [x, z], g); } }
+        if (i % 8 === 0) obs.forEach(q => { if (Math.hypot(q.P[0] - p.x, q.P[1] - p.z) <= lat) put(seg, 'O', p.alt - q.top, p, q.P, q.top, q.o); }); });
+      ['before', 'final'].forEach(seg => { const t = out[seg + 'T'], o = out[seg + 'O']; out[seg] = !t ? o : !o ? t : (o.c < t.c ? o : t); });   // the worse one, for the panel line
       out.beyond = beyond; return out;
     }
     function iapRows(bt){
@@ -1443,7 +1459,7 @@
     const SPK = on => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke="none"/>${on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="M16 9l5 6M21 9l-5 6"/>'}</svg>`;
 
     function flyStart(armed){
-      F.P = buildFlight(); F.auto = autoPlan(F.P); F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
+      F.P = buildFlight(); if (F.P.iap) F.P.clr = iapClear(F.P); F.auto = autoPlan(F.P); F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
       if (!armed) sndInit();   // v1.59: armed (shared link): the sound starts in the Fly tap (§8b; iPhone stays silent for an AudioContext made outside a tap)
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
       F.model = aircraft(FP.ac); scene.add(F.model);
