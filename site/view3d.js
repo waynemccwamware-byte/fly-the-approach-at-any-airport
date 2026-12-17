@@ -1274,10 +1274,11 @@
       const shared = F.note && F.note.length ? `<p class="v3-fp-shared">${F.note.join('<br>')}</p>` : '';   // v1.58: a shared link that couldn't be followed as sent
       return `<div class="v3-fp-box"><h3>${tx('Fly the approach', 'Volar la aproximación')}</h3>${shared}
         <div class="v3-fp-row"><span>${tx('Runway', 'Pista')}</span>${E.map((x, i) => bt('rw', i, 'RWY ' + x.id)).join('')}</div>
-        <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Pattern', 'Circuito')}</span>${bt('kind', 'L', tx('Left traffic', 'Izquierda'))}${bt('kind', 'R', tx('Right traffic', 'Derecha'))}</div>
+        ${typeRow(bt)}
+        ${/^[LR]$/.test(FP.kind) ? `<div class="v3-fp-row"><span>${tx('Traffic', 'Tránsito')}</span>${bt('kind', 'L', tx('Left traffic', 'Izquierda'))}${bt('kind', 'R', tx('Right traffic', 'Derecha'))}</div>
         ${data.patPub && /^[LR]$/.test(FP.kind) ? (st => `<p class="v3-fp-note">${st === 'pub' ? tx('Pattern side: published (FAA).', 'Lado del circuito: publicado (FAA).') : st === 'other' ? tx('Not the published side: fly it only when ATC assigns or approves it.', 'No es el lado publicado: vuélalo solo si el ATC lo asigna o lo aprueba.') : tx('Pattern not published: fly it only when ATC assigns or approves it, or as the AIP / Chart Supplement says.', 'Circuito no publicado: vuélalo solo si el ATC lo asigna o lo aprueba, o según el AIP / Chart Supplement.')}</p>`)(data.patPub[AB(FP.rw) + FP.kind]) : ''}
-        <div class="v3-fp-row${/^[LR]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Entry', 'Entrada')}</span>${bt('entry', '45', tx('45° to downwind', '45° a favor del viento'))}${bt('entry', 'mid', tx('Cross midfield', 'Cruce a medio campo'))}</div>
-        <div class="v3-fp-row${/^[531]$/.test(FP.kind) ? '' : ' dim'}"><span>${tx('Straight-in', 'Directa')}</span>${bt('kind', '5', tx('5 NM final', 'Final 5 NM'))}${bt('kind', '3', tx('3 NM', '3 NM'))}${bt('kind', '1', tx('1 NM', '1 NM'))}</div>
+        <div class="v3-fp-row"><span>${tx('Entry', 'Entrada')}</span>${bt('entry', '45', tx('45° to downwind', '45° a favor del viento'))}${bt('entry', 'mid', tx('Cross midfield', 'Cruce a medio campo'))}</div>` : ''}
+        ${/^[531]$/.test(FP.kind) ? `<div class="v3-fp-row"><span>${tx('Final', 'Final')}</span>${bt('kind', '5', tx('5 NM final', 'Final 5 NM'))}${bt('kind', '3', tx('3 NM', '3 NM'))}${bt('kind', '1', tx('1 NM', '1 NM'))}</div>` : ''}
         ${iapRows(bt)}
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
         <div class="v3-fp-row"><span>${tx('Groundspeed', 'Vel. sobre el suelo')}</span>${bt('gs', 75, '75 kt')}${bt('gs', 100, '100 kt')}${bt('gs', 125, '125 kt')}</div>
@@ -1306,13 +1307,20 @@
       ['before', 'final'].forEach(seg => { const t = out[seg + 'T'], o = out[seg + 'O']; out[seg] = !t ? o : !o ? t : (o.c < t.c ? o : t); });   // the worse one, for the panel line
       out.beyond = beyond; return out;
     }
+    // v1.75 (Wayne, 17-Dec-2026: "a cleaner layout"): one Type row — Pattern · Straight-in · Instrument (where the FAA has one for this
+    // runway end) — and only the rows for the chosen type; each type comes back to the choice last made in it (this visit)
+    const typeOf = k => k === 'I' ? 'I' : /^[LR]$/.test(k) ? 'P' : 'S';
+    function typeRow(bt){
+      const tb = (t, lab, ok) => `<button type="button" data-k="type" data-val="${t}" aria-pressed="${ok && typeOf(FP.kind) === t}"${ok ? '' : ` disabled aria-label="${lab} (${tx('not available', 'no disponible')})"`}>${ok ? '' : '<span class="nx" aria-hidden="true">✕</span>'}${lab}</button>`;
+      return `<div class="v3-fp-row"><span>${tx('Type', 'Tipo')}</span>${tb('P', tx('Pattern', 'Circuito'), ['L', 'R'].some(k => allowed(FP.rw, k)))}${tb('S', tx('Straight-in', 'Directa'), ['5', '3', '1'].some(k => allowed(FP.rw, k)))}${iapsFor(FP.rw).length ? tb('I', tx('Instrument', 'Instrumentos'), true) : ''}</div>`;
+    }
     function iapRows(bt){
       const L = iapsFor(FP.rw), circ = data.iapsCircle || [];
       // v1.75 (Wayne): say what phase 1 doesn't fly yet, wherever the airport has FAA approaches
       const notYet = (L.length || circ.length) ? `<p class="v3-fp-note">${tx('Not flown yet (phase 1)', 'Aún no se vuelan (fase 1)')}: ${circ.length ? tx(`circling approaches (here: ${circ.map(esc).join(', ')}), `, `aproximaciones en circuito (aquí: ${circ.map(esc).join(', ')}), `) : tx('circling approaches, ', 'aproximaciones en circuito, ')}${tx('course reversals (hold-in-lieu, procedure turn), missed approaches, and approaches to runways other than the one shown in 3-D.', 'inversiones de rumbo (espera, viraje de procedimiento), aproximaciones frustradas y aproximaciones a pistas distintas de la que se ve en 3-D.')}</p>` : '';
-      if (!L.length) return notYet;
+      if (!L.length || FP.kind !== 'I') return '';   // v1.75: only with the Instrument type
       const on = FP.kind === 'I', a = on ? iapOf() : null;
-      let h = `<div class="v3-fp-row${on ? '' : ' dim'}"><span>${tx('Instrument', 'Instrumentos')}</span>${L.map(x => bt('iap', x.id, esc(x.short))).join('')}</div>`;
+      let h = `<div class="v3-fp-row"><span>${tx('Approach', 'Aproximación')}</span>${L.map(x => bt('iap', x.id, esc(x.short))).join('')}</div>`;
       if (!a) return h;
       h += `<div class="v3-fp-row"><span>${tx('Start', 'Inicio')}</span>${a.trs.map(t => bt('tr', t.id, esc(t.id) + (t.iaf ? ' (IAF)' : ''), t.ok ? '' : t.why)).join('')}${bt('tr', 'VTF', tx('Vectors to final', 'Vectores a final'))}</div>`;
       let FL = null; const key = [FP.rw, FP.iap, FP.tr, FP.gs].join('|');
@@ -1344,7 +1352,11 @@
       if (b.dataset.share){ shareNow(b); return; }
       F.note = null; F.shareUrl = '';
       if (b.dataset.go){ panel.hidden = true; if (b.dataset.go === '1') flyStart(); return; }
-      const k = b.dataset.k, v = b.dataset.val; FP[k] = k === 'rw' || k === 'gs' ? +v : v; if (k === 'iap') FP.kind = 'I'; saveFP(); panel.innerHTML = panelHtml(); });
+      const k = b.dataset.k, v = b.dataset.val;
+      if (k === 'type'){ FP.kind = v === 'I' ? 'I' : v === 'P' ? (FP.pk || 'L') : (FP.sk || '5'); }   // v1.75: back to the last choice of that type
+      else { FP[k] = k === 'rw' || k === 'gs' ? +v : v; if (k === 'iap') FP.kind = 'I'; }
+      if (/^[LR]$/.test(FP.kind)) FP.pk = FP.kind; else if (/^[531]$/.test(FP.kind)) FP.sk = FP.kind;
+      saveFP(); fixChoice(); panel.innerHTML = panelHtml(); });
     panel.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.v3-fp-det')) F.detOpen = e.target.open; }, true);   // v1.75: remembered while the page is open
     panel.addEventListener('focusin', e => { if (e.target.matches('.v3-fp-link input')) e.target.select(); });
     // v1.58 (Wayne, 14-Dec-2026): Share the approach. The page hands View3D a share function (View3D.setShare); it gets the
