@@ -1524,6 +1524,13 @@
         P.P.forEach((p, i) => i ? c.lineTo(X(p.x), Z(p.z)) : c.moveTo(X(p.x), Z(p.z))); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
         c.font = '600 10px "IBM Plex Mono", monospace'; c.fillStyle = '#e6ebf0'; c.textAlign = 'center'; c.textBaseline = 'middle';
         ends().forEach(e => { const q = [e.T[0] - e.d[0] * 9 / k, e.T[1] - e.d[1] * 9 / k]; c.fillText(e.id, X(q[0]), Z(q[1])); });   // each end's number just off its threshold
+        if (P.iap){   // v1.75 (Wayne): the approach's fixes, a magenta dot and the name beside it (to the side away from the runway)
+          const mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2;
+          (P.fx || []).filter(q => q.fix && !/^RW/.test(q.fix)).forEach(q => { const x = X(q.P[0]), z = Z(q.P[1]), left = q.P[0] < mx;
+            c.fillStyle = '#e86bf0'; c.beginPath(); c.arc(x, z, 2.6, 0, 2 * Math.PI); c.fill();
+            c.fillStyle = '#f3c6f6'; c.font = '600 9.5px "IBM Plex Mono", monospace'; c.textAlign = left ? 'right' : 'left'; c.textBaseline = 'middle';
+            c.fillText(q.fix, x + (left ? -5 : 5), z); });
+          c.fillStyle = '#e6ebf0'; c.font = '600 10px "IBM Plex Mono", monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; }
         c.fillStyle = '#9fb0c2'; c.textAlign = 'left'; c.fillText('N', 7, 15); c.beginPath(); c.moveTo(10, 2); c.lineTo(6, 9); c.lineTo(14, 9); c.closePath(); c.fill();
         const nm = [.25, .5, 1, 2, 5].find(n => n * NM * k >= 28) || 5, L = nm * NM * k;   // scale bar
         c.strokeStyle = '#9fb0c2'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(w - 7 - L, h - 6); c.lineTo(w - 7, h - 6); c.moveTo(w - 7 - L, h - 9); c.lineTo(w - 7 - L, h - 3); c.moveTo(w - 7, h - 9); c.lineTo(w - 7, h - 3); c.stroke();
