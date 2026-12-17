@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.29 (17-Dec-2026, Wayne): KSMX RWY 30 sharp imagery along instrument finals on one grid; DME arcs and RF legs flown at one steady bank, PFD distance to the named fix (view3d.js v1.78). -->
 <!-- Fly the Approach v0.28 (17-Dec-2026, Wayne, KTRK: "odd terrain textures"): the 20 NM base terrain keeps its full detail; instrument approaches reaching farther get a coarser outer ring around it (view3d.js v1.76). -->
 <!-- Fly the Approach v0.27 (17-Dec-2026, Wayne: instrument approaches, phase 1, on a preview): US airports get the FAA's instrument approaches (CIFP, site/data/cifp/, rebuilt each 28-day cycle by .github/workflows/faa-cifp.yml) in the Fly panel for the primary runway's ends — an Instrument row (e.g. RNAV (GPS) Z, ILS, LOC) and a Start row (straight-in transitions from an IAF, or vectors to final from the IF; starts with a hold-in-lieu or procedure turn listed with ✕ for phase 2). Flown at the coded fixes with 25° bank turns, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (else the app's own constant angle) to the threshold crossing height, and a landing; the path and fixes in magenta in 3-D, next fix and its altitude in the readout, the fix name on the PFD. The panel shows the lowest clearance over terrain / FAA obstacles before the FAF and on the final, and "minimums: see the current chart". Share links carry fly=I&iap=&tr= (view3d.js v1.75). -->
 <!-- Fly the Approach v0.26 (16-Dec-2026, Wayne: "should we filter out airfields with no runway data?"): Nearby airports hides fields with no runway data in OurAirports by default — a "Fields with no runway data" tickbox (remembered on the device) shows them, labeled "may not have a runway to fly"; the count line says how many are hidden. Of six tried near MROC, three got a runway from OpenStreetMap and three stopped at "No runway yet". -->
@@ -834,7 +835,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.28</span>
+    <span class="ver mono">v0.29</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo; y aproximaciones por instrumentos en muchos aeropuertos de EE. UU. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide; and instrument approaches at many US airports. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1637,7 +1638,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     if ((l.pt === 'RF' || l.pt === 'AF') && prev){ const C = fx[l.pt === 'RF' ? l.cf : l.nav];
       if (C){ const a0 = geoBrg(C, [prev.lat, prev.lon]), a1b = geoBrg(C, P), r = geoNm(C, P), cw = l.td !== 'L';
         const sw = cw ? ((a1b - a0) % 360 + 360) % 360 : -(((a0 - a1b) % 360 + 360) % 360), n = Math.max(2, Math.ceil(Math.abs(sw) / 4)), out = [];
-        for (let k = 1; k < n; k++){ const p = geoDest(C, a0 + sw * k / n, r); out.push({ fix: '', role: '', fl: null, ce: null, lat: p[0], lon: p[1] }); }
+        for (let k = 1; k < n; k++){ const p = geoDest(C, a0 + sw * k / n, r); out.push({ fix: '', role: '', fl: null, ce: null, lat: p[0], lon: p[1], arc: r }); }   // v0.29: arc points carry the arc's radius (NM) so the 3-D view flies it at one steady bank
         return out.concat(end); } }
     return [end];
   }
@@ -3160,7 +3161,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.76'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.78'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);

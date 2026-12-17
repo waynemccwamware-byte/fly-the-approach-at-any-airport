@@ -1,4 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.78 (17-Dec-2026, Wayne, KPRB VOR RWY 19): DME arcs and RF legs flown as one arc at a steady bank (not 25° turns at each 4° point); PFD distance on an arc is to the named fix. With approach data, the finals squares are one grid over the centerlines and each instrument final.
+   v1.77 (17-Dec-2026, Wayne, KSMX RWY 30): sharp imagery squares along each instrument approach's own final (out to ~6.5 NM), not only the extended centerlines.
    v1.76 (17-Dec-2026, Wayne, KTRK: "odd terrain textures"): the 20 NM base ring keeps its full detail; approaches reaching farther get a coarser outer ring around it (was: the whole base ring grew and went coarse past 26 NM).
    v1.75 (17-Dec-2026, Wayne, Fly the Approach v0.27): instrument approaches from the FAA CIFP (data.iaps from the page; no-op
    without it, so Mexican Airstrips is unchanged). Phase 1: straight-in transitions from an IAF, or vectors to final from the
@@ -783,7 +785,7 @@
     const size = () => { place(); const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(size); ro.observe(box);
     let sharp = '';
-    my.update = d => { if (my.flyEnd) my.flyEnd(); data = d; geom(); cau.hidden = !V.length; place(); overlays(); const was = current; viewButtons(); if (was !== current) fly(current);  if (my.flyPanelRefresh) my.flyPanelRefresh(); };
+    my.update = d => { if (my.flyEnd) my.flyEnd(); data = d; if (my.terrDone && !my.sqIap && (d.iaps || []).length) my.iapPatches(); geom(); cau.hidden = !V.length; place(); overlays(); const was = current; viewButtons(); if (was !== current) fly(current);  if (my.flyPanelRefresh) my.flyPanelRefresh(); };
     geom(); cau.hidden = !V.length; viewButtons(); overlays(); size(); fly('ov');
 
     // ---------- v1.25: Fly the approach (Wayne, 09-Dec-2026) ----------
@@ -829,13 +831,16 @@
     const altTxt = q => q.fl != null && q.ce != null ? (q.fl === q.ce ? fmt(q.fl) : `${fmt(q.fl)}–${fmt(q.ce)}`) : q.fl != null ? fmt(q.fl) + '+' : q.ce != null ? fmt(q.ce) + '−' : '';
 
     // corners with turns of radius r (smaller where the legs are short): samples every ~5 m
-    function samplePath(pts, phases, r){
+    // v1.78 (Wayne, KPRB VOR RWY 19 from JEBNO): rr[i], when set, is the radius (m) to round corner i at. A DME arc or RF leg reaches
+    // here as points every 4° on the arc; rounding each at the arc's own radius makes the corners meet at the chord midpoints, so the
+    // flown path is the arc itself at one steady bank, not short 25° turns with wings level between them.
+    function samplePath(pts, phases, r, rr){
       const out = [], n = pts.length, U = [];
       for (let i = 0; i < n - 1; i++){ const dx = pts[i+1][0] - pts[i][0], dz = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dz); U.push({ ux: dx / L, uz: dz / L, L }); }
       const cut = new Array(n).fill(0), arcs = [];
       for (let i = 1; i < n - 1; i++){ const a = U[i-1], b = U[i], cr = a.ux * b.uz - a.uz * b.ux, dt = Math.max(-1, Math.min(1, a.ux * b.ux + a.uz * b.uz)), th = Math.acos(dt);
         if (th < 1e-3){ arcs[i] = null; continue; }
-        let t = r * Math.tan(th / 2); t = Math.min(t, i - 1 === 0 ? a.L * .9 : a.L / 2, i + 1 === n - 1 ? b.L * .9 : b.L / 2);
+        let t = (rr && rr[i] || r) * Math.tan(th / 2); t = Math.min(t, i - 1 === 0 ? a.L * .9 : a.L / 2, i + 1 === n - 1 ? b.L * .9 : b.L / 2);
         const re = t / Math.tan(th / 2); cut[i] = t; arcs[i] = { th, cr, re, t }; }
       const push = (x, z, ph, re, sg) => out.push({ x, z, ph, bank: re ? sg * Math.atan(1 / re) : 0, re });   // bank finished later with the speed
       for (let i = 0; i < n - 1; i++){
@@ -914,7 +919,7 @@
         pts = [E0, M, atP(-Fd, n, W), atP(-Fd, [0, 0], 0), at(0), at(xTD), at(xStop)]; ph = ['entry', 'downwind', 'base', 'final', 'flare', 'rollout'];
         sAbeamPt = atP(0, n, W);
       }
-      const P = samplePath(pts, ph, r);
+      const P = samplePath(pts, ph, r, IA ? FX.map(q => q.arc ? q.arc * NM : null) : null);
       // where the threshold, touchdown and the abeam point fall on the path
       const near = (Q, from = 0) => { let b = from, bd = 1e12; for (let i = from; i < P.length; i++){ const dd = Math.hypot(P[i].x - Q[0], P[i].z - Q[1]); if (dd < bd){ bd = dd; b = i; } } return b; };
       const iTurn = P.findIndex(p => p.ph === 'final'), sTurn = !straight && iTurn > 0 ? P[iTurn].s : 0;   // where the turn from base to final begins
@@ -999,7 +1004,7 @@
       // threshold; straight-in the visual approach's 3° path altitudes at 3, 2 and 1 NM (those inside the start), then the threshold
       let legs = ph.map((name, i) => ({ ph: name, a: pts[i], b: pts[i + 1] }));
       if (IA){   // v1.75: one leg per pair of fixes (by distance flown), then the threshold; targets at each fix
-        legs = FX.slice(1).map((q, i) => ({ ph: q.s <= sF + 1 ? (FX[i + 1].role === 'FAF' || q.s < sF ? 'intermediate' : 'final') : 'final', a: FX[i].P, b: q.P, s0: FX[i].s, s1: q.s, name: q.fix || (FX.slice(i + 2).find(z => z.fix) || {}).fix || 'RWY ' + E.id }));   // arc and course-from-fix points carry the next fix's name
+        legs = FX.slice(1).map((q, i) => ({ ph: q.s <= sF + 1 ? (FX[i + 1].role === 'FAF' || q.s < sF ? 'intermediate' : 'final') : 'final', a: FX[i].P, b: q.P, s0: FX[i].s, s1: q.s, sTo: (FX.slice(i + 1).find(z => z.fix) || {}).s, name: q.fix || (FX.slice(i + 2).find(z => z.fix) || {}).fix || 'RWY ' + E.id }));   // arc and course-from-fix points carry the next fix's name
         legs.push({ ph: 'final', a: FX[FX.length - 1].P, b: T, s0: FX[FX.length - 1].s, s1: 1e12, name: 'RWY ' + E.id }); }
       const tgts = IA ? FX.filter(q => q.s > 1).map(q => ({ s: q.s, ft: q.alt * FT })) : straight ? [3, 2, 1].filter(n => n < +FP.kind).map(n => ({ s: sT - n * NM, ft: (refH + tch + n * NM * TANG) * FT }))
         : [{ s: sAb, ft: tpaM * FT }, { s: sTurn, ft: (thrH + 500 / FT) * FT }];
@@ -1256,7 +1261,7 @@
       F.pfdL = F.pfd.draw({ fovDeg: camera.fov, pitchDeg: deg(s.pitch), bankDeg: deg(s.bank), fpaDeg: s.ph === 'rollout' ? null : deg(s.gam || 0),
         gsKt: s.v / KT, altFt: s.alt * FT, vsFpm: s.vs, tgtAltFt: tg ? r10(tg.ft) : null, aglFt: s.ph === 'rollout' ? 0 : isFinite(s.gnd) ? (s.alt - s.gnd) * FT : null,
         hdgMag: mag(deg(s.h)), crsMag: mag(deg(Math.atan2(u[0], -u[1]))), dev: Math.max(-1, Math.min(1, xt / fsc)), mode: ['GPS', P.iap && s.s >= P.sF - 2 * NM ? 'APR' : 'TERM'],
-        wpt: fin ? 'RWY ' + P.E.id : P.iap ? leg.name : (PH[phN] || phN).toUpperCase(), dist: fin ? (s.toThr > 30 ? (s.toThr / NM).toFixed(1) + ' NM' : '') : (toEnd / NM).toFixed(1) + ' NM',
+        wpt: fin ? 'RWY ' + P.E.id : P.iap ? leg.name : (PH[phN] || phN).toUpperCase(), dist: fin ? (s.toThr > 30 ? (s.toThr / NM).toFixed(1) + ' NM' : '') : ((P.iap && leg.sTo != null ? Math.max(0, leg.sTo - s.s) : toEnd) / NM).toFixed(1) + ' NM',   // v1.78: on an arc, the distance flown to the named fix, not to the next arc point
         title: `RWY ${P.E.id} · ${P.name} · ${phase}`, top: (cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6, bottom: (bar.hidden ? 0 : bar.offsetHeight + 8) + 8, lang: ES ? 'es' : 'en' });
       fhud.style.bottom = ((bar.hidden ? 0 : bar.offsetHeight + 8) + 8) + 'px';
     }
@@ -1741,6 +1746,33 @@
     // v1.57 (Wayne): switching airports mid-flight left the old engine running alongside the new one; closing the view now stops its sound
     my.dispose = () => { try { if (SND.ctx){ SND.ctx.close(); SND.ctx = null; } } catch (e){} cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e){} };
 
+    // v1.77 (Wayne, KSMX RWY 30: sharp and blurry squares on an instrument final): each instrument approach's own final, out to
+    // about 6.5 NM from the field, also gets the sharp squares (z16 imagery, z15 on phones), on a fixed grid so they tile without
+    // overlapping; squares already there (the extended centerlines) are kept and not doubled. At most 10 more per airport.
+    my.sq = []; my.sqIap = false;
+    my.iapPatches = async () => {
+      if (my.sqIap || !(data.iaps || []).length || !rings[BI]) return; my.sqIap = true;
+      // one grid of squares (14 base cells each, so their holes in the base ring are exact) covering every point within 0.3 NM of the
+      // extended centerlines (2 to 5.6 NM out, as before) and of each instrument final (out to 12 km from the field): they tile, so a
+      // diagonal course has no gaps; nearest first, at most 22
+      const R0 = rings[BI], h7 = 7 * R0.cell, G = 2 * h7, gc = v => Math.round((v + R0.half - h7) / G) * G - R0.half + h7, want = new Map();
+      const add = (x, z) => { const dm = Math.hypot(x - mid[0], z - mid[1]); if (dm > 12500) return; const c = [gc(x), gc(z)];
+        if (Math.max(Math.abs(c[0] - mid[0]), Math.abs(c[1] - mid[1])) + h7 <= RINGS[1].half) return;   // inside the middle ring
+        const key = c.join(','); if (!want.has(key) || want.get(key).dm > dm) want.set(key, { c, dm }); };
+      const line = (P, Q) => { const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), n = Math.max(1, Math.ceil(L / 150)), u = [(Q[0] - P[0]) / (L || 1), (Q[1] - P[1]) / (L || 1)];
+        for (let k = 0; k <= n; k++){ const x = P[0] + (Q[0] - P[0]) * k / n, z = P[1] + (Q[1] - P[1]) * k / n; for (const w of [-550, 0, 550]) add(x - u[1] * w, z + u[0] * w); } };
+      const out = RINGS[1].half + 4 * h7;
+      line([mid[0] - ux * RINGS[1].half, mid[1] - uz * RINGS[1].half], [mid[0] - ux * out, mid[1] - uz * out]);
+      line([mid[0] + ux * RINGS[1].half, mid[1] + uz * RINGS[1].half], [mid[0] + ux * out, mid[1] + uz * out]);
+      (data.iaps || []).forEach(a => { const P = (a.vtf || []).map(q => toXZ([q.lat, q.lon])); for (let i = 1; i < P.length; i++) line(P[i - 1], P[i]); });
+      const list = [...want.values()].filter(w => !my.sq.some(o => Math.max(Math.abs(o[0] - w.c[0]), Math.abs(o[1] - w.c[1])) < G - 1)).sort((a, b) => a.dm - b.dm).slice(0, 22);
+      for (const w of list){ if (!my.alive) return;
+        const spec = { half: h7, N: 151, tz: 14, iz: PHONE ? 15 : 16, lift: .9, off: w.c };
+        try { const L = await loadRing(toLL(w.c[0], w.c[1]), spec); if (!my.alive) return; addRing(spec, L); my.sq.push(w.c); if (my.sq.length % 4 === 0) overlays(); } catch (e){}   // overlays every 4 squares (it redraws a lot)
+      }
+      overlays();
+      if (my.reclear) my.reclear();
+    };
     // the two inner rings, after the first picture is up
     (async () => {
       for (let i = 1; i < RINGS.length; i++){
@@ -1769,12 +1801,13 @@
       // Each square is 7 base-ring cells either side of a base-ring grid node, so the hole it cuts in the base ring is exact; the first
       // starts where the middle ring (3.9 km from the runway midpoint) ends.
       const R0 = rings[BI], h7 = 7 * R0.cell, snap = v => Math.round((v + R0.half) / R0.cell) * R0.cell - R0.half;
-      for (const d of [[-ux, -uz], [ux, uz]]) for (const k of [0, 1]){
+      if (!(data.iaps || []).length) for (const d of [[-ux, -uz], [ux, uz]]) for (const k of [0, 1]){   // v1.77: with instrument approaches, my.iapPatches lays these too, on its grid
         if (!my.alive) return;
         const dm = RINGS[1].half + h7 + k * 2 * h7, off = [snap(mid[0] + d[0] * dm), snap(mid[1] + d[1] * dm)], spec = { half: h7, N: 151, tz: 14, iz: 16, lift: .9, off };
-        try { const L = await loadRing(toLL(off[0], off[1]), spec); if (!my.alive) return; addRing(spec, L); overlays(); }
+        try { const L = await loadRing(toLL(off[0], off[1]), spec); if (!my.alive) return; addRing(spec, L); overlays(); my.sq.push(off); }
         catch (e){}
       }
+      await my.iapPatches();
       sharp = '';
       // v1.75 (Wayne, iPhone: the card said 0 ft where the panel said 90): the finer terrain is in now, so an instrument approach being
       // flown gets its ground heights, clearances, conflicts and scrub-bar ticks again; the Fly panel's numbers are rebuilt on opening
