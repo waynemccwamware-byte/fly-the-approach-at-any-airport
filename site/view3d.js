@@ -1,4 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.76 (17-Dec-2026, Wayne, KTRK: "odd terrain textures"): the 20 NM base ring keeps its full detail; approaches reaching farther get a coarser outer ring around it (was: the whole base ring grew and went coarse past 26 NM).
    v1.75 (17-Dec-2026, Wayne, Fly the Approach v0.27): instrument approaches from the FAA CIFP (data.iaps from the page; no-op
    without it, so Mexican Airstrips is unchanged). Phase 1: straight-in transitions from an IAF, or vectors to final from the
    IF; course reversals (HILPT, procedure turns) and the missed approach come in phase 2. Continuous descent: at or above
@@ -150,18 +151,19 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && big3 && S && !e.defaultPrevented) setBig3(S.box, false); });
   document.addEventListener('keydown', e => { if (S && S.alive && S.space) S.space(e, false); });   // v1.41: Space = pause / resume while flying
   document.addEventListener('keyup', e => { if (S && S.alive && S.space) S.space(e, true); });
-  // v1.75 (Wayne, iPhone at TILLI, KSBS: "running out of terrain"): with instrument approaches the base ring grows to cover the
-  // farthest fix plus 8 NM (20 NM at least, 40 at most); past 26 NM its terrain and imagery come one zoom level coarser (a quarter
-  // of the tiles), so a phone loads about what it did before. A ring that must grow when the approaches arrive rebuilds the scene.
-  function baseRing(data, C){
+  // v1.75 (Wayne, iPhone at TILLI, KSBS: "running out of terrain"; then KTRK: "odd terrain textures"): with instrument approaches that
+  // reach past the 20 NM base ring, an OUTER ring (one zoom level coarser: z11 terrain and imagery) covers the farthest fix plus
+  // 8 NM, up to 40 NM, under the base ring; the base ring and everything inside it keep their full detail. A scene whose outer
+  // ring must grow when the approaches arrive is rebuilt.
+  function outerRing(data, C){
     let far = 0; const k = Math.cos(C[0] * Math.PI / 180);
     (data.iaps || []).forEach(a => [a.vtf].concat(a.trs.map(t => t.pts)).forEach(L => (L || []).forEach(q => { far = Math.max(far, Math.abs(q.lat - C[0]) * 60, Math.abs(q.lon - C[1]) * 60 * k); })));
-    const half = Math.round(Math.max(20, Math.min(40, far ? far + 8 : 20)));
-    return half <= 20 ? RINGS[0] : half <= 26 ? { ...RINGS[0], half: half * NM } : { ...RINGS[0], half: half * NM, tz: 11, iz: 11, N: 361 };
+    const half = Math.round(Math.min(40, far + 8));
+    return far && half > 20 ? { half: half * NM, N: 241, tz: 11, iz: 11, lift: 0 } : null;
   }
   async function open(box, data){
-    const C0 = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2], R0 = baseRing(data, C0);
-    if (S && S.alive && S.box === box && S.key === rwyKey(data) && S.R0.half >= R0.half && S.update){ S.update(data); return; }
+    const C0 = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2], R0 = RINGS[0], OUT = outerRing(data, C0);
+    if (S && S.alive && S.box === box && S.key === rwyKey(data) && (!OUT || (S.OUT && S.OUT.half >= OUT.half)) && S.update){ S.update(data); return; }
     const keepBig = big3; close(true);
     box.innerHTML = `<div class="v3-load">${tx('Loading 3-D…', 'Cargando 3-D…')}</div><div class="v3-cau" hidden>${tx('<b>Advisory only</b> · for situational awareness · not for navigation', '<b>Solo orientativa</b> · para conciencia situacional · no apta para navegación')}</div>
       <div class="v3-ctl"><div class="v3-grp" role="group" aria-label="${tx('3-D view', 'Vista 3-D')}"></div><div class="v3-grp" role="group" aria-label="${tx('Relief', 'Relieve')}"><button data-ex="1" aria-pressed="true">1×</button><button data-ex="1.5" aria-pressed="false">1.5×</button><button data-ex="2" aria-pressed="false">2×</button></div></div>
@@ -170,11 +172,13 @@
     { const bb = box.querySelector('.v3-big'); bb.addEventListener('click', e => { e.stopPropagation(); setBig3(box, !big3); }); setBig3(box, keepBig);
       box.querySelector('.v3-flybtn').addEventListener('click', e => { e.stopPropagation(); flyPanel(); }); }   // the page's Fly button is out of reach while expanded
     const status = t => { const el = box.querySelector('.v3-load'); if (el){ el.hidden = !t; el.textContent = t || ''; } };
-    const my = S = { box, alive: true, key: rwyKey(data), R0 };
+    const my = S = { box, alive: true, key: rwyKey(data), R0, OUT };
     try {
       status(tx('Loading 3-D library…', 'Cargando la biblioteca 3-D…')); await libs();
       const C = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2];
-      const base = await loadRing(C, my.R0, (d, n) => my.alive && status(ES ? `Cargando terreno e imágenes… ${d} de ${n}` : `Loading terrain and imagery… ${d} of ${n}`));
+      const prog = (d, n) => my.alive && status(ES ? `Cargando terreno e imágenes… ${d} de ${n}` : `Loading terrain and imagery… ${d} of ${n}`);
+      const base = await loadRing(C, my.R0, prog);
+      if (my.OUT && my.alive) my.outL = await loadRing(C, my.OUT, prog);   // v1.75: the outer ring, after the base
       if (!my.alive) return;
       status(tx('Building the terrain…', 'Armando el terreno…'));
       build(my, data, C, base);
@@ -274,7 +278,7 @@
       r.mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); r.mesh.receiveShadow = rings.length > 0;
       scene.add(r.mesh);
       if (parent){ parent.hole = half - 2 * parent.cell; setIndex(parent); }
-      else if (spec.off){ const q = rings[spec.cut || 0]; (q.holes = q.holes || []).push([ox - half - .01, ox + half + .01, oz - half - .01, oz + half + .01]); setIndex(q); }   // v1.26: a patch cuts its (grid-aligned) hole in the base ring
+      else if (spec.off){ const q = rings[(spec.cut || 0) + BI]; (q.holes = q.holes || []).push([ox - half - .01, ox + half + .01, oz - half - .01, oz + half + .01]); setIndex(q); }   // v1.26: a patch cuts its (grid-aligned) hole in the base ring
       rings.push(r); relief(r);
     }
     function setIndex(r){   // skip the cells a finer ring covers
@@ -288,6 +292,9 @@
       r.g.setIndex(idx);
     }
     function relief(r){ const p = r.g.attributes.position; for (let k = 0; k < r.H.length; k++) p.array[k*3+1] = r.H[k] * EX + r.lift; p.needsUpdate = true; r.g.computeVertexNormals(); r.g.computeBoundingSphere(); }
+    // v1.75: the outer ring first (graded from the base ring's data), then the base ring cuts its hole in it; BI = the base ring's index
+    if (my.OUT && my.outL){ gradeSetup(base); addRing(my.OUT, my.outL); }
+    const BI = rings.length;
     addRing(my.R0, base);
 
     // ---------- drawing helpers ----------
@@ -1746,7 +1753,7 @@
       // ring (±580 m, up to z18) is centered on the field and stops near the thresholds, so the last mile of each final sat on the middle
       // ring's z15 (~4 m a pixel). Each final now gets two 900 m squares from its threshold out to about 1 NM: z17 imagery (~1 m a pixel)
       // on z14 terrain, cut exactly into the middle ring's 30 m grid (lifted 0.9 m, under the inner ring's 1.2 m where they overlap).
-      if (rings[1] && !rings[1].off){ const R1 = rings[1], h15 = 15 * R1.cell, snap1 = v => Math.round((v + R1.half) / R1.cell) * R1.cell - R1.half;
+      if (rings[BI + 1] && !rings[BI + 1].off){ const R1 = rings[BI + 1], h15 = 15 * R1.cell, snap1 = v => Math.round((v + R1.half) / R1.cell) * R1.cell - R1.half;
         const fz = Math.max(16, Math.min(17, data.satZ || 17));
         for (const [T, d] of [[A, [-ux, -uz]], [B, [ux, uz]]]) for (const k of [0, 1]){
           if (!my.alive) return;
@@ -1761,7 +1768,7 @@
       // z14 terrain): two 3 km squares along each extended centerline, so a flown 3 or 5 NM final isn't over the 33 m/pixel base ring
       // Each square is 7 base-ring cells either side of a base-ring grid node, so the hole it cuts in the base ring is exact; the first
       // starts where the middle ring (3.9 km from the runway midpoint) ends.
-      const R0 = rings[0], h7 = 7 * R0.cell, snap = v => Math.round((v + R0.half) / R0.cell) * R0.cell - R0.half;
+      const R0 = rings[BI], h7 = 7 * R0.cell, snap = v => Math.round((v + R0.half) / R0.cell) * R0.cell - R0.half;
       for (const d of [[-ux, -uz], [ux, uz]]) for (const k of [0, 1]){
         if (!my.alive) return;
         const dm = RINGS[1].half + h7 + k * 2 * h7, off = [snap(mid[0] + d[0] * dm), snap(mid[1] + d[1] * dm)], spec = { half: h7, N: 151, tz: 14, iz: 16, lift: .9, off };
