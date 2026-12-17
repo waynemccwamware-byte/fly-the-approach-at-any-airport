@@ -150,8 +150,18 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && big3 && S && !e.defaultPrevented) setBig3(S.box, false); });
   document.addEventListener('keydown', e => { if (S && S.alive && S.space) S.space(e, false); });   // v1.41: Space = pause / resume while flying
   document.addEventListener('keyup', e => { if (S && S.alive && S.space) S.space(e, true); });
+  // v1.75 (Wayne, iPhone at TILLI, KSBS: "running out of terrain"): with instrument approaches the base ring grows to cover the
+  // farthest fix plus 8 NM (20 NM at least, 40 at most); past 26 NM its terrain and imagery come one zoom level coarser (a quarter
+  // of the tiles), so a phone loads about what it did before. A ring that must grow when the approaches arrive rebuilds the scene.
+  function baseRing(data, C){
+    let far = 0; const k = Math.cos(C[0] * Math.PI / 180);
+    (data.iaps || []).forEach(a => [a.vtf].concat(a.trs.map(t => t.pts)).forEach(L => (L || []).forEach(q => { far = Math.max(far, Math.abs(q.lat - C[0]) * 60, Math.abs(q.lon - C[1]) * 60 * k); })));
+    const half = Math.round(Math.max(20, Math.min(40, far ? far + 8 : 20)));
+    return half <= 20 ? RINGS[0] : half <= 26 ? { ...RINGS[0], half: half * NM } : { ...RINGS[0], half: half * NM, tz: 11, iz: 11, N: 361 };
+  }
   async function open(box, data){
-    if (S && S.alive && S.box === box && S.key === rwyKey(data) && S.update){ S.update(data); return; }
+    const C0 = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2], R0 = baseRing(data, C0);
+    if (S && S.alive && S.box === box && S.key === rwyKey(data) && S.R0.half >= R0.half && S.update){ S.update(data); return; }
     const keepBig = big3; close(true);
     box.innerHTML = `<div class="v3-load">${tx('Loading 3-D…', 'Cargando 3-D…')}</div><div class="v3-cau" hidden>${tx('<b>Advisory only</b> · for situational awareness · not for navigation', '<b>Solo orientativa</b> · para conciencia situacional · no apta para navegación')}</div>
       <div class="v3-ctl"><div class="v3-grp" role="group" aria-label="${tx('3-D view', 'Vista 3-D')}"></div><div class="v3-grp" role="group" aria-label="${tx('Relief', 'Relieve')}"><button data-ex="1" aria-pressed="true">1×</button><button data-ex="1.5" aria-pressed="false">1.5×</button><button data-ex="2" aria-pressed="false">2×</button></div></div>
@@ -160,11 +170,11 @@
     { const bb = box.querySelector('.v3-big'); bb.addEventListener('click', e => { e.stopPropagation(); setBig3(box, !big3); }); setBig3(box, keepBig);
       box.querySelector('.v3-flybtn').addEventListener('click', e => { e.stopPropagation(); flyPanel(); }); }   // the page's Fly button is out of reach while expanded
     const status = t => { const el = box.querySelector('.v3-load'); if (el){ el.hidden = !t; el.textContent = t || ''; } };
-    const my = S = { box, alive: true, key: rwyKey(data) };
+    const my = S = { box, alive: true, key: rwyKey(data), R0 };
     try {
       status(tx('Loading 3-D library…', 'Cargando la biblioteca 3-D…')); await libs();
       const C = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2];
-      const base = await loadRing(C, RINGS[0], (d, n) => my.alive && status(ES ? `Cargando terreno e imágenes… ${d} de ${n}` : `Loading terrain and imagery… ${d} of ${n}`));
+      const base = await loadRing(C, my.R0, (d, n) => my.alive && status(ES ? `Cargando terreno e imágenes… ${d} de ${n}` : `Loading terrain and imagery… ${d} of ${n}`));
       if (!my.alive) return;
       status(tx('Building the terrain…', 'Armando el terreno…'));
       build(my, data, C, base);
@@ -278,7 +288,7 @@
       r.g.setIndex(idx);
     }
     function relief(r){ const p = r.g.attributes.position; for (let k = 0; k < r.H.length; k++) p.array[k*3+1] = r.H[k] * EX + r.lift; p.needsUpdate = true; r.g.computeVertexNormals(); r.g.computeBoundingSphere(); }
-    addRing(RINGS[0], base);
+    addRing(my.R0, base);
 
     // ---------- drawing helpers ----------
     const basic = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: opacity >= 1, ...extra });
@@ -752,7 +762,7 @@
       const c = camera.position, t = controls.target, m = Math.min(150, c.distanceTo(t) * 0.2) * EX; let need = c.y;
       for (let i = 0; i <= 40; i++){ const f = i / 50;
         const x = c.x + (t.x - c.x) * f, z = c.z + (t.z - c.z) * f;
-        if (Math.abs(x) > RINGS[0].half || Math.abs(z) > RINGS[0].half) continue;
+        if (Math.abs(x) > my.R0.half || Math.abs(z) > my.R0.half) continue;
         need = Math.max(need, (Y(hAt(x, z)) + m - t.y * f) / (1 - f)); }
       c.y = need;
     }
