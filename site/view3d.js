@@ -622,7 +622,7 @@
       if (my.flying && F.P && F.P.iap){
         const Q = F.P.P.filter((p, i) => i % 50 === 0 && p.s <= F.P.sT); Q.push(F.P.P.find(p => p.s >= F.P.sT) || F.P.P[F.P.P.length - 1]);
         for (let i = 1; i < Q.length; i++) rods([Q[i - 1].x, Y(Q[i - 1].alt), Q[i - 1].z], [Q[i].x, Y(Q[i].alt), Q[i].z], 150, 100, 0xe86bf0);
-        (F.P.fx || []).forEach(q => { const y = Y(q.alt);
+        (F.P.fx || []).filter(q => q.fix).forEach(q => { const y = Y(q.alt);
           const o = new THREE.Mesh(new THREE.OctahedronGeometry(14), new THREE.MeshBasicMaterial({ color: 0xe86bf0, transparent: true, opacity: .6, depthWrite: false })); o.position.set(q.P[0], y, q.P[1]); over.add(o);
           over.add(label(`${q.fix}${q.role ? ' ' + q.role : ''}${altTxt(q) ? ' ' + altTxt(q) : ''}`, '#f3a6f7', q.P[0], y + 30, q.P[1])); });
       }
@@ -961,7 +961,7 @@
       // threshold; straight-in the visual approach's 3° path altitudes at 3, 2 and 1 NM (those inside the start), then the threshold
       let legs = ph.map((name, i) => ({ ph: name, a: pts[i], b: pts[i + 1] }));
       if (IA){   // v1.75: one leg per pair of fixes (by distance flown), then the threshold; targets at each fix
-        legs = FX.slice(1).map((q, i) => ({ ph: q.s <= sF + 1 ? (FX[i + 1].role === 'FAF' || q.s < sF ? 'intermediate' : 'final') : 'final', a: FX[i].P, b: q.P, s0: FX[i].s, s1: q.s, name: q.fix }));
+        legs = FX.slice(1).map((q, i) => ({ ph: q.s <= sF + 1 ? (FX[i + 1].role === 'FAF' || q.s < sF ? 'intermediate' : 'final') : 'final', a: FX[i].P, b: q.P, s0: FX[i].s, s1: q.s, name: q.fix || (FX.slice(i + 2).find(z => z.fix) || {}).fix || 'RWY ' + E.id }));   // arc and course-from-fix points carry the next fix's name
         legs.push({ ph: 'final', a: FX[FX.length - 1].P, b: T, s0: FX[FX.length - 1].s, s1: 1e12, name: 'RWY ' + E.id }); }
       const tgts = IA ? FX.filter(q => q.s > 1).map(q => ({ s: q.s, ft: q.alt * FT })) : straight ? [3, 2, 1].filter(n => n < +FP.kind).map(n => ({ s: sT - n * NM, ft: (refH + tch + n * NM * TANG) * FT }))
         : [{ s: sAb, ft: tpaM * FT }, { s: sTurn, ft: (thrH + 500 / FT) * FT }];
@@ -1493,7 +1493,7 @@
       for (const d of patDash){ const dc = camera.position.distanceTo(d.position), r = Math.max(.7, Math.min(9, dc * .006)); d.scale.x = d.scale.z = r;
         if (F.P.iap) d.visible = dc > 260; }   // v1.75: an instrument approach's path passes the chase camera; hide the dashes right at it
       const agl = (s.alt - s.gnd) * FT, P = F.P;
-      const nf = P.iap ? (P.fx || []).find(q => q.s > s.s + 1) : null;   // v1.75: the next fix and its coded altitude
+      const nf = P.iap ? (P.fx || []).find(q => q.s > s.s + 1 && q.fix) : null;   // v1.75: the next fix and its coded altitude
       const next = nf ? `<br>→ ${esc(nf.fix)}${nf.role ? ' ' + nf.role : ''}${altTxt(nf) ? ' · ' + altTxt(nf) : ''} · ${((nf.s - s.s) / NM).toFixed(1)} NM` : '';
       const where = s.toThr > 30 ? `${(s.toThr / NM).toFixed(1)} NM ${tx('to threshold', 'al umbral')}` : tx('on the runway', 'en la pista');
       const aglCls = agl < -1 ? 'bad' : (agl < 300 && s.toThr > NM) ? 'low' : '';
