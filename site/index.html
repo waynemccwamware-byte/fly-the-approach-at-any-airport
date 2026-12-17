@@ -38,7 +38,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Fly the Approach">
 <!-- v0.5: shared airport field (App Conventions §3j). served by the Control Panel -->
-<script src="https://geezer-geek-pilot-control-panel.netlify.app/ggp-airport.js?v=1"></script>
+<script src="https://deploy-preview-11--geezer-geek-pilot-control-panel.netlify.app/ggp-airport.js?v=1.2"></script><!-- TEMP (preview only): ggp-airport.js v1.2 from Control Panel PR #11; back to the live URL before going public -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -312,8 +312,11 @@
   .v3-fp[hidden], .v3-fbar[hidden], .v3-fhud[hidden], .v3-pit[hidden], .v3-ctl[hidden], .v3-hud[hidden]{ display:none; }
   .v3-fp-box{ width:100%; max-width:470px; max-height:100%; overflow:auto; background:rgba(22,28,36,.97); border:1px solid var(--bezel-hi); border-radius:10px; padding:12px 14px 0; }
   .v3-fp-box h3{ margin:0 0 8px; font-size:15px; color:var(--text-primary); }
-  .v3-fp-row{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:0 0 5px; }
-  .v3-fp-row > span{ width:92px; font-size:12px; color:var(--text-muted); }
+  .v3-fp-row{ position:relative; display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:0 0 5px; padding-left:92px; min-height:32px; }
+  .v3-fp-row > span{ position:absolute; left:0; top:0; width:88px; line-height:32px; font-size:12px; color:var(--text-muted); }   /* v0.27: the label keeps its column; buttons that wrap stay under the buttons */
+  @media (max-width:560px){   /* v0.27 (Wayne, iPhone): narrower labels, slightly smaller buttons, so Pattern · Straight-in · Instrument fit on one line */
+    .v3-fp-box{ padding:10px 10px 0; } .v3-fp-row{ padding-left:68px; min-height:30px; gap:4px; } .v3-fp-row > span{ width:64px; line-height:30px; font-size:11.5px; }
+    .v3-fp button{ min-height:30px; padding:0 7px; font-size:12px; } }
   .v3-fp-row.dim button, .v3-fp-row.dim em{ opacity:.4; }   /* the approach type not chosen (pattern vs straight-in); still tappable to switch */
   .v3-fp-row em{ font-size:11.5px; color:var(--text-muted); font-style:normal; }
   .v3-fp-row button.pat-pub{ border:2px dashed #33d1ff; }   /* v0.3: published pattern side, as on the map */
@@ -3148,7 +3151,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.10'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.11'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
