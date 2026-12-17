@@ -1,0 +1,42 @@
+# Daily: build site/data/cifp/ (instrument approaches per airport) from the FAA's CIFP when a new 28-day cycle is in effect.
+# Does nothing on days the built cycle is still current. Fly the Approach v0.27 (17-Dec-2026).
+# A push of this file or the builder on any branch runs it once on that branch, so a preview gets the data.
+name: FAA CIFP (instrument approaches)
+on:
+  schedule:
+    - cron: '41 9 * * *'    # 09:41 UTC daily; a new cycle takes effect at 0901Z on its date
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Rebuild even if the cycle is unchanged'
+        type: boolean
+        default: false
+  push:
+    paths:
+      - 'tools/cifp/build_cifp.py'
+      - '.github/workflows/faa-cifp.yml'
+permissions:
+  contents: write
+concurrency:
+  group: faa-cifp-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build per-airport approach files from the FAA CIFP
+        run: python3 tools/cifp/build_cifp.py ${{ (github.event_name == 'push' || inputs.force) && '--force' || '' }}
+      - name: Commit if changed
+        run: |
+          git add -A site/data/cifp tools/cifp/sample
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "faa-cifp bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -q -m "FAA CIFP: $(python3 -c "import json;m=json.load(open('site/data/cifp/meta.json'));print(m['zip'],m['n'],'airports')")"
+          git pull --rebase -q || true
+          git push
