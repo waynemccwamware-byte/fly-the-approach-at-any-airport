@@ -1748,14 +1748,20 @@
     my.sq = []; my.sqIap = false;
     my.iapPatches = async () => {
       if (my.sqIap || !(data.iaps || []).length || !rings[BI]) return; my.sqIap = true;
+      // one grid of squares (14 base cells each, so their holes in the base ring are exact) covering every point within 0.3 NM of the
+      // extended centerlines (2 to 5.6 NM out, as before) and of each instrument final (out to 12 km from the field): they tile, so a
+      // diagonal course has no gaps; nearest first, at most 22
       const R0 = rings[BI], h7 = 7 * R0.cell, G = 2 * h7, gc = v => Math.round((v + R0.half - h7) / G) * G - R0.half + h7, want = new Map();
-      (data.iaps || []).forEach(a => { const P = (a.vtf || []).map(q => toXZ([q.lat, q.lon]));
-        for (let i = 1; i < P.length; i++){ const [x0, z0] = P[i - 1], [x1, z1] = P[i], L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L / 200);
-          for (let k = 0; k <= n; k++){ const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n, dm = Math.hypot(x - mid[0], z - mid[1]);
-            if (dm > 12000) continue; const c = [gc(x), gc(z)];
-            if (Math.max(Math.abs(c[0] - mid[0]), Math.abs(c[1] - mid[1])) + h7 <= RINGS[1].half) continue;   // inside the middle ring already
-            const key = c.join(','); if (!want.has(key)) want.set(key, { c, dm }); } } });
-      const list = [...want.values()].filter(w => !my.sq.some(o => Math.max(Math.abs(o[0] - w.c[0]), Math.abs(o[1] - w.c[1])) < G - 1)).sort((a, b) => a.dm - b.dm).slice(0, 10);
+      const add = (x, z) => { const dm = Math.hypot(x - mid[0], z - mid[1]); if (dm > 12500) return; const c = [gc(x), gc(z)];
+        if (Math.max(Math.abs(c[0] - mid[0]), Math.abs(c[1] - mid[1])) + h7 <= RINGS[1].half) return;   // inside the middle ring
+        const key = c.join(','); if (!want.has(key) || want.get(key).dm > dm) want.set(key, { c, dm }); };
+      const line = (P, Q) => { const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), n = Math.max(1, Math.ceil(L / 150)), u = [(Q[0] - P[0]) / (L || 1), (Q[1] - P[1]) / (L || 1)];
+        for (let k = 0; k <= n; k++){ const x = P[0] + (Q[0] - P[0]) * k / n, z = P[1] + (Q[1] - P[1]) * k / n; for (const w of [-550, 0, 550]) add(x - u[1] * w, z + u[0] * w); } };
+      const out = RINGS[1].half + 4 * h7;
+      line([mid[0] - ux * RINGS[1].half, mid[1] - uz * RINGS[1].half], [mid[0] - ux * out, mid[1] - uz * out]);
+      line([mid[0] + ux * RINGS[1].half, mid[1] + uz * RINGS[1].half], [mid[0] + ux * out, mid[1] + uz * out]);
+      (data.iaps || []).forEach(a => { const P = (a.vtf || []).map(q => toXZ([q.lat, q.lon])); for (let i = 1; i < P.length; i++) line(P[i - 1], P[i]); });
+      const list = [...want.values()].filter(w => !my.sq.some(o => Math.max(Math.abs(o[0] - w.c[0]), Math.abs(o[1] - w.c[1])) < G - 1)).sort((a, b) => a.dm - b.dm).slice(0, 22);
       for (const w of list){ if (!my.alive) return;
         const spec = { half: h7, N: 151, tz: 14, iz: PHONE ? 15 : 16, lift: .9, off: w.c };
         try { const L = await loadRing(toLL(w.c[0], w.c[1]), spec); if (!my.alive) return; addRing(spec, L); my.sq.push(w.c); overlays(); } catch (e){}
@@ -1790,7 +1796,7 @@
       // Each square is 7 base-ring cells either side of a base-ring grid node, so the hole it cuts in the base ring is exact; the first
       // starts where the middle ring (3.9 km from the runway midpoint) ends.
       const R0 = rings[BI], h7 = 7 * R0.cell, snap = v => Math.round((v + R0.half) / R0.cell) * R0.cell - R0.half;
-      for (const d of [[-ux, -uz], [ux, uz]]) for (const k of [0, 1]){
+      if (!(data.iaps || []).length) for (const d of [[-ux, -uz], [ux, uz]]) for (const k of [0, 1]){   // v1.77: with instrument approaches, my.iapPatches lays these too, on its grid
         if (!my.alive) return;
         const dm = RINGS[1].half + h7 + k * 2 * h7, off = [snap(mid[0] + d[0] * dm), snap(mid[1] + d[1] * dm)], spec = { half: h7, N: 151, tz: 14, iz: 16, lift: .9, off };
         try { const L = await loadRing(toLL(off[0], off[1]), spec); if (!my.alive) return; addRing(spec, L); overlays(); my.sq.push(off); }
