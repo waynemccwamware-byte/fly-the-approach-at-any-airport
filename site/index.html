@@ -1637,7 +1637,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     if ((l.pt === 'RF' || l.pt === 'AF') && prev){ const C = fx[l.pt === 'RF' ? l.cf : l.nav];
       if (C){ const a0 = geoBrg(C, [prev.lat, prev.lon]), a1b = geoBrg(C, P), r = geoNm(C, P), cw = l.td !== 'L';
         const sw = cw ? ((a1b - a0) % 360 + 360) % 360 : -(((a0 - a1b) % 360 + 360) % 360), n = Math.max(2, Math.ceil(Math.abs(sw) / 4)), out = [];
-        for (let k = 1; k < n; k++){ const p = geoDest(C, a0 + sw * k / n, r); out.push({ fix: '', role: '', fl: null, ce: null, lat: p[0], lon: p[1] }); }
+        for (let k = 1; k < n; k++){ const p = geoDest(C, a0 + sw * k / n, r); out.push({ fix: '', role: '', fl: null, ce: null, lat: p[0], lon: p[1], arc: r }); }   // v0.29: arc points carry the arc's radius (NM) so the 3-D view flies it at one steady bank
         return out.concat(end); } }
     return [end];
   }
@@ -3160,7 +3160,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.77.2'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.78'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);

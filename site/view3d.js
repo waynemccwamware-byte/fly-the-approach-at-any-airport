@@ -830,13 +830,16 @@
     const altTxt = q => q.fl != null && q.ce != null ? (q.fl === q.ce ? fmt(q.fl) : `${fmt(q.fl)}–${fmt(q.ce)}`) : q.fl != null ? fmt(q.fl) + '+' : q.ce != null ? fmt(q.ce) + '−' : '';
 
     // corners with turns of radius r (smaller where the legs are short): samples every ~5 m
-    function samplePath(pts, phases, r){
+    // v1.78 (Wayne, KPRB VOR RWY 19 from JEBNO): rr[i], when set, is the radius (m) to round corner i at. A DME arc or RF leg reaches
+    // here as points every 4° on the arc; rounding each at the arc's own radius makes the corners meet at the chord midpoints, so the
+    // flown path is the arc itself at one steady bank, not short 25° turns with wings level between them.
+    function samplePath(pts, phases, r, rr){
       const out = [], n = pts.length, U = [];
       for (let i = 0; i < n - 1; i++){ const dx = pts[i+1][0] - pts[i][0], dz = pts[i+1][1] - pts[i][1], L = Math.hypot(dx, dz); U.push({ ux: dx / L, uz: dz / L, L }); }
       const cut = new Array(n).fill(0), arcs = [];
       for (let i = 1; i < n - 1; i++){ const a = U[i-1], b = U[i], cr = a.ux * b.uz - a.uz * b.ux, dt = Math.max(-1, Math.min(1, a.ux * b.ux + a.uz * b.uz)), th = Math.acos(dt);
         if (th < 1e-3){ arcs[i] = null; continue; }
-        let t = r * Math.tan(th / 2); t = Math.min(t, i - 1 === 0 ? a.L * .9 : a.L / 2, i + 1 === n - 1 ? b.L * .9 : b.L / 2);
+        let t = (rr && rr[i] || r) * Math.tan(th / 2); t = Math.min(t, i - 1 === 0 ? a.L * .9 : a.L / 2, i + 1 === n - 1 ? b.L * .9 : b.L / 2);
         const re = t / Math.tan(th / 2); cut[i] = t; arcs[i] = { th, cr, re, t }; }
       const push = (x, z, ph, re, sg) => out.push({ x, z, ph, bank: re ? sg * Math.atan(1 / re) : 0, re });   // bank finished later with the speed
       for (let i = 0; i < n - 1; i++){
@@ -915,7 +918,7 @@
         pts = [E0, M, atP(-Fd, n, W), atP(-Fd, [0, 0], 0), at(0), at(xTD), at(xStop)]; ph = ['entry', 'downwind', 'base', 'final', 'flare', 'rollout'];
         sAbeamPt = atP(0, n, W);
       }
-      const P = samplePath(pts, ph, r);
+      const P = samplePath(pts, ph, r, IA ? FX.map(q => q.arc ? q.arc * NM : null) : null);
       // where the threshold, touchdown and the abeam point fall on the path
       const near = (Q, from = 0) => { let b = from, bd = 1e12; for (let i = from; i < P.length; i++){ const dd = Math.hypot(P[i].x - Q[0], P[i].z - Q[1]); if (dd < bd){ bd = dd; b = i; } } return b; };
       const iTurn = P.findIndex(p => p.ph === 'final'), sTurn = !straight && iTurn > 0 ? P[iTurn].s : 0;   // where the turn from base to final begins
