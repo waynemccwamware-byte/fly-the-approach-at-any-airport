@@ -1671,6 +1671,10 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       out.push({ id: a.id, end: a.rwy, short, name: `${short} RWY ${a.rwy.replace(/^0/, '')}`, va: vaL ? -vaL.va : null,
         thrFt: rw[2] != null ? rw[2] : null, tch: rw[3] || null, trs, vtf: fin });
     });
+    // v0.27 (Wayne, KSBA): an ILS and a LOC to the same runway (same letter, if any) are one button, "ILS/LOC", as the FAA charts
+    // them ("ILS or LOC RWY 7"); flown as the ILS (its glide slope angle), and an old LOC link still finds it (alias)
+    out.filter(a => a.id[0] === 'I').forEach(a => { const loc = out.find(b => b.id[0] === 'L' && b.end === a.end && b.id.slice(1) === a.id.slice(1)); if (!loc) return;
+      a.short = 'ILS/LOC' + (a.short.match(/ [A-Z]$/) || [''])[0]; a.name = `ILS or LOC${a.short.match(/ [A-Z]$/) ? a.short.slice(-2) : ''} RWY ${a.end.replace(/^0/, '')}`; a.alias = [loc.id]; out.splice(out.indexOf(loc), 1); });
     return out.sort((x, y) => (IAP_ORDER.indexOf(x.id[0]) - IAP_ORDER.indexOf(y.id[0])) || x.id.localeCompare(y.id));
   }
   // NASR's TPA field is the pattern height above the field (checked 12-Dec-2026 on the live data: 541 of 19,450 airports
@@ -3154,7 +3158,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.14'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.75.15'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);

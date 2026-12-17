@@ -1258,7 +1258,7 @@
     const midOk = () => /^[LR]$/.test(FP.kind) && midCheck(FP.rw, FP.kind).ok;
     function fixChoice(){
       if (FP.kind === 'I'){   // v1.75: keep a known approach and start; else fall back to the visual choices
-        const L = iapsFor(FP.rw), a = L.find(x => x.id === FP.iap) || L[0];
+        const L = iapsFor(FP.rw), a = L.find(x => x.id === FP.iap || (x.alias || []).includes(FP.iap)) || L[0];   // v1.75: alias = a merged LOC
         if (a){ FP.iap = a.id; if (!trOpts(a).includes(FP.tr)) FP.tr = trOpts(a)[0]; return; }
         FP.kind = '5'; }
       if (FP.entry === 'mid' && /^[LR]$/.test(FP.kind) && allowed(FP.rw, FP.kind) && !midCheck(FP.rw, FP.kind).ok) FP.entry = '45';
@@ -1684,7 +1684,7 @@
       FP.rw = want.rw >= 0 ? want.rw : 0; if (want.kind) FP.kind = want.kind; FP.entry = want.entry; FP.ac = want.ac; FP.gs = want.gs;   // not saveFP(): this visit only
       if (want.kind === 'I'){ FP.iap = String(p.iap || ''); FP.tr = String(p.tr || ''); }   // v1.75
       fixChoice();
-      if (want.kind === 'I' && FP.kind === 'I' && FP.iap !== String(p.iap || '')) notes.push(tx(`${esc(p.iap || 'The approach')} isn't in the current FAA data for RWY ${esc(E[FP.rw].id)}; ${esc(iapOf().name)} is set instead.`, `${esc(p.iap || 'La aproximación')} no está en los datos vigentes de la FAA para la RWY ${esc(E[FP.rw].id)}; se puso ${esc(iapOf().name)}.`));
+      if (want.kind === 'I' && FP.kind === 'I' && FP.iap !== String(p.iap || '') && !((iapOf() || {}).alias || []).includes(String(p.iap || ''))) notes.push(tx(`${esc(p.iap || 'The approach')} isn't in the current FAA data for RWY ${esc(E[FP.rw].id)}; ${esc(iapOf().name)} is set instead.`, `${esc(p.iap || 'La aproximación')} no está en los datos vigentes de la FAA para la RWY ${esc(E[FP.rw].id)}; se puso ${esc(iapOf().name)}.`));
       else if (want.kind === 'I' && FP.kind === 'I' && FP.tr !== String(p.tr || '')) notes.push(tx(`The start ${esc(p.tr || '')} can't be flown here; ${FP.tr === 'VTF' ? 'vectors to final' : esc(FP.tr)} is set instead.`, `El inicio ${esc(p.tr || '')} no se puede volar aquí; se puso ${FP.tr === 'VTF' ? 'vectores a final' : esc(FP.tr)}.`));
       if (want.rw >= 0 && FP.rw !== want.rw) notes.push(tx(`RWY ${esc(E[want.rw].id)} isn't offered: it doesn't pass the terrain checks.`, `No se ofrece la RWY ${esc(E[want.rw].id)}: no pasa la revisión de terreno.`));
       else if (want.kind && FP.kind !== want.kind){ const w = whyNot(FP.rw, want.kind); notes.push(tx(`${kindLab(want.kind)} isn't offered on RWY ${esc(E[FP.rw].id)}`, `No se ofrece ${kindLab(want.kind).toLowerCase()} en la RWY ${esc(E[FP.rw].id)}`) + (w ? ': ' + w : '') + '.'); }
