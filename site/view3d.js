@@ -1764,8 +1764,9 @@
       const list = [...want.values()].filter(w => !my.sq.some(o => Math.max(Math.abs(o[0] - w.c[0]), Math.abs(o[1] - w.c[1])) < G - 1)).sort((a, b) => a.dm - b.dm).slice(0, 22);
       for (const w of list){ if (!my.alive) return;
         const spec = { half: h7, N: 151, tz: 14, iz: PHONE ? 15 : 16, lift: .9, off: w.c };
-        try { const L = await loadRing(toLL(w.c[0], w.c[1]), spec); if (!my.alive) return; addRing(spec, L); my.sq.push(w.c); overlays(); } catch (e){}
+        try { const L = await loadRing(toLL(w.c[0], w.c[1]), spec); if (!my.alive) return; addRing(spec, L); my.sq.push(w.c); if (my.sq.length % 4 === 0) overlays(); } catch (e){}   // overlays every 4 squares (it redraws a lot)
       }
+      overlays();
       if (my.reclear) my.reclear();
     };
     // the two inner rings, after the first picture is up
