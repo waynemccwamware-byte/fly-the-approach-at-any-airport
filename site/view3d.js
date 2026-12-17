@@ -1267,6 +1267,7 @@
       const kLab = k => k === 'L' ? tx('left traffic', 'circuito por la izquierda') : k === 'R' ? tx('right traffic', 'circuito por la derecha') : tx('straight-in', 'directa');
       E.forEach((x, i) => { if (rwOk(i)) return; const r = []; ['L', 'R', '5'].forEach(k => { const w = whyNot(i, k === '5' ? '1' : k) || whyNot(i, k); if (w) r.push(`${kLab(k)}: ${w}`); });
         why.unshift(`<b>RWY ${x.id}</b> ${tx('not offered', 'no se ofrece')} · ${r.join(' · ')}`); });
+      if (FP.kind === 'I' && why.length){ const w = why.slice(); why.length = 0; F.patWhy = w; } else F.patWhy = null;   // v1.75: the pattern / straight-in checks go into Approach details then
       const e = E[FP.rw] || E[0], warn = (why.length ? `<p class="v3-fp-warn">${tx('Terrain checks', 'Revisión de terreno')}:<br>${why.join('<br>')}</p>` : '')
         + (!anyOk ? `<p class="v3-fp-warn">${tx('No approach at this airstrip passes the terrain checks.', 'Ninguna aproximación a esta pista pasa la revisión de terreno.')}</p>` : '')
         + (data.gate && !data.gate.ready ? `<p class="v3-fp-note">${tx('Terrain checks still loading or unavailable: choices may change.', 'La revisión de terreno aún carga o no está disponible: las opciones pueden cambiar.')}</p>` : '');
@@ -1316,8 +1317,9 @@
       h += `<div class="v3-fp-row"><span>${tx('Start', 'Inicio')}</span>${a.trs.map(t => bt('tr', t.id, esc(t.id) + (t.iaf ? ' (IAF)' : ''), t.ok ? '' : t.why)).join('')}${bt('tr', 'VTF', tx('Vectors to final', 'Vectores a final'))}</div>`;
       let FL = null; const key = [FP.rw, FP.iap, FP.tr, FP.gs].join('|');
       try { FL = clrCache[key] ? clrCache[key].FL : buildFlight(); } catch (e){ FL = null; }
-      const notes = [], start = FP.tr === 'VTF' ? (a.vtf[0] || {}) : ((a.trs.find(t => t.id === FP.tr) || {}).pts || [])[0] || {};
-      notes.push(`<b>${esc(a.name)}</b> · FAA CIFP${data.cifpEff ? ' ' + esc(data.cifpEff) : ''} · ${tx('minimums: see the current chart.', 'mínimos: ver la carta vigente.')}`);
+      const notes = [], warnI = [], start = FP.tr === 'VTF' ? (a.vtf[0] || {}) : ((a.trs.find(t => t.id === FP.tr) || {}).pts || [])[0] || {};
+      const head = `<b>${esc(a.name)}</b> · ${tx('minimums: see the current chart', 'mínimos: ver la carta vigente')}`;
+      notes.push(`FAA CIFP${data.cifpEff ? ' ' + esc(data.cifpEff) : ''}.`);
       if (FL){
         const c = clrCache[key] || (clrCache[key] = { FL, C: iapClear(FL) }), C = c.C, fx = FL.fx || [];
         notes.push(tx(`Starts at ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectored to the IF)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `, `Empieza en ${esc(start.fix || '')}${FP.tr === 'VTF' ? ' (vectores al IF)' : ''}, ${fmt(r10(fx[0].alt * FT))} ft. `)
@@ -1327,10 +1329,15 @@
           return `<span class="${cls}">${ft < 0 ? tx(`${fmt(-ft)} ft below`, `${fmt(-ft)} ft por debajo de`) : fmt(ft) + ' ft ' + tx('over', 'sobre')} ${x.obs ? tx('an obstacle', 'un obstáculo') + ` (${esc(x.obs.typeName || '')} ${fmt(x.obs.msl)}')` : tx('terrain', 'el terreno')}</span> ${(x.d / NM).toFixed(1)} NM ${tx('out', 'antes')}`; };
         const one = (k, lab) => { const L = [C[k + 'T'], C[k + 'O']].filter(x => x && x.c < 1e8).sort((a, b) => a.c - b.c); return L.length ? `${lab}: ${L.map(part).join('; ')}` : ''; };   // v1.75: terrain and obstacles each
         const lines = [one('before', tx('Before the FAF', 'Antes del FAF')), one('final', tx('Final (to 0.5 NM)', 'Final (hasta 0.5 NM)'))].filter(Boolean);
+        // v1.75 (Wayne, 17-Dec-2026: the panel got busy): clearances under 300 ft stay in sight; the rest folds into Approach details
+        ['before', 'final'].forEach(k => { const L = [C[k + 'T'], C[k + 'O']].filter(x => x && x.c < 300 / FT).sort((p, q) => p.c - q.c);
+          if (L.length) warnI.push(`⚠ ${k === 'final' ? tx('Final', 'Final') : tx('Before the FAF', 'Antes del FAF')}: ${L.map(part).join('; ')}`); });
         if (lines.length) notes.push(tx('Lowest clearance on this path', 'Menor margen en esta trayectoria') + ' — ' + lines.join(' · ') + (C.beyond ? tx(' (part of the path is beyond the terrain model, about 20 NM)', ' (parte de la trayectoria queda fuera del modelo de terreno, unas 20 NM)') : ''));
       }
+      if (F.patWhy && F.patWhy.length) notes.push(`<span class="v3-fp-warn">${tx('Pattern and straight-in terrain checks', 'Revisión de terreno de circuitos y directas')}: ${F.patWhy.join(' · ')}</span>`);
       if (a.trs.some(t => !t.ok)) notes.push(tx('✕ starts have a course reversal (hold-in-lieu or procedure turn).', 'Los inicios con ✕ tienen inversión de rumbo (espera o viraje de procedimiento).'));
-      return h + `<p class="v3-fp-note v3-fp-iap">${notes.join('<br>')}</p>` + notYet;
+      return h + `<p class="v3-fp-note v3-fp-iap">${head}${warnI.length ? '<br>' + warnI.join('<br>') : ''}</p>`
+        + `<details class="v3-fp-more v3-fp-det"${F.detOpen ? ' open' : ''}><summary>${tx('Approach details', 'Detalles de la aproximación')}</summary><p class="v3-fp-note v3-fp-iap">${notes.join('<br>')}</p>${notYet}</details>`;
     }
     function openPanel(){ if (F.on) flyEnd(); for (const k in clrCache) delete clrCache[k]; if (FP.rw >= ends().length) FP.rw = 0; panel.innerHTML = panelHtml(); panel.hidden = false; }
     panel.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
@@ -1338,6 +1345,7 @@
       F.note = null; F.shareUrl = '';
       if (b.dataset.go){ panel.hidden = true; if (b.dataset.go === '1') flyStart(); return; }
       const k = b.dataset.k, v = b.dataset.val; FP[k] = k === 'rw' || k === 'gs' ? +v : v; if (k === 'iap') FP.kind = 'I'; saveFP(); panel.innerHTML = panelHtml(); });
+    panel.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.v3-fp-det')) F.detOpen = e.target.open; }, true);   // v1.75: remembered while the page is open
     panel.addEventListener('focusin', e => { if (e.target.matches('.v3-fp-link input')) e.target.select(); });
     // v1.58 (Wayne, 14-Dec-2026): Share the approach. The page hands View3D a share function (View3D.setShare); it gets the
     // runway end's label and the panel's choices, builds the link and shares it (share sheet, else copy). Pages that don't
