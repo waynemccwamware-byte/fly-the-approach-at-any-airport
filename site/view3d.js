@@ -1,4 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.80 (19-Dec-2026, Wayne): runway profile and grading moved to the shared site/ground.js (GGP_GROUND v1.0), the same code Fly the Route now uses; no change in how runways look here.
    v1.79 (17-Dec-2026, Wayne): tap the path in the inset map to jump the flight there; elsewhere still folds the map.
    v1.78 (17-Dec-2026, Wayne, KPRB VOR RWY 19): DME arcs and RF legs flown as one arc at a steady bank (not 25° turns at each 4° point); PFD distance on an arc is to the named fix. With approach data, the finals squares are one grid over the centerlines and each instrument final.
    v1.77 (17-Dec-2026, Wayne, KSMX RWY 30): sharp imagery squares along each instrument approach's own final (out to ~6.5 NM), not only the extended centerlines.
@@ -227,38 +228,16 @@
     // the ground is set to a straight line fitted to the model's heights along the centerline, blending back to the raw model
     // over the next 120 m, so a long runway no longer follows a few meters of elevation-model noise. Fly the approach touches
     // down on the graded surface. A picture aid only; the terrain checks in the page still use the raw model.
-    const GRADE_FLAT = 30, GRADE_END = 60, GRADE_BLEND = 120, GRADE_WIN = 250;
+    // v1.80 (19-Dec-2026, Wayne): the profile and grading now live in the shared site/ground.js (GGP_GROUND v1.0), the same code
+    // Fly the Route uses, so every Fly view puts its runways on the ground the same way; nothing about them changes here
     let grades = null;
     const gradeSetup = L => {
-      grades = [];
-      for (const rw of (data0.rwys || [])){
-        const p = rw.poly; if (!p || p.length < 4) continue;
-        const mid = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2], a = toXZ(mid(p[0], p[3])), b = toXZ(mid(p[1], p[2]));
-        const len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < 50) continue;
-        const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len, wid = Math.hypot(...[0, 1].map(k => toXZ(p[0])[k] - toXZ(p[3])[k]));
-        // v1.53 (Wayne, KAVX): a rolling average over ~250 m instead of v1.52's straight line, so a crown or dip the model
-        // does hold survives while its few-meter noise goes; then, where the source gives both runway-end elevations
-        // (OurAirports for ICAO airports), the profile is tilted to meet them exactly
-        const n = Math.max(4, Math.ceil(len / 30)), T = [], H = [];
-        for (let i = 0; i <= n; i++){ const t = len * i / n, ll = toLL(a[0] + ux * t, a[1] + uz * t), h = L.elevM(ll[0], ll[1]); if (isFinite(h)){ T.push(t); H.push(h); } }
-        if (T.length < 3) continue;
-        const S = T.map(t => { let sum = 0, c = 0; T.forEach((u, j) => { if (Math.abs(u - t) <= GRADE_WIN / 2){ sum += H[j]; c++; } }); return sum / c; });
-        const at = t => { if (t <= T[0]) return S[0]; for (let j = 1; j < T.length; j++) if (t <= T[j]){ const f = (t - T[j - 1]) / (T[j] - T[j - 1]); return S[j - 1] + (S[j] - S[j - 1]) * f; } return S[S.length - 1]; };
-        const eA = rw.elevA, eB = rw.elevB, pin = isFinite(eA) && isFinite(eB) && eA != null && eB != null, dA = pin ? eA - at(0) : 0, dB = pin ? eB - at(len) : 0;
-        grades.push({ a, ux, uz, len, half: wid / 2 + GRADE_FLAT, prof: t => { const q = Math.max(0, Math.min(len, t)); return at(q) + dA + (dB - dA) * q / len; } });
-      }
+      grades = GGP_GROUND.profiles((data0.rws || []).map(rw => { const p = rw.poly; if (!p || p.length < 4) return {};
+        const mid = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
+        return { a: toXZ(mid(p[0], p[3])), b: toXZ(mid(p[1], p[2])), width: Math.hypot(...[0, 1].map(k => toXZ(p[0])[k] - toXZ(p[3])[k])), elevA: rw.elevA, elevB: rw.elevB }; }),
+        (x, z) => { const ll = toLL(x, z); return L.elevM(ll[0], ll[1]); });
     };
-    const grade = (x, z, h) => {
-      if (!grades || !grades.length || !isFinite(h)) return h;
-      let best = 0, gh = h;
-      for (const g of grades){
-        const dx = x - g.a[0], dz = z - g.a[1], t = dx * g.ux + dz * g.uz, c = Math.abs(-dx * g.uz + dz * g.ux);
-        const out = Math.max(0, c - g.half, -GRADE_END - t, t - g.len - GRADE_END); if (out >= GRADE_BLEND) continue;
-        const f = 1 - out / GRADE_BLEND, w = f * f * (3 - 2 * f), line = g.prof(t);
-        if (w > best){ best = w; gh = line; }
-      }
-      return h + (gh - h) * best;
-    };
+    const grade = (x, z, h) => GGP_GROUND.grade(grades, x, z, h);
     function addRing(spec, L){
       if (!grades) gradeSetup(L);
       const N = spec.N, half = spec.half, cell = 2 * half / (N - 1), parent = spec.off ? null : rings[rings.length - 1], blend = cell * 4, [ox, oz] = spec.off || [0, 0];
