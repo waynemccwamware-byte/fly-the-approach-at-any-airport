@@ -232,7 +232,7 @@
     // Fly the Route uses, so every Fly view puts its runways on the ground the same way; nothing about them changes here
     let grades = null;
     const gradeSetup = L => {
-      grades = GGP_GROUND.profiles((data0.rws || []).map(rw => { const p = rw.poly; if (!p || p.length < 4) return {};
+      grades = GGP_GROUND.profiles((data0.rwys || []).map(rw => { const p = rw.poly; if (!p || p.length < 4) return {};
         const mid = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
         return { a: toXZ(mid(p[0], p[3])), b: toXZ(mid(p[1], p[2])), width: Math.hypot(...[0, 1].map(k => toXZ(p[0])[k] - toXZ(p[3])[k])), elevA: rw.elevA, elevB: rw.elevB }; }),
         (x, z) => { const ll = toLL(x, z); return L.elevM(ll[0], ll[1]); });
