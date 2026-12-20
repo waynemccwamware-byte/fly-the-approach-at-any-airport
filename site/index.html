@@ -3142,7 +3142,7 @@ ${visNearHtml(e)}
     const sat = baseLayers && baseLayers.Satellite && baseLayers.Satellite.options.maxNativeZoom;
     return {
       a: pr.a, b: pr.b, labA: pr.labA, labB: pr.labB, widthM: pr.width,
-      recName: rec ? (rec.icao || rec.name || '') : '', appName: 'Fly the Approach',   // view3d v1.81: the video's file name and credit
+      recName: rec ? (rec.des || rec.name || '') : '', appName: 'Fly the Approach',   // view3d v1.81: the video's file name and credit
       magVar: variation((pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2),   // v1.41: for the Pilot view's HSI (WMM-2025, east positive)
       // v1.12: draped runways in their surface colors, OSM ramp / taxiways / hangar outlines, imagery depth, X-Plane layout
       rwys: Ly.rwyPolys.map(x => ({ poly: x.poly, color: x.C.rwy, labA: x.rw.labA || '', labB: x.rw.labB || '', paved: x.C === SURF.asphalt || x.C === SURF.concrete,   // v1.53: painted markings

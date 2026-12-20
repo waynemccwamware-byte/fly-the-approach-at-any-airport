@@ -1559,7 +1559,8 @@
       if (!mime){ fail(tx('This browser can\'t record video.', 'Este navegador no puede grabar video.')); return; }
       const cv = document.createElement('canvas'); cv.width = RW; cv.height = RH; const cx = cv.getContext('2d');
       const stream = cv.captureStream(30); let dst = null;
-      sndInit(); if (SND.ctx){ try { dst = SND.ctx.createMediaStreamDestination(); SND.master.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e){ dst = null; } }
+      // an audio track from a suspended AudioContext (no tap yet, iPhone) stalls the MP4 writer: then the video records without sound
+      sndInit(); if (SND.ctx && SND.ctx.state === 'running'){ try { dst = SND.ctx.createMediaStreamDestination(); SND.master.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e){ dst = null; } }
       let mr; try { mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 }); } catch (e){ fail(tx('Couldn\'t start the recording.', 'No se pudo iniciar la grabación.')); return; }
       const chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       const madeBig = !big3; if (madeBig) setBig3(box, true);
@@ -1569,7 +1570,7 @@
       const e = ends()[FP.rw] || {}, what = (F.P && F.P.name) || '';
       mr.onstop = () => { const blob = new Blob(chunks, { type: mime.split(';')[0] }), url = URL.createObjectURL(blob), d = new Date();
         const name = `${recApp()} ${data.recName ? data.recName + ' ' : ''}RWY ${e.id || ''} ${what} ${String(d.getDate()).padStart(2, '0')}-${MON[d.getMonth()]}-${d.getFullYear()}${tall ? ' Shorts' : ''}.${REC.ext}`.replace(/[^\w .()-]+/g, ' ').replace(/\s+/g, ' ');
-        recMsg.innerHTML = `<b>${tx('Video ready', 'Video listo')}</b> · ${REC.ext.toUpperCase()}, ${(blob.size / 1048576).toFixed(0)} MB <a class="go" href="${url}" download="${name}">${tx('Download video', 'Descargar video')}</a> <button type="button" data-x="ok">${tx('Close', 'Cerrar')}</button>`; recMsg.hidden = false; };
+        recMsg.innerHTML = `<b>${tx('Video ready', 'Video listo')}</b> · ${REC.ext.toUpperCase()}, ${(blob.size / 1048576).toFixed(0)} MB${REC.dst ? '' : ' · ' + tx('no sound', 'sin sonido')} <a class="go" href="${url}" download="${name}">${tx('Download video', 'Descargar video')}</a> <button type="button" data-x="ok">${tx('Close', 'Cerrar')}</button>`; recMsg.hidden = false; };
       F.t = 0; F.play = true;
       try { mr.start(1000); } catch (e){ REC.on = false; }
     }
