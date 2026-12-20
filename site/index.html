@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.32 (19-Dec-2026, Wayne, preview): Record a video in the Fly panel — 16:9 YouTube or 9:16 Shorts, With overlays or Clean map, engine sound, fades; MP4 where the browser can, else WebM (view3d.js v1.81, ported from Fly the Route). -->
 <!-- Fly the Approach v0.31 (19-Dec-2026, Wayne, preview: "consistent" Fly views): runway profile and grading moved to the shared site/ground.js v1.0, the same code Fly the Route uses; nothing changes in how runways look here (view3d.js v1.80). -->
 <!-- Fly the Approach v0.30 (17-Dec-2026, Wayne): tap the path in the inset map to jump the flight there (view3d.js v1.79). -->
 <!-- Fly the Approach v0.29 (17-Dec-2026, Wayne): KSMX RWY 30 sharp imagery along instrument finals on one grid; DME arcs and RF legs flown at one steady bank, PFD distance to the named fix (view3d.js v1.78). -->
@@ -326,6 +327,11 @@
   .v3-fbar button{ min-height:36px; padding:0 11px; border-radius:8px; border:1px solid #3a4454; background:rgba(16,20,26,.85); color:#33d1ff; font:600 13px 'IBM Plex Sans', sans-serif; cursor:pointer; }
   .v3-fp button{ min-height:32px; padding:0 10px; border-radius:8px; border:1px solid #3a4454; background:rgba(16,20,26,.85); color:#33d1ff; font:600 12.5px 'IBM Plex Sans', sans-serif; cursor:pointer; }
   .v3-fp button[aria-pressed=true], .v3-fbar button[aria-pressed=true]{ background:rgba(20,40,52,.95); border-color:#33d1ff; }
+  /* v1.81 (view3d): Record a video — the end-of-recording message */
+  .v3-recmsg{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:7; padding:14px 16px; border-radius:10px; background:rgba(22,28,36,.97); border:1px solid #3a4454; color:#fff; font:500 14px/1.5 'IBM Plex Sans', sans-serif; display:flex; gap:10px; align-items:center; flex-wrap:wrap; max-width:calc(100% - 40px); }
+  .v3-recmsg[hidden]{ display:none; }
+  .v3-recmsg a.go, .v3-recmsg button{ min-height:36px; padding:0 12px; border-radius:8px; border:1px solid #d4a017; background:#ffb000; color:#1a1200; font:600 13px 'IBM Plex Sans', sans-serif; display:inline-flex; align-items:center; text-decoration:none; cursor:pointer; }
+  .v3-recmsg button{ background:rgba(16,20,26,.85); color:#33d1ff; border-color:#3a4454; }
   .v3-fp-note{ margin:6px 0 8px; font-size:11.5px; line-height:1.4; color:var(--text-muted); } .v3-fp-note b{ color:#ffb000; }
   .v3-fp-clr{ margin:4px 0; font-size:12px; color:var(--text-muted); } .v3-fp-clr.low{ color:#ffb000; } .v3-fp-clr.bad{ color:#ff8a75; } .v3-fp-clr b{ color:inherit; }
   .pat-note{ margin:6px 0 0; font-size:12px; color:var(--text-muted); } .pat-note b{ color:#ff8a75; }
@@ -838,7 +844,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.31</span>
+    <span class="ver mono">v0.32</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo; y aproximaciones por instrumentos en muchos aeropuertos de EE. UU. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide; and instrument approaches at many US airports. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -3136,6 +3142,7 @@ ${visNearHtml(e)}
     const sat = baseLayers && baseLayers.Satellite && baseLayers.Satellite.options.maxNativeZoom;
     return {
       a: pr.a, b: pr.b, labA: pr.labA, labB: pr.labB, widthM: pr.width,
+      recName: rec ? (rec.des || rec.name || '') : '', appName: 'Fly the Approach',   // view3d v1.81: the video's file name and credit
       magVar: variation((pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2),   // v1.41: for the Pilot view's HSI (WMM-2025, east positive)
       // v1.12: draped runways in their surface colors, OSM ramp / taxiways / hangar outlines, imagery depth, X-Plane layout
       rwys: Ly.rwyPolys.map(x => ({ poly: x.poly, color: x.C.rwy, labA: x.rw.labA || '', labB: x.rw.labB || '', paved: x.C === SURF.asphalt || x.C === SURF.concrete,   // v1.53: painted markings
@@ -3164,7 +3171,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.80'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.81'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
