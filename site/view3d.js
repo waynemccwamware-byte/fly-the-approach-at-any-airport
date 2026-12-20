@@ -1617,7 +1617,7 @@
       if (!REC.on) return; const mr = REC.mr;
       if (!REC.endT){ const want = F.play || REC.fade ? 'recording' : 'paused';
         if (mr.state === 'recording' && want === 'paused'){ mr.pause(); REC.pauseAt = now; } else if (mr.state === 'paused' && want === 'recording'){ mr.resume(); REC.pausedMs += now - REC.pauseAt; } }
-      if (!REC.endT && F.t >= F.P.T){ REC.endT = now; REC.fade = { dir: 'out', t0: now, ms: 1000 }; if (mr.state === 'paused'){ mr.resume(); REC.pausedMs += now - REC.pauseAt; } }
+      if (!REC.endT && F.t >= Math.min(F.P.T, F.P.tTD != null ? F.P.tTD + 10 : F.P.T)){ /* ends 10 s after touchdown: the rest of the rollout is trimmed */ REC.endT = now; REC.fade = { dir: 'out', t0: now, ms: 1000 }; if (mr.state === 'paused'){ mr.resume(); REC.pausedMs += now - REC.pauseAt; } }
       if (REC.fade){ const f = Math.min(1, (now - REC.fade.t0) / REC.fade.ms); REC.black = REC.fade.dir === 'out' ? f : 1 - f; if (f >= 1 && REC.fade.dir === 'in') REC.fade = null; }
       if (REC.endT && now - REC.endT > 1200) recStop();
     }
