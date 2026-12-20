@@ -1,4 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.81 (19-Dec-2026, Wayne): Record a video in the Fly panel (ported from Fly the Route v0.61–v1.02): 16:9 YouTube or 9:16 Shorts, With overlays
+   (advisory bar, readout and inset map, PFD in the Pilot view, credit) or Clean map, the engine sound; fades in and out; MP4 where the browser can, else WebM.
    v1.80 (19-Dec-2026, Wayne): runway profile and grading moved to the shared site/ground.js (GGP_GROUND v1.0), the same code Fly the Route now uses; no change in how runways look here.
    v1.79 (17-Dec-2026, Wayne): tap the path in the inset map to jump the flight there; elsewhere still folds the map.
    v1.78 (17-Dec-2026, Wayne, KPRB VOR RWY 19): DME arcs and RF legs flown as one arc at a steady bank (not 25° turns at each 4° point); PFD distance on an arc is to the named fix. With approach data, the finals squares are one grid over the centerlines and each instrument final.
@@ -762,7 +764,13 @@
       EX = +b.dataset.ex; rings.forEach(relief); overlays(); fly(current); }));
     const hud = box.querySelector('.v3-hud'), north = box.querySelector('.v3-north'), cau = box.querySelector('.v3-cau');
     const place = () => { const t = (cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 8; hud.style.top = (t + 4) + 'px'; north.style.top = t + 'px'; const bb = box.querySelector('.v3-big'); if (bb) bb.style.top = (t + 48) + 'px'; const fb = box.querySelector('.v3-flybtn'); if (fb) fb.style.top = (t + 48) + 'px'; };   // v0.83: below the caution banner
-    const size = () => { place(); const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
+    const REC = { on: false };   // v1.81: video recording state; while recording the drawing buffer is the video's size, shown letterboxed
+    const size = () => { place(); const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const el = renderer.domElement;
+      if (REC.on){ renderer.setSize(REC.RW, REC.RH, false); camera.aspect = REC.RW / REC.RH; const k = Math.min(w / REC.RW, h / REC.RH);
+        REC.box = { x: (w - REC.RW * k) / 2, y: (h - REC.RH * k) / 2, w: REC.RW * k, h: REC.RH * k };
+        Object.assign(el.style, { position: 'absolute', width: Math.round(REC.box.w) + 'px', height: Math.round(REC.box.h) + 'px', left: Math.round(REC.box.x) + 'px', top: Math.round(REC.box.y) + 'px' }); }
+      else { Object.assign(el.style, { position: '', width: '', height: '', left: '', top: '' }); renderer.setSize(w, h, false); camera.aspect = w / h; }
+      camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(size); ro.observe(box);
     let sharp = '';
     my.update = d => { if (my.flyEnd) my.flyEnd(); data = d; if (my.terrDone && !my.sqIap && (d.iaps || []).length) my.iapPatches(); geom(); cau.hidden = !V.length; place(); overlays(); const was = current; viewButtons(); if (was !== current) fly(current);  if (my.flyPanelRefresh) my.flyPanelRefresh(); };
@@ -773,8 +781,9 @@
     // flown at a chosen groundspeed (calm wind), with 30° bank turns, a flare and rollout. Chase, orbit and pilot's views.
     // Advisory only: a picture for getting to know the airstrip, not navigation or training.
     const KT = 0.514444, G0 = 9.80665, TAN3 = Math.tan(rad(3));
-    const FP = { rw: 0, kind: 'L', entry: '45', ac: 'low', gs: 100, iap: '', tr: '' };   // v1.75: iap / tr for kind 'I'
+    const FP = { rw: 0, kind: 'L', entry: '45', ac: 'low', gs: 100, iap: '', tr: '', rec: 'off', vShape: 'wide', vOver: 'hud' };   // v1.75: iap / tr for kind 'I'; v1.81: video
     try { Object.assign(FP, JSON.parse(localStorage.getItem('mxFly') || '{}')); } catch (e){}
+    FP.rec = 'off';   // v1.81: recording is chosen each time; shape and overlays are remembered
     const saveFP = () => { try { localStorage.setItem('mxFly', JSON.stringify(FP)); } catch (e){} };
     const F = { look: { yaw: 0, pitch: 0 }, on: false, play: false, t: 0, rate: 1, sel: 0, auto: null, cam: 'chase', P: null, last: 0, model: null, prev: null, drag: false };
     const panel = document.createElement('div'); panel.className = 'v3-fp'; panel.hidden = true; box.appendChild(panel);
@@ -1305,10 +1314,14 @@
         ${iapRows(bt)}
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
         <div class="v3-fp-row"><span>${tx('Groundspeed', 'Vel. sobre el suelo')}</span>${bt('gs', 75, '75 kt')}${bt('gs', 100, '100 kt')}${bt('gs', 125, '125 kt')}</div>
+        <div class="v3-fp-row"><span>${tx('Video', 'Video')}</span>${bt('rec', 'off', tx('No video', 'Sin video'))}${bt('rec', 'on', tx('Record a video', 'Grabar un video'))}</div>
+        ${FP.rec === 'on' ? `<div class="v3-fp-row"><span>${tx('Shape', 'Formato')}</span>${bt('vShape', 'wide', tx('16:9 YouTube', '16:9 YouTube'))}${bt('vShape', 'tall', tx('9:16 Shorts', '9:16 Shorts'))}</div>
+        <div class="v3-fp-row"><span>${tx('Overlays', 'Superpuestos')}</span>${bt('vOver', 'hud', tx('With overlays', 'Con superpuestos'))}${bt('vOver', 'clean', tx('Clean map', 'Mapa limpio'))}</div>
+        <p class="v3-fp-note">${tx(`The approach plays at Auto speed and records as it goes, with the views you pick while it flies and the engine sound; at the end you get a ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} video to download. Keep this tab in front while it records.`, `La aproximación se reproduce a velocidad Auto y se graba mientras vuela, con las vistas que elijas y el sonido del motor; al final obtienes un video de ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} para descargar. Mantén esta pestaña al frente mientras graba.`)}</p>` : ''}
         ${warn}<p class="v3-fp-adv">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</p>
         <details class="v3-fp-more"><summary>${tx('How it flies', 'Cómo vuela')}</summary><p class="v3-fp-note">${tx('Calm wind, 30° bank turns. Straight-in: the visual approach\'s 3° path to 50 ft over the threshold. Pattern: from the 45° entry, or crossing midfield at TPA from the other side and turning onto downwind; TPA (1,000 ft AGL) to abeam the threshold, 500 ft AGL starting the turn to final, 50 ft over the threshold. Instrument (US, FAA CIFP): 25° bank turns, the coded fixes, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (or the app\'s own constant angle where none is coded) to the threshold crossing height, and a landing; no minimums. Phase 1 does not fly circling approaches, course reversals (hold-in-lieu, procedure turn) or missed approaches yet. <b>Advisory only:</b> a picture for getting to know the airstrip, not for navigation or training. Terrain and imagery are approximate.', 'Viento en calma, virajes a 30° de inclinación. Directa: la trayectoria de 3° de la aproximación visual hasta 50 ft sobre el umbral. Circuito: desde la entrada a 45°, o cruzando a medio campo a TPA desde el otro lado y virando al tramo a favor del viento; TPA (1,000 ft AGL) hasta el través del umbral, 500 ft AGL al iniciar el viraje a final, 50 ft sobre el umbral. Instrumentos (EE. UU., FAA CIFP): virajes a 25°, los fijos codificados, descenso continuo a o por encima de cada altitud codificada hasta el FAF, luego el ángulo vertical codificado (o uno constante propio de la app si no hay) a la altura de cruce del umbral, y aterrizaje; sin mínimos. La fase 1 aún no vuela aproximaciones en circuito, inversiones de rumbo (espera, viraje de procedimiento) ni aproximaciones frustradas. <b>Solo orientativa:</b> una imagen para conocer la pista, no para navegación ni entrenamiento. Terreno e imágenes son aproximados.')}</p></details>
         ${F.shareUrl ? `<p class="v3-fp-link">${tx('Copy this link:', 'Copia este enlace:')}<input type="text" readonly value="${F.shareUrl.replace(/"/g, '&quot;')}" aria-label="${tx('Link to this approach', 'Enlace a esta aproximación')}"></p>` : ''}
-        <div class="v3-fp-act">${shareFn && anyOk ? `<button type="button" class="share" data-share="1">${tx('Share the approach', 'Compartir la aproximación')}</button>` : ''}<button type="button" class="go" data-go="1"${anyOk ? '' : ' disabled'}>${tx('Fly', 'Volar')}</button><button type="button" data-go="0">${tx('Cancel', 'Cancelar')}</button></div></div>`;
+        <div class="v3-fp-act">${shareFn && anyOk ? `<button type="button" class="share" data-share="1">${tx('Share the approach', 'Compartir la aproximación')}</button>` : ''}<button type="button" class="go" data-go="1"${anyOk ? '' : ' disabled'}>${FP.rec === 'on' ? tx('Fly and record', 'Volar y grabar') : tx('Fly', 'Volar')}</button><button type="button" data-go="0">${tx('Cancel', 'Cancelar')}</button></div></div>`;
     }
     // v1.75 (Wayne, 17-Dec-2026): the instrument approaches for this runway end (FAA CIFP), where to start, and what the app
     // works out for the chosen one: the final's angle and the lowest clearance over the terrain model and FAA obstacles along
@@ -1437,7 +1450,7 @@
     bar.addEventListener('input', e => { if (e.target.type === 'range'){ F.t = +e.target.value / 1000 * F.P.T; F.drag = true; } });
     bar.addEventListener('change', e => { if (e.target.type === 'range') F.drag = false; });
     const syncBar = () => { const r = bar.querySelector('input[type=range]'); if (r && !F.drag) r.value = Math.round(F.t / F.P.T * 1000);
-      const s = bar.querySelector('.v3-ft'); if (s) s.textContent = `${fmtT(F.t)} / ${fmtT(F.P.T)}` + (F.sel ? '' : ' · ' + Math.round(F.rate || 1) + '×');
+      const s = bar.querySelector('.v3-ft'); if (s) s.textContent = `${fmtT(F.t)} / ${fmtT(F.P.T)}` + (F.sel ? '' : ' · ' + Math.round(F.rate || 1) + '×') + (REC.on ? ' · ● REC' : '');
       const pp = bar.querySelector('.pp'); if (pp) pp.textContent = F.play ? '❚❚' : '▶'; };
 
     function setCam(c){
@@ -1533,6 +1546,80 @@
     cfBox.addEventListener('click', e => { const b = e.target.closest('button[data-cf]'); if (!b) return; e.stopPropagation(); cfBox.hidden = true;
       if (b.dataset.cf === 'end'){ flyEnd(); return; } F.play = true; sndInit(); syncBar(); });
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => cfBox.addEventListener(ev, e => e.stopPropagation()));
+    // v1.81 (Wayne): Record a video (from Fly the Route v0.61–v1.02): the 3-D view and, if chosen, the overlays drawn into a 1920×1080
+    // or 1080×1920 canvas with the engine sound, through the browser's MediaRecorder (MP4 where it can, else WebM); download at the end
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const recMsg = document.createElement('div'); recMsg.className = 'v3-recmsg'; recMsg.hidden = true; box.appendChild(recMsg);
+    const recApp = () => data.appName || (document.title || '').split(/\s+[—–-]\s+/)[0] || 'GeezerGeek Pilot';
+    function recStart(){
+      const tall = FP.vShape === 'tall', RW = tall ? 1080 : 1920, RH = tall ? 1920 : 1080;
+      const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+      const mime = window.MediaRecorder && types.find(t => MediaRecorder.isTypeSupported(t));
+      const fail = m => { recMsg.innerHTML = `<b>${m}</b> <button type="button" data-x="ok">OK</button>`; recMsg.hidden = false; };
+      if (!mime){ fail(tx('This browser can\'t record video.', 'Este navegador no puede grabar video.')); return; }
+      const cv = document.createElement('canvas'); cv.width = RW; cv.height = RH; const cx = cv.getContext('2d');
+      const stream = cv.captureStream(30); let dst = null;
+      sndInit(); if (SND.ctx){ try { dst = SND.ctx.createMediaStreamDestination(); SND.master.connect(dst); dst.stream.getAudioTracks().forEach(t => stream.addTrack(t)); } catch (e){ dst = null; } }
+      let mr; try { mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 }); } catch (e){ fail(tx('Couldn\'t start the recording.', 'No se pudo iniciar la grabación.')); return; }
+      const chunks = []; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      const madeBig = !big3; if (madeBig) setBig3(box, true);
+      Object.assign(REC, { on: true, RW, RH, cv, cx, mr, chunks, mime, dst, madeBig, ext: /mp4/.test(mime) ? 'mp4' : 'webm', t0: performance.now(), pausedMs: 0, pauseAt: 0, endT: 0,
+        fade: { dir: 'in', t0: performance.now(), ms: 900 }, black: 1, pr: renderer.getPixelRatio() });
+      renderer.setPixelRatio(1); size();
+      const e = ends()[FP.rw] || {}, what = (F.P && F.P.name) || '';
+      mr.onstop = () => { const blob = new Blob(chunks, { type: mime.split(';')[0] }), url = URL.createObjectURL(blob), d = new Date();
+        const name = `${recApp()} ${data.recName ? data.recName + ' ' : ''}RWY ${e.id || ''} ${what} ${String(d.getDate()).padStart(2, '0')}-${MON[d.getMonth()]}-${d.getFullYear()}${tall ? ' Shorts' : ''}.${REC.ext}`.replace(/[^\w .()-]+/g, ' ').replace(/\s+/g, ' ');
+        recMsg.innerHTML = `<b>${tx('Video ready', 'Video listo')}</b> · ${REC.ext.toUpperCase()}, ${(blob.size / 1048576).toFixed(0)} MB <a class="go" href="${url}" download="${name}">${tx('Download video', 'Descargar video')}</a> <button type="button" data-x="ok">${tx('Close', 'Cerrar')}</button>`; recMsg.hidden = false; };
+      F.t = 0; F.play = true;
+      try { mr.start(1000); } catch (e){ REC.on = false; }
+    }
+    function recStop(){
+      if (!REC.on) return; REC.on = false;
+      try { if (REC.mr.state !== 'inactive') REC.mr.stop(); } catch (e){}
+      if (REC.dst){ try { SND.master.disconnect(REC.dst); } catch (e){} }
+      renderer.setPixelRatio(REC.pr || Math.min(2, window.devicePixelRatio || 1)); size();
+      if (REC.madeBig && big3) setBig3(box, false);
+    }
+    recMsg.addEventListener('click', e => { if (e.target.closest('[data-x]')){ e.stopPropagation(); recMsg.hidden = true; return; }
+      if (e.target.closest('a[download]')){ e.stopPropagation(); setTimeout(() => { recMsg.hidden = true; }, 400); } });
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => recMsg.addEventListener(ev, e => e.stopPropagation()));
+    // each frame while recording: the 3-D view, then the overlays (if chosen), then the fade
+    function recFrame(){
+      const { cx, RW, RH } = REC; cx.drawImage(renderer.domElement, 0, 0, RW, RH);
+      if (FP.vOver === 'hud'){
+        const k = Math.min(RW, RH) / 1080, pad = 24 * k, rr = (x, y, w, h, r) => { cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, r); else cx.rect(x, y, w, h); };
+        if (F.pfd && !F.pfd.el.hidden && REC.box && F.pfd.el.width){ const c = F.pfd.el, q = c.width / box.clientWidth, B = REC.box;   // the PFD's part over the letterboxed view
+          cx.drawImage(c, B.x * q, B.y * q, B.w * q, B.h * q, 0, 0, RW, RH); }
+        cx.fillStyle = 'rgba(244,180,60,.94)'; cx.fillRect(0, 0, RW, 40 * k); cx.fillStyle = '#1a1200'; cx.font = `600 ${20 * k}px "IBM Plex Sans", sans-serif`; cx.textBaseline = 'middle'; cx.textAlign = 'left';
+        cx.fillText(tx('Advisory only · for getting to know the airport · not for navigation or training', 'Solo orientativa · para conocer el aeródromo · no para navegación ni entrenamiento'), pad, 20 * k);
+        const showRead = !fhud.hidden && !fhudT.classList.contains('min');
+        const L = showRead ? fhudT.innerHTML.split(/<br\s*\/?>/i).map(h => { const t = document.createElement('div'); t.innerHTML = h; const b = t.querySelector('b'), sp = t.querySelector('span[style]');
+          return { text: t.textContent, bold: b ? b.textContent : '', col: sp ? sp.style.color : t.querySelector('.mut') ? '#9aa3b1' : '#fff' }; }).filter(l => l.text.trim()) : [];
+        const bCol = (() => { const b = fhudT.querySelector('b'); return b ? getComputedStyle(b).color : '#33d1ff'; })();
+        cx.font = `600 ${22 * k}px "IBM Plex Mono", monospace`;
+        const bw = Math.max(320 * k, ...L.map(l => cx.measureText(l.text).width)) + 2 * pad * .7, lh = 31 * k, bx = RW - pad - bw, by = 40 * k + pad;
+        const mh = !fhud.hidden && mini.width && !mini.hidden ? (bw - 16 * k) * mini.height / mini.width : 0, bh = L.length * lh + 18 * k + (mh ? mh + 12 * k : 0);
+        if (L.length || mh){ rr(bx, by, bw, bh, 14 * k); cx.fillStyle = 'rgba(10,12,16,.72)'; cx.fill();
+          L.forEach((l, i) => { const y = by + 9 * k + lh * (i + .5); let x = bx + pad * .7;
+            if (l.bold && l.text.startsWith(l.bold)){ cx.fillStyle = bCol; cx.fillText(l.bold, x, y); x += cx.measureText(l.bold).width; cx.fillStyle = '#fff'; cx.fillText(l.text.slice(l.bold.length), x, y); }
+            else { cx.fillStyle = l.col; cx.fillText(l.text, x, y); } });
+          if (mh){ const mx = bx + 8 * k, my = by + L.length * lh + 18 * k; cx.save(); rr(mx, my, bw - 16 * k, mh, 9 * k); cx.fillStyle = 'rgba(8,10,14,.92)'; cx.fill(); cx.clip(); cx.drawImage(mini, mx, my, bw - 16 * k, mh); cx.restore(); } }
+        if (!cStrip.hidden && cStrip.textContent){ cx.font = `600 ${22 * k}px "IBM Plex Sans", sans-serif`; const t = cStrip.textContent, w = Math.min(RW - 2 * pad, cx.measureText(t).width + 30 * k);
+          rr((RW - w) / 2, 52 * k, w, 40 * k, 12 * k); cx.fillStyle = '#fff'; cx.fill(); cx.fillStyle = '#10141a'; cx.textAlign = 'center'; cx.fillText(t, RW / 2, 72 * k, w - 20 * k); cx.textAlign = 'left'; }
+        cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = `600 ${18 * k}px "IBM Plex Sans", sans-serif`; cx.textAlign = 'right';
+        cx.fillText('GeezerGeek Pilot · ' + recApp(), RW - pad, RH - pad); cx.textAlign = 'left';
+      }
+      if (REC.black > 0){ cx.fillStyle = `rgba(0,0,0,${Math.min(1, REC.black).toFixed(3)})`; cx.fillRect(0, 0, RW, RH); }
+    }
+    // the recording's timeline: pauses with the flight (a path-conflict card, a tap), fades in at the start and out at the end, then stops
+    function recStep(now){
+      if (!REC.on) return; const mr = REC.mr;
+      if (!REC.endT){ const want = F.play || REC.fade ? 'recording' : 'paused';
+        if (mr.state === 'recording' && want === 'paused'){ mr.pause(); REC.pauseAt = now; } else if (mr.state === 'paused' && want === 'recording'){ mr.resume(); REC.pausedMs += now - REC.pauseAt; } }
+      if (!REC.endT && F.t >= F.P.T){ REC.endT = now; REC.fade = { dir: 'out', t0: now, ms: 1000 }; if (mr.state === 'paused'){ mr.resume(); REC.pausedMs += now - REC.pauseAt; } }
+      if (REC.fade){ const f = Math.min(1, (now - REC.fade.t0) / REC.fade.ms); REC.black = REC.fade.dir === 'out' ? f : 1 - f; if (f >= 1 && REC.fade.dir === 'in') REC.fade = null; }
+      if (REC.endT && now - REC.endT > 1200) recStop();
+    }
     function flyStart(armed){
       F.P = buildFlight(); if (F.P.iap){ F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); } F.auto = autoPlan(F.P); F.cfShown = false; cfBox.hidden = true; cStrip.hidden = true; F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
       if (!armed) sndInit();   // v1.59: armed (shared link): the sound starts in the Fly tap (§8b; iPhone stays silent for an AudioContext made outside a tap)
@@ -1540,10 +1627,11 @@
       F.model = aircraft(FP.ac); scene.add(F.model);
       ctl.hidden = true; hud.hidden = true; bar.hidden = false; fhud.hidden = false; bar.innerHTML = barHtml();
       my.flying = true; box.classList.add('flying'); overlays(); setCam(F.cam || 'chase'); syncBar(); F.last = performance.now(); window.dispatchEvent(new Event('resize'));
+      if (FP.rec === 'on' && !armed) recStart();   // v1.81
     }
     function flyEnd(){
       if (F.armed) disarm();
-      if (!F.on) return; F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
+      if (!F.on) return; if (REC.on) recStop(); F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); F.model = null; }
       bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false; cfBox.hidden = true; cStrip.hidden = true;
       if (F.pfd) F.pfd.show(false); box.classList.remove('pfd'); fhud.style.bottom = '';
@@ -1732,7 +1820,9 @@
       if (obs3d && !LABELS_ON) obs3d.group.children.forEach(c => { if (c.isSprite && c.renderOrder === 10) c.visible = false; });   // v1.65: Labels off hides the distance symbols too
       hud.textContent = `${tx('eye', 'ojo')} ${fmt(camera.position.y / EX * FT)}' MSL${sharp}`;
       { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); north.style.transform = `rotate(${(-Math.atan2(dir.x, -dir.z)) * 180 / Math.PI}deg)`; }
-      renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
+      renderer.render(scene, camera);
+      if (REC.on){ const n = now || performance.now(); recStep(n); if (REC.on) recFrame(); }   // v1.81
+      raf = requestAnimationFrame(loop); };
     loop();
     // v1.57 (Wayne): switching airports mid-flight left the old engine running alongside the new one; closing the view now stops its sound
     my.dispose = () => { try { if (SND.ctx){ SND.ctx.close(); SND.ctx = null; } } catch (e){} cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e){} };
