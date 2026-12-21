@@ -1495,7 +1495,7 @@
     const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
     // the dissolve: the last frame of the old view, kept in a canvas over the 3-D view, fades out over the new one (and into the video)
     const XF = { cv: null, t0: 0, ms: 800, want: null };
-    function camCut(c, fade){ if (fade === false || !F.on){ setCam(c); return; } XF.want = c; }   // the swap itself happens right after the next render
+    function camCut(c, fade){ if (fade === false || !F.on){ setCam(c); if (F.on) syncBar(); return; } XF.want = c; }   // the swap itself happens right after the next render
     function xfAfterRender(now){
       const el = renderer.domElement;
       if (XF.want){ if (!XF.cv){ XF.cv = document.createElement('canvas'); XF.cv.className = 'v3-xf'; Object.assign(XF.cv.style, { position: 'absolute', pointerEvents: 'none', left: 0, top: 0, width: '100%', height: '100%' }); el.after(XF.cv); }
@@ -1531,7 +1531,9 @@
     bar.addEventListener('change', e => { if (e.target.type === 'range') F.drag = false; });
     const syncBar = () => { const r = bar.querySelector('input[type=range]'); if (r && !F.drag) r.value = Math.round(F.t / F.P.T * 1000);
       const s = bar.querySelector('.v3-ft'); if (s) s.textContent = `${fmtT(F.t)} / ${fmtT(F.P.T)}` + (F.sel ? '' : ' · ' + Math.round(F.rate || 1) + '×') + (REC.on ? ' · ● REC' : '');
-      const pp = bar.querySelector('.pp'); if (pp) pp.textContent = F.play ? '❚❚' : '▶'; };
+      const pp = bar.querySelector('.pp'); if (pp) pp.textContent = F.play ? '❚❚' : '▶';
+      bar.querySelectorAll('[data-cam]').forEach(q => { const v = String(q.dataset.cam === F.cam); if (q.getAttribute('aria-pressed') !== v) q.setAttribute('aria-pressed', v); });   // v1.85: a view switched by Auto camera on a scrub shows pressed too
+      { const ab = bar.querySelector('[data-acam]'); if (ab && ab.getAttribute('aria-pressed') !== String(!!F.camAuto)) ab.setAttribute('aria-pressed', String(!!F.camAuto)); } };
 
     function setCam(c){
       F.cam = c; F.snap = true;
