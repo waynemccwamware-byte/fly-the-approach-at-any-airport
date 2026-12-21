@@ -1,4 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.82 (21-Dec-2026, Wayne, KSBS RNAV (GPS) Z video): the path-conflict strip is red with white text, on screen and in the video; in the
+   video the inset map keeps the share of the frame it has on screen (capped at a third of the height) instead of filling the readout's width.
    v1.81 (19-Dec-2026, Wayne): Record a video in the Fly panel (ported from Fly the Route v0.61–v1.02): 16:9 YouTube or 9:16 Shorts, With overlays
    (advisory bar, readout and inset map, PFD in the Pilot view, credit) or Clean map, the engine sound; fades in and out; MP4 where the browser can, else WebM.
    v1.80 (19-Dec-2026, Wayne): runway profile and grading moved to the shared site/ground.js (GGP_GROUND v1.0), the same code Fly the Route now uses; no change in how runways look here.
@@ -1599,14 +1601,20 @@
         const bCol = (() => { const b = fhudT.querySelector('b'); return b ? getComputedStyle(b).color : '#33d1ff'; })();
         cx.font = `600 ${22 * k}px "IBM Plex Mono", monospace`;
         const bw = Math.max(320 * k, ...L.map(l => cx.measureText(l.text).width)) + 2 * pad * .7, lh = 31 * k, bx = RW - pad - bw, by = 40 * k + pad;
-        const mh = !fhud.hidden && mini.width && !mini.hidden ? (bw - 16 * k) * mini.height / mini.width : 0, bh = L.length * lh + 18 * k + (mh ? mh + 12 * k : 0);
+        // v1.82 (Wayne, 21-Dec-2026): the inset map keeps the share of the frame it has on screen (it had been stretched to the readout's width,
+        // about half the 1080p frame's height on a north–south approach), capped at a third of the frame's height; right-aligned under the readout
+        const mOn = !fhud.hidden && mini.width && !mini.hidden && mini.style.visibility !== 'hidden', mr0 = mOn ? mini.getBoundingClientRect() : null;
+        let mw = 0, mh = 0;
+        if (mOn && mr0.width && mr0.height){ const s = RH / ((REC.box && REC.box.h) || box.clientHeight || RH); mw = mr0.width * s; mh = mr0.height * s;
+          const f = Math.min(1, (bw - 16 * k) / mw, RH * .32 / mh); mw *= f; mh *= f; }
+        const bh = L.length * lh + 18 * k + (mh ? mh + 12 * k : 0);
         if (L.length || mh){ rr(bx, by, bw, bh, 14 * k); cx.fillStyle = 'rgba(10,12,16,.72)'; cx.fill();
           L.forEach((l, i) => { const y = by + 9 * k + lh * (i + .5); let x = bx + pad * .7;
             if (l.bold && l.text.startsWith(l.bold)){ cx.fillStyle = bCol; cx.fillText(l.bold, x, y); x += cx.measureText(l.bold).width; cx.fillStyle = '#fff'; cx.fillText(l.text.slice(l.bold.length), x, y); }
             else { cx.fillStyle = l.col; cx.fillText(l.text, x, y); } });
-          if (mh){ const mx = bx + 8 * k, my = by + L.length * lh + 18 * k; cx.save(); rr(mx, my, bw - 16 * k, mh, 9 * k); cx.fillStyle = 'rgba(8,10,14,.92)'; cx.fill(); cx.clip(); cx.drawImage(mini, mx, my, bw - 16 * k, mh); cx.restore(); } }
+          if (mh){ const mx = bx + bw - 8 * k - mw, my = by + L.length * lh + 18 * k; cx.save(); rr(mx, my, mw, mh, 9 * k); cx.fillStyle = 'rgba(8,10,14,.92)'; cx.fill(); cx.clip(); cx.drawImage(mini, mx, my, mw, mh); cx.restore(); } }
         if (!cStrip.hidden && cStrip.textContent){ cx.font = `600 ${22 * k}px "IBM Plex Sans", sans-serif`; const t = cStrip.textContent, w = Math.min(RW - 2 * pad, cx.measureText(t).width + 30 * k);
-          rr((RW - w) / 2, 52 * k, w, 40 * k, 12 * k); cx.fillStyle = '#fff'; cx.fill(); cx.fillStyle = '#10141a'; cx.textAlign = 'center'; cx.fillText(t, RW / 2, 72 * k, w - 20 * k); cx.textAlign = 'left'; }
+          rr((RW - w) / 2, 52 * k, w, 40 * k, 12 * k); cx.fillStyle = '#d32f2f'; cx.fill(); cx.fillStyle = '#fff';   /* v1.82: red, white text (Wayne) */ cx.textAlign = 'center'; cx.fillText(t, RW / 2, 72 * k, w - 20 * k); cx.textAlign = 'left'; }
         cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = `600 ${18 * k}px "IBM Plex Sans", sans-serif`; cx.textAlign = 'right';
         cx.fillText('GeezerGeek Pilot · ' + recApp(), RW - pad, RH - pad); cx.textAlign = 'left';
       }
