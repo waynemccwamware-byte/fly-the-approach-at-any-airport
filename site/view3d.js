@@ -1,5 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
-   v1.84 (21-Dec-2026, Wayne): Orbit swings side to side behind the aircraft, the view within 45° of the course, instead of
+   v1.84 (21-Dec-2026, Wayne): Auto camera never changes view in a turn (a switch moves to 2 s before the roll-in or 1 s
+   after the rollout; the pattern's Pilot shot now starts on base, 2 s before the turn onto final).
+   Orbit swings side to side behind the aircraft, the view within 45° of the course, instead of
    circling (looking back showed the coarser imagery behind); live, in videos and in Auto camera.
    v1.83 (21-Dec-2026, Wayne): Auto camera (Fly panel Camera row: Auto camera / Fixed, on by default; Auto button in the flight bar's
    views): Chase, dissolving to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final; live and in videos.
@@ -1448,7 +1450,7 @@
       let tFin = null;
       if (FL.iap) tFin = A.tFaf;
       else if (FL.straight) tFin = tAt(p => p.toThr <= 2 * NMm);
-      else { const f0 = tAt(p => p.ph === 'final'); if (f0 != null){ const tr = A.turns.find(q => q.t1 >= f0 - 1 && q.t0 <= f0 + 30); tFin = tr ? tr.t0 : f0 + 1; } }   // pattern: Pilot from rolling into the turn onto final (the PFD shows the bank)
+      else { const f0 = tAt(p => p.ph === 'final'); if (f0 != null){ const tr = A.turns.find(q => q.t1 >= f0 - 1 && q.t0 <= f0 + 30); tFin = tr ? tr.t0 - 2 : f0 + 1; } }   // pattern: Pilot from 2 s before rolling into the turn onto final (the PFD shows the bank)
       const red = (FL.cfl || []).filter(c => c.red), hitsCf = (a, b) => red.some(c => b >= c.t - 10 && a <= c.t + 3);
       // Orbit: the straight legs between turns (from 1 s after a turn ends to 2 s before the next rolls in), before the final
       const legs = [], tEnd = tFin != null ? tFin - 2 : tHand - 8; let a = 4;
@@ -1465,7 +1467,13 @@
           if (!c.end) a = Math.max(a, c.t + 3); });
         // Orbit straight into Pilot when the Chase between them would be under 4 s on screen (e.g. a straight-in, or the leg to the FAF)
         if (best && firstP != null && scrT(best.b, firstP) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } }
-      return shots.sort((x, y) => x.t - y.t);
+      // v1.84 (Wayne): no view change in a turn: a switch that would fall in one (or within 2 s before it, while the dissolve
+      // runs) moves to 2 s before the roll-in, or, if that would pass the shot before it, to 1 s after the rollout
+      shots.sort((x, y) => x.t - y.t);
+      for (let i = 1; i < shots.length; i++){ const q = A.turns.find(q => shots[i].t > q.t0 - 2 && shots[i].t < q.t1 + 1);
+        if (q) shots[i].t = q.t0 - 2 > shots[i - 1].t + 1 ? q.t0 - 2 : q.t1 + 1; }
+      shots.sort((x, y) => x.t - y.t);
+      return shots.filter((q, i) => i === 0 || (q.cam !== shots[i - 1].cam && !(i + 1 < shots.length && shots[i + 1].t - q.t < 1)));
     }
     const ORB_A = Math.PI / 4;   // v1.84: Orbit's swing, each side of straight behind
     const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
