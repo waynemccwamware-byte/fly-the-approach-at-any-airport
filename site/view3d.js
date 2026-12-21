@@ -1530,14 +1530,14 @@
       controls.enabled = c !== 'pilot'; controls.minDistance = 12;   // chase and orbit both take drag (rotate) and scroll / pinch (zoom)
       // v1.84 (Wayne, 21-Dec-2026): Orbit no longer circles all the way round. Looking back, the view showed the coarser terrain
       // imagery behind the aircraft, so the camera now swings slowly from side to side behind it, the view kept within 45° of the
-      // course (about 14 s per swing, easing at each end); a drag still turns it, and the swing picks up from there
+      // course (a sway center-left-center-right-center, about 20 s, easing at each side); a drag still turns it, and the swing picks up from there
       controls.autoRotate = false;
       if (!F.orbHook){ F.orbHook = true; controls.addEventListener('start', () => { F.camDrag = true; }); controls.addEventListener('end', () => { F.camDrag = false; F.orbSync = true; }); }
-      F.orbPh = Math.PI / 2; F.orbSync = false;
+      F.orbPh = 0; F.orbSync = false;   // starts straight behind: center, left, center, right, center (Wayne)
       F.look = { yaw: 0, pitch: 0 };   // pilot's view: drag to look around; recentered each time Pilot is chosen
       const s = state(), hz = [Math.sin(s.h), -Math.cos(s.h)];
       controls.target.set(s.x, s.y + 1.5, s.z); F.prev = new THREE.Vector3(s.x, s.y, s.z); F.prevH = s.h;
-      if (c === 'orbit'){ const ta = Math.atan2(Math.cos(s.h), -Math.sin(s.h)) + ORB_A; camera.position.set(s.x + Math.cos(ta) * 66, s.y + 26, s.z + Math.sin(ta) * 66); }   // starts 45° off the tail
+      if (c === 'orbit'){ const ta = Math.atan2(Math.cos(s.h), -Math.sin(s.h)); camera.position.set(s.x + Math.cos(ta) * 66, s.y + 26, s.z + Math.sin(ta) * 66); }   // starts straight behind, higher and farther back than Chase
       else if (c === 'chase') camera.position.set(s.x - hz[0] * 42, s.y + 11, s.z - hz[1] * 42);
       if (c !== 'pilot') controls.update();
     }
@@ -1759,7 +1759,7 @@
         if (F.cam === 'orbit' && !F.camDrag){   // v1.84: the swing behind the aircraft, within ±45° of the course
           const off = camera.position.clone().sub(controls.target), hd = Math.hypot(off.x, off.z), tail = Math.atan2(Math.cos(s.h), -Math.sin(s.h));
           if (F.orbSync){ let d = Math.atan2(off.z, off.x) - tail; d = Math.atan2(Math.sin(d), Math.cos(d)); F.orbPh = Math.asin(Math.max(-1, Math.min(1, d / ORB_A))); F.orbSync = false; }
-          F.orbPh += dt * 2 * Math.PI / 28; const a = tail + ORB_A * Math.sin(F.orbPh);
+          F.orbPh += dt * 2 * Math.PI / 20; const a = tail + ORB_A * Math.sin(F.orbPh);   // a full sway (center-left-center-right-center) in about 20 s
           off.x = hd * Math.cos(a); off.z = hd * Math.sin(a); camera.position.copy(controls.target).add(off); }
         controls.update(); const gy = Y(hAt(camera.position.x, camera.position.z)) + 4; if (camera.position.y < gy) camera.position.y = gy;
         m.scale.setScalar(Math.max(1, camera.position.distanceTo(p) / 220));
