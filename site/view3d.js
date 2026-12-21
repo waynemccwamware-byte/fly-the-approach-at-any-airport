@@ -1436,8 +1436,8 @@
     // v1.83 (Wayne, 21-Dec-2026): Auto camera, live and in videos. Chase by default (start, every turn, around a path conflict, the
     // flare and rollout); a dissolve to Orbit on the longest straight leg before the final that gives at least 8 s on screen at Auto
     // speed (in after the wings are level, out when Auto slows for the next turn); a dissolve to Pilot (PFD) on the final, from the
-    // FAF (instrument), wings level on final (pattern) or 2 NM (straight-in), back to Chase at 0.3 NM. A shot shorter than 6 s
-    // on screen is left out. The shots are in flight time, so a scrub or a jump lands in the right view.
+    // FAF (instrument), the turn onto final (pattern) or 2 NM (straight-in), back to Chase at 0.3 NM. Orbit runs at most ~15 s on
+    // screen; Pilot gives way to Chase around a red path conflict; a shot shorter than 6 s on screen is left out. The shots are in flight time, so a scrub or a jump lands in the right view.
     const scrT = (t0, t1) => { let sum = 0; const P = F.P.P; for (let i = 1; i < P.length; i++){ const a = Math.max(t0, P[i - 1].t), b = Math.min(t1, P[i].t); if (b > a) sum += (b - a) / Math.max(1, autoRate((a + b) / 2)); } return sum; };
     function camPlan(FL, A){
       const P = FL.P, T = FL.T, shots = [{ t: 0, cam: 'chase' }], NMm = NM;
@@ -1452,11 +1452,17 @@
       const legs = [], tEnd = tFin != null ? tFin - 2 : tHand - 8; let a = 4;
       A.turns.concat([{ t0: tEnd + 2, t1: T }]).forEach(q => { const b = Math.min(q.t0 - 2, tEnd); if (b > a) legs.push([a, b]); a = Math.max(a, q.t1 + 1); });
       let best = null; legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 8 && (!best || d > best.d)) best = { a, b, d }; });
-      if (best){ shots.push({ t: best.a, cam: 'orbit' }, { t: best.b, cam: 'chase' }); }
-      if (tFin != null && tFin < tHand){ let a = tFin; red.forEach(c => { if (c.t + 3 > a && c.t - 10 < tHand) a = Math.max(a, c.t + 3); });
-        if (a < tHand && scrT(a, tHand) >= 6){ if (best && a < best.b + .5) a = best.b + .5; shots.push({ t: a, cam: 'pilot' }, { t: tHand, cam: 'chase' });
-          // Orbit straight into Pilot when the Chase between them would be under 4 s on screen (e.g. a straight-in, or the leg to the FAF)
-          if (best && scrT(best.b, a) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } } }
+      if (best){ // at most about 15 s of Orbit on screen (a long instrument leg at 16× would otherwise circle for half a minute)
+        if (best.d > 15){ let t = best.a; const P = FL.P; for (let i = 1; i < P.length && P[i].t < best.b; i++){ if (P[i].t > best.a && scrT(best.a, P[i].t) >= 15){ t = P[i].t; break; } } if (t > best.a) best.b = t; }
+        shots.push({ t: best.a, cam: 'orbit' }, { t: best.b, cam: 'chase' }); }
+      if (tFin != null && tFin < tHand){ let a0 = tFin; if (best && a0 < best.b + .5) a0 = best.b + .5;
+        // Pilot from tFin to tHand, with Chase around each red path conflict (10 s before to 3 s after); pieces under 6 s on screen are left out
+        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0, firstP = null;
+        cuts.concat([{ t: tHand + 10, end: true }]).forEach(c => { const b = c.end ? tHand : Math.min(tHand, c.t - 10);
+          if (b > a && scrT(a, b) >= 6){ shots.push({ t: a, cam: 'pilot' }, { t: b, cam: 'chase' }); if (firstP == null) firstP = a; }
+          if (!c.end) a = Math.max(a, c.t + 3); });
+        // Orbit straight into Pilot when the Chase between them would be under 4 s on screen (e.g. a straight-in, or the leg to the FAF)
+        if (best && firstP != null && scrT(best.b, firstP) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } }
       return shots.sort((x, y) => x.t - y.t);
     }
     window.GGP_CAMDBG = () => ({ plan: F.cplan, turns: F.auto && F.auto.turns, tFaf: F.auto && F.auto.tFaf, tSlow: F.auto && F.auto.tSlow, T: F.P && F.P.T, ph: F.P && F.P.P.filter((q, i, A) => i === 0 || q.ph !== A[i - 1].ph).map(q => [q.ph, +q.t.toFixed(1), +(q.toThr / NM).toFixed(2)]) });   // for checking the plan
