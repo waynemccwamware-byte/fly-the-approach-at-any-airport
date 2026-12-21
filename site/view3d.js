@@ -1465,7 +1465,6 @@
         if (best && firstP != null && scrT(best.b, firstP) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } }
       return shots.sort((x, y) => x.t - y.t);
     }
-    window.GGP_CAMDBG = () => ({ plan: F.cplan, turns: F.auto && F.auto.turns, tFaf: F.auto && F.auto.tFaf, tSlow: F.auto && F.auto.tSlow, T: F.P && F.P.T, ph: F.P && F.P.P.filter((q, i, A) => i === 0 || q.ph !== A[i - 1].ph).map(q => [q.ph, +q.t.toFixed(1), +(q.toThr / NM).toFixed(2)]) });   // for checking the plan
     const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
     // the dissolve: the last frame of the old view, kept in a canvas over the 3-D view, fades out over the new one (and into the video)
     const XF = { cv: null, t0: 0, ms: 800, want: null };
