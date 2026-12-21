@@ -1,4 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.87 (21-Dec-2026, Wayne): Auto camera: each clear stretch gets one fitted Chase-Orbit-Chase-Pilot-Chase in five equal parts (6–20 s,
+   repeating on longer ones; Chase-Orbit-Chase for 18–30 s); Orbit and Pilot only from and back to Chase (≥3 s of Chase between); Orbit
+   starts and ends on the Chase view, with no dissolve, and sways once over its shot, wider the longer it is (3°/s, 15–45°).
    v1.86 (21-Dec-2026, Wayne, preview): in videos the readout's text shrinks to the inset map's width; box and map share one width.
    v1.85 (21-Dec-2026, Wayne): Auto camera rotates on long clear stretches (Chase ~8 s, Orbit ~12 s, Chase ~8 s, Pilot ~8 s, repeating;
    only stretches of 20 s or more on screen); a flight with none keeps the one Orbit on its longest straight leg.
@@ -1463,40 +1466,51 @@
       // Orbit: the straight legs between turns (from 1 s after a turn ends to 2 s before the next rolls in), before the final
       const legs = [], tEnd = tFin != null ? tFin - 2 : tHand - 8; let a = 4;
       A.turns.concat([{ t0: tEnd + 2, t1: T }]).forEach(q => { const b = Math.min(q.t0 - 2, tEnd); if (b > a) legs.push([a, b]); a = Math.max(a, q.t1 + 1); });
-      // v1.85 (Wayne): on every clear stretch of at least 20 s on screen, a rotation: Chase ~8 s, Orbit sway ~12 s, Chase ~8 s,
-      // Pilot ~8 s, and again while the stretch lasts (ending in Chase, at least 4 s before the stretch ends); conflict windows split a stretch
+      // v1.87 (Wayne, 21-Dec-2026): each clear stretch (conflict windows split one) gets one fitted sequence, Chase-Orbit-Chase-Pilot-Chase,
+      // in five equal parts of 6–20 s on screen (a longer stretch repeats it, sharing the Chases); 18–30 s gets Chase-Orbit-Chase in thirds;
+      // shorter stays in Chase. No Pilot part ending within 20 s of the final's own Pilot shot (it stays Chase).
       const segs = []; legs.forEach(([a, b]) => { let x = a; red.filter(c => c.t + 3 > a && c.t - 10 < b).sort((p, q) => p.t - q.t).forEach(c => { if (c.t - 10 > x) segs.push([x, c.t - 10]); x = Math.max(x, c.t + 3); }); if (b > x) segs.push([x, b]); });
-      const CYC = [['chase', 8], ['orbit', 12], ['chase', 8], ['pilot', 8]]; let rot = 0, lastRotEnd = null;
-      segs.forEach(([a, b]) => { if (scrT(a, b) < 20) return; let t = a, i = 0;
-        for (;;){ const [cam, d] = CYC[i % 4], e = adv(t, d, b); if (e == null) break;
-          if (cam !== 'chase'){ if (adv(e, 4, b) == null) break; if (cam === 'pilot' && tFin != null && scrT(e, tFin) < 20){ t = e; i++; continue; }   /* no Pilot burst just before the final's own Pilot shot */ shots.push({ t, cam }, { t: e, cam: 'chase' }); rot++; lastRotEnd = e; }
-          t = e; i++; } });
-      // with no long stretch (a pattern, a short approach): the one Orbit on the longest straight leg, as before
-      let best = null; if (!rot) legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 8 && (!best || d > best.d)) best = { a, b, d }; });
-      if (best){ // at most about 15 s of Orbit on screen (a long instrument leg at 16× would otherwise circle for half a minute)
-        if (best.d > 15){ let t = best.a; const P = FL.P; for (let i = 1; i < P.length && P[i].t < best.b; i++){ if (P[i].t > best.a && scrT(best.a, P[i].t) >= 15){ t = P[i].t; break; } } if (t > best.a) best.b = t; }
-        shots.push({ t: best.a, cam: 'orbit' }, { t: best.b, cam: 'chase' }); }
-      if (tFin != null && tFin < tHand){ let a0 = tFin; if (best && a0 < best.b + .5) a0 = best.b + .5; if (lastRotEnd != null && a0 < lastRotEnd + .5) a0 = lastRotEnd + .5;
+      let rot = 0, lastEnd = null;
+      const pushSeq = (a, b, seq) => { const d = scrT(a, b) / seq.length; let t = a;
+        seq.forEach((cam, i) => { const e = i === seq.length - 1 ? b : (adv(t, d, b) ?? b);
+          if (cam !== 'chase' && !(cam === 'pilot' && tFin != null && scrT(e, tFin) < 20)){ shots.push({ t, cam }, { t: e, cam: 'chase' }); rot++; lastEnd = e; }
+          t = e; }); };
+      segs.forEach(([a, b]) => { const L = scrT(a, b);
+        if (L >= 30){ const k = Math.max(1, Math.ceil((L / 20 - 1) / 4)), seq = ['chase']; for (let i = 0; i < k; i++) seq.push('orbit', 'chase', 'pilot', 'chase'); pushSeq(a, b, seq); }
+        else if (L >= 18) pushSeq(a, b, ['chase', 'orbit', 'chase']); });
+      // with no such stretch (a pattern, a short approach): one Orbit on the longest straight leg, at least 2 s of Chase before and after, at most 20 s
+      if (!rot){ let best = null; legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 10 && (!best || d > best.d)) best = { a, b, d }; });
+        if (best){ const len = Math.min(20, best.d - 4), o0 = adv(best.a, (best.d - len) / 2, best.b), o1 = o0 != null ? adv(o0, len, best.b) : null;
+          if (o0 != null && o1 != null){ shots.push({ t: o0, cam: 'orbit' }, { t: o1, cam: 'chase' }); lastEnd = o1; } } }
+      if (tFin != null && tFin < tHand){ let a0 = tFin; if (lastEnd != null) a0 = Math.max(a0, adv(lastEnd, 3, tHand) ?? tHand);   // at least 3 s of Chase before Pilot
         // Pilot from tFin to tHand, with Chase around each red path conflict (10 s before to 3 s after); pieces under 6 s on screen are left out
-        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0, firstP = null;
+        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0;
         cuts.concat([{ t: tHand + 10, end: true }]).forEach(c => { const b = c.end ? tHand : Math.min(tHand, c.t - 10);
-          if (b > a && scrT(a, b) >= 6){ shots.push({ t: a, cam: 'pilot' }, { t: b, cam: 'chase' }); if (firstP == null) firstP = a; }
-          if (!c.end) a = Math.max(a, c.t + 3); });
-        // Orbit straight into Pilot when the Chase between them would be under 4 s on screen (e.g. a straight-in, or the leg to the FAF)
-        if (best && firstP != null && scrT(best.b, firstP) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } }
+          if (b > a && scrT(a, b) >= 6) shots.push({ t: a, cam: 'pilot' }, { t: b, cam: 'chase' });
+          if (!c.end) a = Math.max(a, c.t + 3); }); }
       // v1.84 (Wayne): no view change in a turn: a switch that would fall in one (or within 2 s before it, while the dissolve
       // runs) moves to 2 s before the roll-in, or, if that would pass the shot before it, to 1 s after the rollout
       shots.sort((x, y) => x.t - y.t);
       for (let i = 1; i < shots.length; i++){ const q = A.turns.find(q => shots[i].t > q.t0 - 2 && shots[i].t < q.t1 + 1);
         if (q) shots[i].t = q.t0 - 2 > shots[i - 1].t + 1 ? q.t0 - 2 : q.t1 + 1; }
       shots.sort((x, y) => x.t - y.t);
-      return shots.filter((q, i) => i === 0 || (q.cam !== shots[i - 1].cam && !(i + 1 < shots.length && shots[i + 1].t - q.t < 1)));
+      // v1.87: Orbit and Pilot only ever come from Chase and go back to Chase, with at least 3 s of Chase on screen between them
+      const out = [shots[0]];
+      for (let i = 1; i < shots.length; i++){ const q = shots[i], L = out[out.length - 1];
+        if (q.cam === L.cam) continue;
+        if (q.cam !== 'chase' && (L.cam !== 'chase' || (out.length > 1 && scrT(L.t, q.t) < 3))) continue;
+        out.push(q); }
+      out.S = Sat; return out;
     }
     const ORB_A = Math.PI / 4;   // v1.84: Orbit's swing, each side of straight behind
     const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
     // the dissolve: the last frame of the old view, kept in a canvas over the 3-D view, fades out over the new one (and into the video)
     const XF = { cv: null, t0: 0, ms: 800, want: null };
-    function camCut(c, fade){ if (fade === false || !F.on){ setCam(c); if (F.on) syncBar(); return; } XF.want = c; }   // the swap itself happens right after the next render
+    function camCut(c, fade){
+      if (F.on && F.camAuto && ((F.cam === 'chase' && c === 'orbit') || (F.cam === 'orbit' && c === 'chase'))){   // v1.87: one continuous camera move, no dissolve
+        if (c === 'chase'){ const off = camera.position.clone().sub(controls.target), hd = Math.hypot(off.x, off.z), s = state(), tail = Math.atan2(Math.cos(s.h), -Math.sin(s.h)); off.x = hd * Math.cos(tail); off.z = hd * Math.sin(tail); camera.position.copy(controls.target).add(off); }
+        F.cam = c; controls.autoRotate = false; F.orbBlend = 0; syncBar(); return; }
+      if (fade === false || !F.on){ setCam(c); if (F.on) syncBar(); return; } XF.want = c; }   // the swap itself happens right after the next render
     function xfAfterRender(now){
       const el = renderer.domElement;
       if (XF.want){ if (!XF.cv){ XF.cv = document.createElement('canvas'); XF.cv.className = 'v3-xf'; Object.assign(XF.cv.style, { position: 'absolute', pointerEvents: 'none', left: 0, top: 0, width: '100%', height: '100%' }); el.after(XF.cv); }
@@ -1557,7 +1571,7 @@
       F.look = { yaw: 0, pitch: 0 };   // pilot's view: drag to look around; recentered each time Pilot is chosen
       const s = state(), hz = [Math.sin(s.h), -Math.cos(s.h)];
       controls.target.set(s.x, s.y + 1.5, s.z); F.prev = new THREE.Vector3(s.x, s.y, s.z); F.prevH = s.h;
-      if (c === 'orbit' && F.camAuto){ const ta = Math.atan2(Math.cos(s.h), -Math.sin(s.h)); camera.position.set(s.x + Math.cos(ta) * 66, s.y + 26, s.z + Math.sin(ta) * 66); }   // Auto: starts straight behind, higher and farther back than Chase
+      if (c === 'orbit' && F.camAuto){ camera.position.set(s.x - hz[0] * 42, s.y + 11, s.z - hz[1] * 42); F.orbBlend = 1; }   // v1.87: Auto camera's Orbit is the Chase view, swaying   // Auto: starts straight behind, higher and farther back than Chase
       else if (c === 'orbit') camera.position.set(s.x + Math.cos(s.h) * 70, s.y + 28, s.z + Math.sin(s.h) * 70);   // by hand: from the side, circling
       else if (c === 'chase') camera.position.set(s.x - hz[0] * 42, s.y + 11, s.z - hz[1] * 42);
       if (c !== 'pilot') controls.update();
@@ -1779,11 +1793,13 @@
         if (F.cam === 'chase' && F.prevH != null){ const off = camera.position.clone().sub(controls.target).applyAxisAngle(V3(0, 1, 0), -(s.h - F.prevH)); camera.position.copy(controls.target).add(off); }
         F.prevH = s.h;
         const sway = F.cam === 'orbit' && F.camAuto; controls.autoRotate = F.cam === 'orbit' && !F.camAuto;   // Auto on/off in Orbit switches between the sway and the full circle
-        if (sway && !F.swayOn) F.orbSync = true; F.swayOn = sway;
-        if (sway && !F.camDrag){   // v1.84: Auto camera's sway behind the aircraft, within ±45° of the course
+        if (sway && !F.swayOn) F.orbBlend = 1; F.swayOn = sway; if (F.orbSync){ F.orbBlend = 1; F.orbSync = false; }
+        if (sway && !F.camDrag){   // v1.87: one full sway (center-left-center-right-center) over the Orbit shot, in screen time; ±3° per second of the shot, 15–45°
           const off = camera.position.clone().sub(controls.target), hd = Math.hypot(off.x, off.z), tail = Math.atan2(Math.cos(s.h), -Math.sin(s.h));
-          if (F.orbSync){ let d = Math.atan2(off.z, off.x) - tail; d = Math.atan2(Math.sin(d), Math.cos(d)); F.orbPh = Math.asin(Math.max(-1, Math.min(1, d / ORB_A))); F.orbSync = false; }
-          F.orbPh += dt * 2 * Math.PI / 20; const a = tail + ORB_A * Math.sin(F.orbPh);   // a full sway (center-left-center-right-center) in about 20 s
+          let a = tail; const P = F.cplan, S = P && P.S; let k0 = -1; if (P) P.forEach((q, i) => { if (F.t >= q.t) k0 = i; });
+          if (S && k0 >= 0 && P[k0].cam === 'orbit'){ const t0 = P[k0].t, t1 = k0 + 1 < P.length ? P[k0 + 1].t : F.P.T, d = Math.max(.5, S(t1) - S(t0)), f = Math.max(0, Math.min(1, (S(F.t) - S(t0)) / d));
+            a = tail + rad(Math.max(15, Math.min(45, 3 * d))) * Math.sin(2 * Math.PI * f); }
+          if (F.orbBlend > 0){ let cur = Math.atan2(off.z, off.x), dd = Math.atan2(Math.sin(a - cur), Math.cos(a - cur)); a = cur + dd * Math.min(1, dt * 4); F.orbBlend -= dt; }   // eases in after a drag or a jump
           off.x = hd * Math.cos(a); off.z = hd * Math.sin(a); camera.position.copy(controls.target).add(off); }
         controls.update(); const gy = Y(hAt(camera.position.x, camera.position.z)) + 4; if (camera.position.y < gy) camera.position.y = gy;
         m.scale.setScalar(Math.max(1, camera.position.distanceTo(p) / 220));
