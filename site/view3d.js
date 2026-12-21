@@ -1,4 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.85 (21-Dec-2026, Wayne): Auto camera rotates on long clear stretches (Chase ~8 s, Orbit ~12 s, Chase ~8 s, Pilot ~8 s, repeating;
+   only stretches of 20 s or more on screen); a flight with none keeps the one Orbit on its longest straight leg.
    v1.84 (21-Dec-2026, Wayne): in Auto camera, Orbit sways behind the aircraft (center-left-center-right-center, the view within
    45° of the course) instead of circling; Orbit picked by hand still circles all the way round. Auto camera never changes view in a turn (a switch moves to 2 s before the roll-in or 1 s
    after the rollout; the pattern's Pilot shot now starts on base, 2 s before the turn onto final).
@@ -1323,7 +1325,7 @@
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
         <div class="v3-fp-row"><span>${tx('Groundspeed', 'Vel. sobre el suelo')}</span>${bt('gs', 75, '75 kt')}${bt('gs', 100, '100 kt')}${bt('gs', 125, '125 kt')}</div>
         <div class="v3-fp-row"><span>${tx('Camera', 'Cámara')}</span>${bt('acam', 'auto', tx('Auto camera', 'Cámara auto'))}${bt('acam', 'fixed', tx('Fixed', 'Fija'))}</div>
-        ${FP.acam === 'auto' ? `<p class="v3-fp-note">${tx('Auto camera: Chase, with a dissolve to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final. Tap Chase, Orbit or Pilot while flying to take over; Auto in the flight bar hands it back.', 'Cámara auto: Seguir, con una transición a Orbitar en el tramo recto más largo y a Piloto en la final, de vuelta a Seguir en la final corta. Toca Seguir, Orbitar o Piloto en vuelo para tomar el control; Auto en la barra lo devuelve.')}</p>` : ''}
+        ${FP.acam === 'auto' ? `<p class="v3-fp-note">${tx('Auto camera: mostly Chase, with dissolves to short Orbit and Pilot views on long straight legs (or one Orbit on a pattern) and to Pilot on the final, back to Chase on short final. Tap Chase, Orbit or Pilot while flying to take over; Auto in the flight bar hands it back.', 'Cámara auto: casi siempre Seguir, con transiciones breves a Orbitar y Piloto en los tramos rectos largos (o una a Orbitar en el circuito) y a Piloto en la final, de vuelta a Seguir en la final corta. Toca Seguir, Orbitar o Piloto en vuelo para tomar el control; Auto en la barra lo devuelve.')}</p>` : ''}
         <div class="v3-fp-row"><span>${tx('Video', 'Video')}</span>${bt('rec', 'off', tx('No video', 'Sin video'))}${bt('rec', 'on', tx('Record a video', 'Grabar un video'))}</div>
         ${FP.rec === 'on' ? `<div class="v3-fp-row"><span>${tx('Shape', 'Formato')}</span>${bt('vShape', 'wide', tx('16:9 YouTube', '16:9 YouTube'))}${bt('vShape', 'tall', tx('9:16 Shorts', '9:16 Shorts'))}</div>
         <div class="v3-fp-row"><span>${tx('Overlays', 'Superpuestos')}</span>${bt('vOver', 'hud', tx('With overlays', 'Con superpuestos'))}${bt('vOver', 'clean', tx('Clean map', 'Mapa limpio'))}</div>
@@ -1445,6 +1447,11 @@
     const scrT = (t0, t1) => { let sum = 0; const P = F.P.P; for (let i = 1; i < P.length; i++){ const a = Math.max(t0, P[i - 1].t), b = Math.min(t1, P[i].t); if (b > a) sum += (b - a) / Math.max(1, autoRate((a + b) / 2)); } return sum; };
     function camPlan(FL, A){
       const P = FL.P, T = FL.T, shots = [{ t: 0, cam: 'chase' }], NMm = NM;
+      // screen time, summed once along the flight (v1.85): scrT(a, b) and adv(t, d, end) = when d more seconds on screen have passed
+      const CUM = [0]; for (let i = 1; i < P.length; i++) CUM.push(CUM[i - 1] + (P[i].t - P[i - 1].t) / Math.max(1, autoRate((P[i].t + P[i - 1].t) / 2)));
+      const Sat = t => { let lo = 0, hi = P.length - 1; if (t <= P[0].t) return 0; if (t >= P[hi].t) return CUM[hi]; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (P[m].t <= t) lo = m; else hi = m; } const f = (t - P[lo].t) / ((P[hi].t - P[lo].t) || 1); return CUM[lo] + (CUM[hi] - CUM[lo]) * f; };
+      const scrT = (a, b) => Math.max(0, Sat(b) - Sat(a));
+      const adv = (t, d, end) => { const goal = Sat(t) + d; if (Sat(end) < goal) return null; let lo = t, hi = end; for (let k = 0; k < 30; k++){ const m = (lo + hi) / 2; if (Sat(m) < goal) lo = m; else hi = m; } return hi; };
       const tAt = f => { const p = P.find(f); return p ? p.t : null; };
       const tHand = tAt(p => p.ph === 'flare' || p.ph === 'rollout' || (p.ph === 'final' && p.toThr <= .3 * NMm)) ?? T;
       let tFin = null;
@@ -1455,11 +1462,20 @@
       // Orbit: the straight legs between turns (from 1 s after a turn ends to 2 s before the next rolls in), before the final
       const legs = [], tEnd = tFin != null ? tFin - 2 : tHand - 8; let a = 4;
       A.turns.concat([{ t0: tEnd + 2, t1: T }]).forEach(q => { const b = Math.min(q.t0 - 2, tEnd); if (b > a) legs.push([a, b]); a = Math.max(a, q.t1 + 1); });
-      let best = null; legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 8 && (!best || d > best.d)) best = { a, b, d }; });
+      // v1.85 (Wayne): on every clear stretch of at least 20 s on screen, a rotation: Chase ~8 s, Orbit sway ~12 s, Chase ~8 s,
+      // Pilot ~8 s, and again while the stretch lasts (ending in Chase, at least 4 s before the stretch ends); conflict windows split a stretch
+      const segs = []; legs.forEach(([a, b]) => { let x = a; red.filter(c => c.t + 3 > a && c.t - 10 < b).sort((p, q) => p.t - q.t).forEach(c => { if (c.t - 10 > x) segs.push([x, c.t - 10]); x = Math.max(x, c.t + 3); }); if (b > x) segs.push([x, b]); });
+      const CYC = [['chase', 8], ['orbit', 12], ['chase', 8], ['pilot', 8]]; let rot = 0, lastRotEnd = null;
+      segs.forEach(([a, b]) => { if (scrT(a, b) < 20) return; let t = a, i = 0;
+        for (;;){ const [cam, d] = CYC[i % 4], e = adv(t, d, b); if (e == null) break;
+          if (cam !== 'chase'){ if (adv(e, 4, b) == null) break; shots.push({ t, cam }, { t: e, cam: 'chase' }); rot++; lastRotEnd = e; }
+          t = e; i++; } });
+      // with no long stretch (a pattern, a short approach): the one Orbit on the longest straight leg, as before
+      let best = null; if (!rot) legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 8 && (!best || d > best.d)) best = { a, b, d }; });
       if (best){ // at most about 15 s of Orbit on screen (a long instrument leg at 16× would otherwise circle for half a minute)
         if (best.d > 15){ let t = best.a; const P = FL.P; for (let i = 1; i < P.length && P[i].t < best.b; i++){ if (P[i].t > best.a && scrT(best.a, P[i].t) >= 15){ t = P[i].t; break; } } if (t > best.a) best.b = t; }
         shots.push({ t: best.a, cam: 'orbit' }, { t: best.b, cam: 'chase' }); }
-      if (tFin != null && tFin < tHand){ let a0 = tFin; if (best && a0 < best.b + .5) a0 = best.b + .5;
+      if (tFin != null && tFin < tHand){ let a0 = tFin; if (best && a0 < best.b + .5) a0 = best.b + .5; if (lastRotEnd != null && a0 < lastRotEnd + .5) a0 = lastRotEnd + .5;
         // Pilot from tFin to tHand, with Chase around each red path conflict (10 s before to 3 s after); pieces under 6 s on screen are left out
         const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0, firstP = null;
         cuts.concat([{ t: tHand + 10, end: true }]).forEach(c => { const b = c.end ? tHand : Math.min(tHand, c.t - 10);
