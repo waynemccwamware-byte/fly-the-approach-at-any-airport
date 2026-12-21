@@ -1,4 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.88 (21-Dec-2026, Wayne, from Fly the Route): a moving sharp patch rides ahead of the aircraft beyond the field's sharp
+   rings and squares (zoom 15/14/13 by height; 4 NM, 8 NM on computers), feathered, built over several frames, with its tiles
+   prefetched along the path; imagery tiles decoded off the main thread.
    v1.87 (21-Dec-2026, Wayne): Auto camera: each clear stretch gets one fitted Chase-Orbit-Chase-Pilot-Chase in five equal parts (6–20 s,
    repeating on longer ones; Chase-Orbit-Chase for 18–30 s); Orbit and Pilot only from and back to Chase (≥3 s of Chase between); Orbit
    starts and ends on the Chase view, with no dissolve, and sways once over its shot, wider the longer it is (3°/s, 15–45°).
@@ -11,6 +14,8 @@
    (Looking back had shown the coarser imagery behind the aircraft.)
    v1.83 (21-Dec-2026, Wayne): Auto camera (Fly panel Camera row: Auto camera / Fixed, on by default; Auto button in the flight bar's
    views): Chase, dissolving to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final; live and in videos.
+   v1.88 (21-Dec-2026, Wayne): a moving sharp patch with prefetch beyond the field's sharp rings (from Fly the Route); Auto camera
+   Pilot shots at most 5 s on screen (a third of their slot at most; the final's Pilot is its last 5 s); the readout moves below the red strip.
    v1.82 (21-Dec-2026, Wayne, KSBS RNAV (GPS) Z video): the path-conflict strip is red with white text, on screen and in the video; in the
    video the inset map keeps the share of the frame it has on screen (capped at a third of the height) instead of filling the readout's width.
    v1.81 (19-Dec-2026, Wayne): Record a video in the Fly panel (ported from Fly the Route v0.61–v1.02): 16:9 YouTube or 9:16 Shorts, With overlays
@@ -120,7 +125,8 @@
   }
   function imageTile(z, x, y){
     const k = z + '/' + x + '/' + y; if (IT.has(k)) return IT.get(k);
-    const p = new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => { IT.delete(k); ok(null); }; im.src = `${ESRI}${z}/${y}/${x}`; });
+    const p = new Promise(ok => { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async';   // v1.88: decoded off the main thread before use
+      im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).then(() => ok(im), () => ok(im)); }; im.onerror = () => { IT.delete(k); ok(null); }; im.src = `${ESRI}${z}/${y}/${x}`; });
     IT.set(k, p); return p;
   }
   async function pool(items, n, fn, onEach){ const out = new Array(items.length); let i = 0, done = 0;
@@ -294,6 +300,12 @@
     if (my.OUT && my.outL){ gradeSetup(base); addRing(my.OUT, my.outL); }
     const BI = rings.length;
     addRing(my.R0, base);
+    // v1.88: a rectangle of the base (and outer) ring can be hidden while the moving sharp patch covers it (see "moving sharp patch" below)
+    const PHOLE = { value: new THREE.Vector4(1, 1, -1, -1) };
+    const holeSh = sh => { sh.uniforms.uPHole = PHOLE;
+      sh.vertexShader = 'varying vec2 vPHxz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPHxz = position.xz;');
+      sh.fragmentShader = 'uniform vec4 uPHole;\nvarying vec2 vPHxz;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n if (vPHxz.x > uPHole.x && vPHxz.x < uPHole.z && vPHxz.y > uPHole.y && vPHxz.y < uPHole.w) discard;'); };
+    rings.slice(0, BI + 1).forEach(r => { r.mesh.material.onBeforeCompile = holeSh; r.mesh.material.needsUpdate = true; });
 
     // ---------- drawing helpers ----------
     const basic = (color, opacity = 1, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, side: THREE.DoubleSide, depthWrite: opacity >= 1, ...extra });
@@ -1473,7 +1485,7 @@
       let rot = 0, lastEnd = null;
       const pushSeq = (a, b, seq) => { const d = scrT(a, b) / seq.length; let t = a;
         seq.forEach((cam, i) => { const e = i === seq.length - 1 ? b : (adv(t, d, b) ?? b);
-          if (cam !== 'chase' && !(cam === 'pilot' && tFin != null && scrT(e, tFin) < 20)){ shots.push({ t, cam }, { t: e, cam: 'chase' }); rot++; lastEnd = e; }
+          if (cam !== 'chase' && !(cam === 'pilot' && tFin != null && scrT(e, tFin) < 20)){ let t0 = t, t1 = e; if (cam === 'pilot'){ const len = Math.min(5, d / 3); t0 = adv(t, (d - len) / 2, e) ?? t; t1 = adv(t0, len, e) ?? e; } shots.push({ t: t0, cam }, { t: t1, cam: 'chase' }); rot++; lastEnd = t1; }
           t = e; }); };
       segs.forEach(([a, b]) => { const L = scrT(a, b);
         if (L >= 30){ const k = Math.max(1, Math.ceil((L / 20 - 1) / 4)), seq = ['chase']; for (let i = 0; i < k; i++) seq.push('orbit', 'chase', 'pilot', 'chase'); pushSeq(a, b, seq); }
@@ -1484,10 +1496,11 @@
           if (o0 != null && o1 != null){ shots.push({ t: o0, cam: 'orbit' }, { t: o1, cam: 'chase' }); lastEnd = o1; } } }
       if (tFin != null && tFin < tHand){ let a0 = tFin; if (lastEnd != null) a0 = Math.max(a0, adv(lastEnd, 3, tHand) ?? tHand);   // at least 3 s of Chase before Pilot
         // Pilot from tFin to tHand, with Chase around each red path conflict (10 s before to 3 s after); pieces under 6 s on screen are left out
-        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0;
+        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0; let pcs = null;
         cuts.concat([{ t: tHand + 10, end: true }]).forEach(c => { const b = c.end ? tHand : Math.min(tHand, c.t - 10);
-          if (b > a && scrT(a, b) >= 6) shots.push({ t: a, cam: 'pilot' }, { t: b, cam: 'chase' });
-          if (!c.end) a = Math.max(a, c.t + 3); }); }
+          if (b > a && scrT(a, b) >= 3) pcs = [a, b];
+          if (!c.end) a = Math.max(a, c.t + 3); });
+        if (pcs){ const L = scrT(pcs[0], pcs[1]); const p0 = L > 5 ? (adv(pcs[0], L - 5, pcs[1]) ?? pcs[0]) : pcs[0]; shots.push({ t: p0, cam: 'pilot' }, { t: pcs[1], cam: 'chase' }); } }
       // v1.84 (Wayne): no view change in a turn: a switch that would fall in one (or within 2 s before it, while the dissolve
       // runs) moves to 2 s before the roll-in, or, if that would pass the shot before it, to 1 s after the rollout
       shots.sort((x, y) => x.t - y.t);
@@ -1641,6 +1654,10 @@
       F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); F.auto = autoPlan(F.P); F.cplan = camPlan(F.P, F.auto); bar.innerHTML = barHtml(); syncBar(); overlays(); };
     const cfBox = document.createElement('div'); cfBox.className = 'v3-arm v3-cf'; cfBox.hidden = true; box.appendChild(cfBox);
     const cStrip = document.createElement('div'); cStrip.className = 'v3-cstrip'; cStrip.hidden = true; box.appendChild(cStrip);
+    // v1.88 (Wayne, iPhone): the red strip never covers the readout: where they overlap, the readout moves down below the strip
+    const fitHud = () => { fhud.style.marginTop = ''; if (cStrip.hidden || fhud.hidden) return;
+      const a = cStrip.getBoundingClientRect(), b = fhud.getBoundingClientRect();
+      if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) fhud.style.marginTop = Math.ceil(a.bottom + 6 - b.top) + 'px'; };
     function cfShow(c){
       cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${esc(c.note)}</div>
         <button type="button" class="go" data-cf="go">▶ ${tx('Continue', 'Continuar')}</button> <button type="button" class="end" data-cf="end">${tx('End', 'Terminar')}</button>
@@ -1741,10 +1758,11 @@
       ctl.hidden = true; hud.hidden = true; bar.hidden = false; fhud.hidden = false; bar.innerHTML = barHtml();
       my.flying = true; box.classList.add('flying'); overlays(); setCam(F.camAuto ? camAt(0) : (F.cam || 'chase')); syncBar(); F.last = performance.now(); window.dispatchEvent(new Event('resize'));
       if (FP.rec === 'on' && !armed) recStart();   // v1.81
+      if (my.detStart) my.detStart();   // v1.88: moving sharp patch and its prefetch
     }
     function flyEnd(){
       if (F.armed) disarm();
-      if (!F.on) return; if (REC.on) recStop(); XF.want = null; if (XF.cv) XF.cv.style.display = 'none'; F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
+      if (!F.on) return; if (my.detEnd) my.detEnd(); if (REC.on) recStop(); XF.want = null; if (XF.cv) XF.cv.style.display = 'none'; F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); F.model = null; }
       bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false; cfBox.hidden = true; cStrip.hidden = true;
       if (F.pfd) F.pfd.show(false); box.classList.remove('pfd'); fhud.style.bottom = '';
@@ -1769,8 +1787,8 @@
       if (F.camAuto && F.cplan && !XF.want){ const w = camAt(F.t); if (w !== F.cam) camCut(w, !F.drag && Math.abs(F.t - t0c) < 5); }   // v1.83: Auto camera; a scrub cuts without a dissolve
       const cf1 = (F.P.cfl || []).find(c => c.red);
       if (cf1){ if (!F.cfShown && F.play && !F.drag && t0c < cf1.t && F.t >= cf1.t){ F.t = cf1.t; F.play = false; F.cfShown = true; cfShow(cf1); }
-        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } } }
-      const s = state(), m = F.model;
+        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } fitHud(); F.hudCam = F.cam; } else if (on && F.hudCam !== F.cam){ F.hudCam = F.cam; requestAnimationFrame(fitHud); } }
+      const s = state(), m = F.model; if (my.detStep) my.detStep(s);   // v1.88: moving sharp patch
       m.position.set(s.x, s.y, s.z); m.rotation.set(s.pitch, -s.h, -s.bank);
       { // v1.32: flaps, ailerons, elevator, prop, lights, attitude display
         const U = m.userData, fd = U.flapDeg, ev = F.P.ev; let a = 0;
@@ -1934,6 +1952,100 @@
     my.applyPre();
 
     let raf = 0;
+    // ---------- v1.88 (Wayne, 21-Dec-2026; from Fly the Route v1.18–v1.42): moving sharp patch ----------
+    // Outside the sharp rings and squares around the field, the ground was the base ring's zoom 12 (~30 m a pixel), soft on instrument
+    // approaches' initial legs and long finals. While flying, a square of sharp imagery rides just ahead of the aircraft along the
+    // path: zoom 15 below 2,500 ft AGL (4 NM across; 8 NM on computers), zoom 14 to 6,000 ft, 13 above; terrain two zooms coarser.
+    // Its outer 15% fades into the base ring; it is not drawn over the field's own sharper rings and squares; it is built over
+    // several frames (phones: at most 1,536 px). The tiles it will need along the path are prefetched into the browser's cache when
+    // the flight starts (phones: the next 15 NM, 2 at a time), and the prefetch follows a jump.
+    const DETK = PHONE ? 1 : 2, detHS = z => 2 * NM * 2 ** (15 - z) * DETK, DET = { cur: null, busy: false };
+    const SKIP = { value: Array.from({ length: 40 }, () => new THREE.Vector4(1, 1, -1, -1)) };   // the field's sharper rings and squares: the patch isn't drawn there
+    const skipSh = sh => { sh.uniforms.uSkip = SKIP;
+      sh.vertexShader = 'varying vec2 vSKxz;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSKxz = position.xz;');
+      sh.fragmentShader = 'uniform vec4 uSkip[40];\nvarying vec2 vSKxz;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n for (int q = 0; q < 40; q++) if (vSKxz.x > uSkip[q].x && vSKxz.x < uSkip[q].z && vSKxz.y > uSkip[q].y && vSKxz.y < uSkip[q].w) discard;'); };
+    const skipSync = () => { const L = []; rings.slice(BI + 1).forEach(r => { const o = r.off || [0, 0]; L.push([o[0] - r.half + r.cell, o[1] - r.half + r.cell, o[0] + r.half - r.cell, o[1] + r.half - r.cell]); });
+      for (let i = 0; i < 40; i++){ const q = L[i]; if (q) SKIP.value[i].set(q[0], q[1], q[2], q[3]); else SKIP.value[i].set(1, 1, -1, -1); } };
+    const zFor = p => { const agl = (p.alt - p.gnd) * FT; return agl < 2500 ? 15 : agl < 6000 ? 14 : 13; };
+    const atS = sv => { const P = F.P.P; let lo = 0, hi = P.length - 1; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (P[m].s <= sv) lo = m; else hi = m; } return P[lo]; };
+    const bbOf = (cx, cz, HS) => { const L = [toLL(cx - HS, cz - HS), toLL(cx + HS, cz - HS), toLL(cx - HS, cz + HS), toLL(cx + HS, cz + HS)];
+      return { n: Math.max(...L.map(q => q[0])), s: Math.min(...L.map(q => q[0])), w: Math.min(...L.map(q => q[1])), e: Math.max(...L.map(q => q[1])) }; };
+    const tileList = (bb, z) => { const [x0, y0] = merc(bb.n, bb.w, z), [x1, y1] = merc(bb.s, bb.e, z), r = { tx0: Math.floor(x0), ty0: Math.floor(y0), tx1: Math.floor(x1), ty1: Math.floor(y1), list: [] };
+      for (let y = r.ty0; y <= r.ty1; y++) for (let x = r.tx0; x <= r.tx1; x++) r.list.push([x, y]); return r; };
+    const inField = (cx, cz, HS) => Math.max(Math.abs(cx), Math.abs(cz)) + HS <= RINGS[1].half;   // wholly inside the middle ring: nothing to add
+    const nextFrame = () => new Promise(ok => requestAnimationFrame(() => ok()));
+    async function detBuild(cx, cz, z){
+      const HS = detHS(z), r = [cx - HS, cz - HS, cx + HS, cz + HS], bb = bbOf(cx, cz, HS);
+      const I = tileList(bb, z), ims = await pool(I.list, 8, ([x, y]) => imageTile(z, x, y));
+      if (!my.alive) return null;
+      const W = (I.tx1 - I.tx0 + 1) * 256, Hh = (I.ty1 - I.ty0 + 1) * 256, K = Math.min(1, (PHONE ? 1536 : MAXPX) / Math.max(W, Hh)), cv = document.createElement('canvas');
+      cv.width = Math.round(W * K); cv.height = Math.round(Hh * K); const g = cv.getContext('2d'); g.fillStyle = '#6b6252'; g.fillRect(0, 0, cv.width, cv.height);
+      for (let i = 0; i < I.list.length; i++){ const [x, y] = I.list[i]; if (ims[i]) g.drawImage(ims[i], (x - I.tx0) * 256 * K, (y - I.ty0) * 256 * K, 256 * K + 1, 256 * K + 1); if (i % 8 === 7){ await nextFrame(); if (!my.alive) return null; } }
+      if (PHONE) I.list.forEach(([x, y]) => IT.delete(z + '/' + x + '/' + y));
+      const tz = Math.max(10, z - 2), T = tileList(bb, tz), tt = await pool(T.list, 6, ([x, y]) => terrainTile(tz, x, y)), TM = {};
+      T.list.forEach(([x, y], i) => { TM[x + '/' + y] = tt[i]; });
+      const elevM = (lat, lon) => { const [fx, fy] = merc(lat, lon, tz), tx = Math.floor(fx), ty = Math.floor(fy), t = TM[tx + '/' + ty]; if (!t) return null;
+        const px = (fx - tx) * t.w - .5, py = (fy - ty) * t.h - .5, i = Math.max(0, Math.min(t.w - 2, Math.floor(px))), j = Math.max(0, Math.min(t.h - 2, Math.floor(py)));
+        const u = Math.max(0, Math.min(1, px - i)), v = Math.max(0, Math.min(1, py - j)), q = (a, b) => t.a[b * t.w + a];
+        return q(i,j)*(1-u)*(1-v) + q(i+1,j)*u*(1-v) + q(i,j+1)*(1-u)*v + q(i+1,j+1)*u*v; };
+      await nextFrame(); if (!my.alive) return null;
+      const cell = (PHONE ? 45 : 30) * 2 ** (15 - z) * DETK, n = Math.ceil(2 * HS / cell) + 1, st = 2 * HS / (n - 1), BW = .12 * 2 * HS, FW = .15 * 2 * HS;
+      const ps = new Float32Array(n * n * 3), pu = new Float32Array(n * n * 2), pc = new Float32Array(n * n * 4).fill(1), span = [I.tx1 - I.tx0 + 1, I.ty1 - I.ty0 + 1];
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++){
+        const x = r[0] + i * st, zz = r[1] + j * st, k = j * n + i, ll = toLL(x, zz), hc = hAt(x, zz), ef = Math.min(i, n - 1 - i, j, n - 1 - j) * st;
+        const w = Math.min(1, ef / BW), hf = elevM(ll[0], ll[1]), h = hf == null ? hc : hc + w * (hf - hc);
+        ps[k*3] = x; ps[k*3+1] = Y(h) + .3; ps[k*3+2] = zz;
+        const f = Math.min(1, ef / FW); pc[k*4+3] = f * f * (3 - 2 * f);
+        const [mx, my2] = merc(ll[0], ll[1], z); pu[k*2] = (mx - I.tx0) / span[0]; pu[k*2+1] = 1 - (my2 - I.ty0) / span[1]; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(ps, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(pu, 2)); geo.setAttribute('color', new THREE.BufferAttribute(pc, 4));
+      { const idx = []; for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++){ const q = j * n + i; idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } geo.setIndex(idx); }
+      geo.computeVertexNormals();
+      const t = freeOnUpload(new THREE.CanvasTexture(cv)); t.anisotropy = aniso;
+      const mat = new THREE.MeshLambertMaterial({ map: t, vertexColors: true, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+      mat.onBeforeCompile = skipSh;
+      const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 1; scene.add(mesh);
+      return { mesh, mat, r, c: [cx, cz], HS, z, fw: FW, cell: st, ex: EX };
+    }
+    const detDrop = q => { if (!q) return; scene.remove(q.mesh); q.mesh.geometry.dispose(); if (q.mat.map) q.mat.map.dispose(); q.mat.dispose(); };
+    const detClear = () => { detDrop(DET.cur); DET.cur = null; PHOLE.value.set(1, 1, -1, -1); };
+    function detTick(s){
+      if (DET.cur && DET.cur.ex !== EX) detClear();   // the relief changed: rebuild at the new height
+      if (DET.busy || !my.alive || !F.P) return;
+      const z = zFor(s), HS = detHS(z), a = atS(Math.min(F.P.P[F.P.P.length - 1].s, s.s + .9 * HS)), cur = DET.cur;
+      if (inField(a.x, a.z, HS)){ if (cur) detClear(); return; }
+      if (cur && cur.z === z && Math.hypot(a.x - cur.c[0], a.z - cur.c[1]) < .4 * HS) return;
+      if (cur && cur.z !== z && Math.hypot(a.x - cur.c[0], a.z - cur.c[1]) < .5 * HS && Math.abs((s.alt - s.gnd) * FT - (cur.z === 15 ? 2500 : 6000)) < 300) return;
+      DET.busy = true; skipSync();
+      detBuild(a.x, a.z, z).then(q => { if (!q){ DET.busy = false; return; }
+        const t0 = performance.now(), fade = () => { if (!my.alive) return; const f = Math.min(1, (performance.now() - t0) / 600); q.mat.opacity = f;
+          if (f < 1){ requestAnimationFrame(fade); return; }
+          q.mat.polygonOffsetFactor = q.mat.polygonOffsetUnits = -1; q.mat.needsUpdate = true;
+          const old = DET.cur; DET.cur = q; detDrop(old); const e = q.fw + q.cell; PHOLE.value.set(q.r[0] + e, q.r[1] + e, q.r[2] - e, q.r[3] - e); DET.busy = false; };
+        fade(); }).catch(() => { DET.busy = false; });
+    }
+    const PFX = { list: null, i: 0, busy: 0, on: false, lastS: null };
+    function preList(){
+      const L = [], seen = new Set(), P = F.P.P, end = P[P.length - 1].s;
+      for (let sv = 0; sv <= end; sv += .5 * NM){
+        const p = atS(sv), z = zFor(p), HS = detHS(z), a = atS(Math.min(end, sv + .9 * HS)); if (inField(a.x, a.z, HS)) continue;
+        const bb = bbOf(a.x, a.z, HS);
+        tileList(bb, z).list.forEach(([x, y]) => { const k = 'i' + z + '/' + x + '/' + y; if (!seen.has(k)){ seen.add(k); L.push({ s: sv, u: `${ESRI}${z}/${y}/${x}` }); } });
+        const tz = Math.max(10, z - 2); tileList(bb, tz).list.forEach(([x, y]) => { const k = 't' + tz + '/' + x + '/' + y; if (!seen.has(k)){ seen.add(k); L.push({ s: sv, u: `/.netlify/functions/terrain?z=${tz}&x=${x}&y=${y}` }); } });
+      }
+      return L;
+    }
+    function preTick(sNow){
+      if (!PFX.on || !PFX.list) return;
+      if (PFX.lastS != null && Math.abs(sNow - PFX.lastS) > NM){ let k = PFX.list.findIndex(it => it.s >= sNow - .5 * NM); if (k < 0) k = PFX.list.length; if (k > PFX.i || sNow < PFX.lastS) PFX.i = k; }
+      PFX.lastS = sNow; const ahead = PHONE ? 15 * NM : Infinity;
+      while (PFX.busy < (PHONE ? 2 : 6) && PFX.i < PFX.list.length){
+        const it = PFX.list[PFX.i]; if (it.s < sNow - 2 * NM){ PFX.i++; continue; } if (it.s > sNow + ahead) break;
+        PFX.i++; PFX.busy++; fetch(it.u, { mode: 'cors', credentials: 'omit' }).then(r => r.ok ? r.blob() : null).catch(() => {}).finally(() => { PFX.busy--; });
+      }
+    }
+    my.detStart = () => { detClear(); PFX.list = preList(); PFX.i = 0; PFX.busy = 0; PFX.lastS = null; PFX.on = !/[?&]pre=0\b/.test(location.search); };
+    my.detEnd = () => { PFX.on = false; detClear(); };
+    my.detStep = s => { preTick(s.s); detTick(s); };
     const loop = (now) => { if (!my.alive) return;
       if (F.on) flyStep(now || performance.now());
       else { controls.update(); const g = Y(hAt(camera.position.x, camera.position.z)) + 8; if (camera.position.y < g) camera.position.y = g; }   // never under the ground
