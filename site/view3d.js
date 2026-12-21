@@ -1,4 +1,7 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.86 (21-Dec-2026, Wayne, preview): in videos the readout's text shrinks to the inset map's width; box and map share one width.
+   v1.85 (21-Dec-2026, Wayne): Auto camera rotates on long clear stretches (Chase ~8 s, Orbit ~12 s, Chase ~8 s, Pilot ~8 s, repeating;
+   only stretches of 20 s or more on screen); a flight with none keeps the one Orbit on its longest straight leg.
    v1.84 (21-Dec-2026, Wayne): in Auto camera, Orbit sways behind the aircraft (center-left-center-right-center, the view within
    45° of the course) instead of circling; Orbit picked by hand still circles all the way round. Auto camera never changes view in a turn (a switch moves to 2 s before the roll-in or 1 s
    after the rollout; the pattern's Pilot shot now starts on base, 2 s before the turn onto final).
@@ -1323,7 +1326,7 @@
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
         <div class="v3-fp-row"><span>${tx('Groundspeed', 'Vel. sobre el suelo')}</span>${bt('gs', 75, '75 kt')}${bt('gs', 100, '100 kt')}${bt('gs', 125, '125 kt')}</div>
         <div class="v3-fp-row"><span>${tx('Camera', 'Cámara')}</span>${bt('acam', 'auto', tx('Auto camera', 'Cámara auto'))}${bt('acam', 'fixed', tx('Fixed', 'Fija'))}</div>
-        ${FP.acam === 'auto' ? `<p class="v3-fp-note">${tx('Auto camera: Chase, with a dissolve to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final. Tap Chase, Orbit or Pilot while flying to take over; Auto in the flight bar hands it back.', 'Cámara auto: Seguir, con una transición a Orbitar en el tramo recto más largo y a Piloto en la final, de vuelta a Seguir en la final corta. Toca Seguir, Orbitar o Piloto en vuelo para tomar el control; Auto en la barra lo devuelve.')}</p>` : ''}
+        ${FP.acam === 'auto' ? `<p class="v3-fp-note">${tx('Auto camera: mostly Chase, with dissolves to short Orbit and Pilot views on long straight legs (or one Orbit on a pattern) and to Pilot on the final, back to Chase on short final. Tap Chase, Orbit or Pilot while flying to take over; Auto in the flight bar hands it back.', 'Cámara auto: casi siempre Seguir, con transiciones breves a Orbitar y Piloto en los tramos rectos largos (o una a Orbitar en el circuito) y a Piloto en la final, de vuelta a Seguir en la final corta. Toca Seguir, Orbitar o Piloto en vuelo para tomar el control; Auto en la barra lo devuelve.')}</p>` : ''}
         <div class="v3-fp-row"><span>${tx('Video', 'Video')}</span>${bt('rec', 'off', tx('No video', 'Sin video'))}${bt('rec', 'on', tx('Record a video', 'Grabar un video'))}</div>
         ${FP.rec === 'on' ? `<div class="v3-fp-row"><span>${tx('Shape', 'Formato')}</span>${bt('vShape', 'wide', tx('16:9 YouTube', '16:9 YouTube'))}${bt('vShape', 'tall', tx('9:16 Shorts', '9:16 Shorts'))}</div>
         <div class="v3-fp-row"><span>${tx('Overlays', 'Superpuestos')}</span>${bt('vOver', 'hud', tx('With overlays', 'Con superpuestos'))}${bt('vOver', 'clean', tx('Clean map', 'Mapa limpio'))}</div>
@@ -1445,6 +1448,11 @@
     const scrT = (t0, t1) => { let sum = 0; const P = F.P.P; for (let i = 1; i < P.length; i++){ const a = Math.max(t0, P[i - 1].t), b = Math.min(t1, P[i].t); if (b > a) sum += (b - a) / Math.max(1, autoRate((a + b) / 2)); } return sum; };
     function camPlan(FL, A){
       const P = FL.P, T = FL.T, shots = [{ t: 0, cam: 'chase' }], NMm = NM;
+      // screen time, summed once along the flight (v1.85): scrT(a, b) and adv(t, d, end) = when d more seconds on screen have passed
+      const CUM = [0]; for (let i = 1; i < P.length; i++) CUM.push(CUM[i - 1] + (P[i].t - P[i - 1].t) / Math.max(1, autoRate((P[i].t + P[i - 1].t) / 2)));
+      const Sat = t => { let lo = 0, hi = P.length - 1; if (t <= P[0].t) return 0; if (t >= P[hi].t) return CUM[hi]; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (P[m].t <= t) lo = m; else hi = m; } const f = (t - P[lo].t) / ((P[hi].t - P[lo].t) || 1); return CUM[lo] + (CUM[hi] - CUM[lo]) * f; };
+      const scrT = (a, b) => Math.max(0, Sat(b) - Sat(a));
+      const adv = (t, d, end) => { const goal = Sat(t) + d; if (Sat(end) < goal) return null; let lo = t, hi = end; for (let k = 0; k < 30; k++){ const m = (lo + hi) / 2; if (Sat(m) < goal) lo = m; else hi = m; } return hi; };
       const tAt = f => { const p = P.find(f); return p ? p.t : null; };
       const tHand = tAt(p => p.ph === 'flare' || p.ph === 'rollout' || (p.ph === 'final' && p.toThr <= .3 * NMm)) ?? T;
       let tFin = null;
@@ -1455,11 +1463,20 @@
       // Orbit: the straight legs between turns (from 1 s after a turn ends to 2 s before the next rolls in), before the final
       const legs = [], tEnd = tFin != null ? tFin - 2 : tHand - 8; let a = 4;
       A.turns.concat([{ t0: tEnd + 2, t1: T }]).forEach(q => { const b = Math.min(q.t0 - 2, tEnd); if (b > a) legs.push([a, b]); a = Math.max(a, q.t1 + 1); });
-      let best = null; legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 8 && (!best || d > best.d)) best = { a, b, d }; });
+      // v1.85 (Wayne): on every clear stretch of at least 20 s on screen, a rotation: Chase ~8 s, Orbit sway ~12 s, Chase ~8 s,
+      // Pilot ~8 s, and again while the stretch lasts (ending in Chase, at least 4 s before the stretch ends); conflict windows split a stretch
+      const segs = []; legs.forEach(([a, b]) => { let x = a; red.filter(c => c.t + 3 > a && c.t - 10 < b).sort((p, q) => p.t - q.t).forEach(c => { if (c.t - 10 > x) segs.push([x, c.t - 10]); x = Math.max(x, c.t + 3); }); if (b > x) segs.push([x, b]); });
+      const CYC = [['chase', 8], ['orbit', 12], ['chase', 8], ['pilot', 8]]; let rot = 0, lastRotEnd = null;
+      segs.forEach(([a, b]) => { if (scrT(a, b) < 20) return; let t = a, i = 0;
+        for (;;){ const [cam, d] = CYC[i % 4], e = adv(t, d, b); if (e == null) break;
+          if (cam !== 'chase'){ if (adv(e, 4, b) == null) break; if (cam === 'pilot' && tFin != null && scrT(e, tFin) < 20){ t = e; i++; continue; }   /* no Pilot burst just before the final's own Pilot shot */ shots.push({ t, cam }, { t: e, cam: 'chase' }); rot++; lastRotEnd = e; }
+          t = e; i++; } });
+      // with no long stretch (a pattern, a short approach): the one Orbit on the longest straight leg, as before
+      let best = null; if (!rot) legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 8 && (!best || d > best.d)) best = { a, b, d }; });
       if (best){ // at most about 15 s of Orbit on screen (a long instrument leg at 16× would otherwise circle for half a minute)
         if (best.d > 15){ let t = best.a; const P = FL.P; for (let i = 1; i < P.length && P[i].t < best.b; i++){ if (P[i].t > best.a && scrT(best.a, P[i].t) >= 15){ t = P[i].t; break; } } if (t > best.a) best.b = t; }
         shots.push({ t: best.a, cam: 'orbit' }, { t: best.b, cam: 'chase' }); }
-      if (tFin != null && tFin < tHand){ let a0 = tFin; if (best && a0 < best.b + .5) a0 = best.b + .5;
+      if (tFin != null && tFin < tHand){ let a0 = tFin; if (best && a0 < best.b + .5) a0 = best.b + .5; if (lastRotEnd != null && a0 < lastRotEnd + .5) a0 = lastRotEnd + .5;
         // Pilot from tFin to tHand, with Chase around each red path conflict (10 s before to 3 s after); pieces under 6 s on screen are left out
         const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0, firstP = null;
         cuts.concat([{ t: tHand + 10, end: true }]).forEach(c => { const b = c.end ? tHand : Math.min(tHand, c.t - 10);
@@ -1479,7 +1496,7 @@
     const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
     // the dissolve: the last frame of the old view, kept in a canvas over the 3-D view, fades out over the new one (and into the video)
     const XF = { cv: null, t0: 0, ms: 800, want: null };
-    function camCut(c, fade){ if (fade === false || !F.on){ setCam(c); return; } XF.want = c; }   // the swap itself happens right after the next render
+    function camCut(c, fade){ if (fade === false || !F.on){ setCam(c); if (F.on) syncBar(); return; } XF.want = c; }   // the swap itself happens right after the next render
     function xfAfterRender(now){
       const el = renderer.domElement;
       if (XF.want){ if (!XF.cv){ XF.cv = document.createElement('canvas'); XF.cv.className = 'v3-xf'; Object.assign(XF.cv.style, { position: 'absolute', pointerEvents: 'none', left: 0, top: 0, width: '100%', height: '100%' }); el.after(XF.cv); }
@@ -1515,7 +1532,9 @@
     bar.addEventListener('change', e => { if (e.target.type === 'range') F.drag = false; });
     const syncBar = () => { const r = bar.querySelector('input[type=range]'); if (r && !F.drag) r.value = Math.round(F.t / F.P.T * 1000);
       const s = bar.querySelector('.v3-ft'); if (s) s.textContent = `${fmtT(F.t)} / ${fmtT(F.P.T)}` + (F.sel ? '' : ' · ' + Math.round(F.rate || 1) + '×') + (REC.on ? ' · ● REC' : '');
-      const pp = bar.querySelector('.pp'); if (pp) pp.textContent = F.play ? '❚❚' : '▶'; };
+      const pp = bar.querySelector('.pp'); if (pp) pp.textContent = F.play ? '❚❚' : '▶';
+      bar.querySelectorAll('[data-cam]').forEach(q => { const v = String(q.dataset.cam === F.cam); if (q.getAttribute('aria-pressed') !== v) q.setAttribute('aria-pressed', v); });   // v1.85: a view switched by Auto camera on a scrub shows pressed too
+      { const ab = bar.querySelector('[data-acam]'); if (ab && ab.getAttribute('aria-pressed') !== String(!!F.camAuto)) ab.setAttribute('aria-pressed', String(!!F.camAuto)); } };
 
     function setCam(c){
       F.cam = c; F.snap = true;
@@ -1669,20 +1688,21 @@
         const L = showRead ? fhudT.innerHTML.split(/<br\s*\/?>/i).map(h => { const t = document.createElement('div'); t.innerHTML = h; const b = t.querySelector('b'), sp = t.querySelector('span[style]');
           return { text: t.textContent, bold: b ? b.textContent : '', col: sp ? sp.style.color : t.querySelector('.mut') ? '#9aa3b1' : '#fff' }; }).filter(l => l.text.trim()) : [];
         const bCol = (() => { const b = fhudT.querySelector('b'); return b ? getComputedStyle(b).color : '#33d1ff'; })();
-        cx.font = `600 ${22 * k}px "IBM Plex Mono", monospace`;
-        const bw = Math.max(320 * k, ...L.map(l => cx.measureText(l.text).width)) + 2 * pad * .7, lh = 31 * k, bx = RW - pad - bw, by = 40 * k + pad;
-        // v1.82 (Wayne, 21-Dec-2026): the inset map keeps the share of the frame it has on screen (it had been stretched to the readout's width,
-        // about half the 1080p frame's height on a north–south approach), capped at a third of the frame's height; right-aligned under the readout
-        const mOn = !fhud.hidden && mini.width && !mini.hidden && mini.style.visibility !== 'hidden', mr0 = mOn ? mini.getBoundingClientRect() : null;
-        let mw = 0, mh = 0;
-        if (mOn && mr0.width && mr0.height){ const s = RH / ((REC.box && REC.box.h) || box.clientHeight || RH); mw = mr0.width * s; mh = mr0.height * s;
-          const f = Math.min(1, (bw - 16 * k) / mw, RH * .32 / mh); mw *= f; mh *= f; }
+        // v1.86 (Wayne, 21-Dec-2026): the readout's text shrinks (to 15–22 px at 1080p) so it is no wider than the inset map under it,
+        // and box and map share one width: the map keeps its on-screen share of the frame, capped at a third of the frame's height
+        let mw = 0, mh = 0; const mOn = !fhud.hidden && mini.width && !mini.hidden && mini.style.visibility !== 'hidden', mr0 = mOn ? mini.getBoundingClientRect() : null;
+        if (mOn && mr0.width && mr0.height){ const s = RH / ((REC.box && REC.box.h) || box.clientHeight || RH); mw = mr0.width * s; mh = mr0.height * s; const f = Math.min(1, RH * .32 / mh, RW * .3 / mw); mw *= f; mh *= f; }
+        let fs = 22 * k; cx.font = `600 ${fs}px "IBM Plex Mono", monospace`; const tw0 = Math.max(...L.map(l => cx.measureText(l.text).width), 0);
+        if (mw && tw0 > mw - 2 * pad * .7 + 16 * k) fs = Math.max(15 * k, fs * (mw - 2 * pad * .7 + 16 * k) / tw0);
+        cx.font = `600 ${fs}px "IBM Plex Mono", monospace`;
+        const tw = Math.max(...L.map(l => cx.measureText(l.text).width), 0), bw = Math.max(mw ? mw + 16 * k : 320 * k, tw + 2 * pad * .7), lh = fs * 1.41, bx = RW - pad - bw, by = 40 * k + pad;
+        if (mw && bw - 16 * k > mw){ const g = Math.min((bw - 16 * k) / mw, RH * .32 / mh); mw *= g; mh *= g; }   // the map fills the box's width where the height cap allows
         const bh = L.length * lh + 18 * k + (mh ? mh + 12 * k : 0);
         if (L.length || mh){ rr(bx, by, bw, bh, 14 * k); cx.fillStyle = 'rgba(10,12,16,.72)'; cx.fill();
           L.forEach((l, i) => { const y = by + 9 * k + lh * (i + .5); let x = bx + pad * .7;
             if (l.bold && l.text.startsWith(l.bold)){ cx.fillStyle = bCol; cx.fillText(l.bold, x, y); x += cx.measureText(l.bold).width; cx.fillStyle = '#fff'; cx.fillText(l.text.slice(l.bold.length), x, y); }
             else { cx.fillStyle = l.col; cx.fillText(l.text, x, y); } });
-          if (mh){ const mx = bx + bw - 8 * k - mw, my = by + L.length * lh + 18 * k; cx.save(); rr(mx, my, mw, mh, 9 * k); cx.fillStyle = 'rgba(8,10,14,.92)'; cx.fill(); cx.clip(); cx.drawImage(mini, mx, my, mw, mh); cx.restore(); } }
+          if (mh){ const mx = bx + (bw - mw) / 2, my = by + L.length * lh + 18 * k; cx.save(); rr(mx, my, mw, mh, 9 * k); cx.fillStyle = 'rgba(8,10,14,.92)'; cx.fill(); cx.clip(); cx.drawImage(mini, mx, my, mw, mh); cx.restore(); } }
         if (!cStrip.hidden && cStrip.textContent){ cx.font = `600 ${22 * k}px "IBM Plex Sans", sans-serif`; const t = cStrip.textContent, w = Math.min(RW - 2 * pad, cx.measureText(t).width + 30 * k);
           rr((RW - w) / 2, 52 * k, w, 40 * k, 12 * k); cx.fillStyle = '#d32f2f'; cx.fill(); cx.fillStyle = '#fff';   /* v1.82: red, white text (Wayne) */ cx.textAlign = 'center'; cx.fillText(t, RW / 2, 72 * k, w - 20 * k); cx.textAlign = 'left'; }
         cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = `600 ${18 * k}px "IBM Plex Sans", sans-serif`; cx.textAlign = 'right';
