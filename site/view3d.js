@@ -1,4 +1,8 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.83 (21-Dec-2026, Wayne): Auto camera (Fly panel Camera row: Auto camera / Fixed, on by default; Auto button in the flight bar's
+   views): Chase, dissolving to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final; live and in videos.
+   v1.82 (21-Dec-2026, Wayne, KSBS RNAV (GPS) Z video): the path-conflict strip is red with white text, on screen and in the video; in the
+   video the inset map keeps the share of the frame it has on screen (capped at a third of the height) instead of filling the readout's width.
    v1.81 (19-Dec-2026, Wayne): Record a video in the Fly panel (ported from Fly the Route v0.61–v1.02): 16:9 YouTube or 9:16 Shorts, With overlays
    (advisory bar, readout and inset map, PFD in the Pilot view, credit) or Clean map, the engine sound; fades in and out; MP4 where the browser can, else WebM.
    v1.80 (19-Dec-2026, Wayne): runway profile and grading moved to the shared site/ground.js (GGP_GROUND v1.0), the same code Fly the Route now uses; no change in how runways look here.
@@ -781,7 +785,7 @@
     // flown at a chosen groundspeed (calm wind), with 30° bank turns, a flare and rollout. Chase, orbit and pilot's views.
     // Advisory only: a picture for getting to know the airstrip, not navigation or training.
     const KT = 0.514444, G0 = 9.80665, TAN3 = Math.tan(rad(3));
-    const FP = { rw: 0, kind: 'L', entry: '45', ac: 'low', gs: 100, iap: '', tr: '', rec: 'off', vShape: 'wide', vOver: 'hud' };   // v1.75: iap / tr for kind 'I'; v1.81: video
+    const FP = { rw: 0, kind: 'L', entry: '45', ac: 'low', gs: 100, iap: '', tr: '', rec: 'off', vShape: 'wide', vOver: 'hud', acam: 'auto' };   // v1.83: acam = Auto camera (on by default, remembered)   // v1.75: iap / tr for kind 'I'; v1.81: video
     try { Object.assign(FP, JSON.parse(localStorage.getItem('mxFly') || '{}')); } catch (e){}
     FP.rec = 'off';   // v1.81: recording is chosen each time; shape and overlays are remembered
     const saveFP = () => { try { localStorage.setItem('mxFly', JSON.stringify(FP)); } catch (e){} };
@@ -1314,10 +1318,12 @@
         ${iapRows(bt)}
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
         <div class="v3-fp-row"><span>${tx('Groundspeed', 'Vel. sobre el suelo')}</span>${bt('gs', 75, '75 kt')}${bt('gs', 100, '100 kt')}${bt('gs', 125, '125 kt')}</div>
+        <div class="v3-fp-row"><span>${tx('Camera', 'Cámara')}</span>${bt('acam', 'auto', tx('Auto camera', 'Cámara auto'))}${bt('acam', 'fixed', tx('Fixed', 'Fija'))}</div>
+        ${FP.acam === 'auto' ? `<p class="v3-fp-note">${tx('Auto camera: Chase, with a dissolve to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final. Tap Chase, Orbit or Pilot while flying to take over; Auto in the flight bar hands it back.', 'Cámara auto: Seguir, con una transición a Orbitar en el tramo recto más largo y a Piloto en la final, de vuelta a Seguir en la final corta. Toca Seguir, Orbitar o Piloto en vuelo para tomar el control; Auto en la barra lo devuelve.')}</p>` : ''}
         <div class="v3-fp-row"><span>${tx('Video', 'Video')}</span>${bt('rec', 'off', tx('No video', 'Sin video'))}${bt('rec', 'on', tx('Record a video', 'Grabar un video'))}</div>
         ${FP.rec === 'on' ? `<div class="v3-fp-row"><span>${tx('Shape', 'Formato')}</span>${bt('vShape', 'wide', tx('16:9 YouTube', '16:9 YouTube'))}${bt('vShape', 'tall', tx('9:16 Shorts', '9:16 Shorts'))}</div>
         <div class="v3-fp-row"><span>${tx('Overlays', 'Superpuestos')}</span>${bt('vOver', 'hud', tx('With overlays', 'Con superpuestos'))}${bt('vOver', 'clean', tx('Clean map', 'Mapa limpio'))}</div>
-        <p class="v3-fp-note">${tx(`The approach plays at Auto speed and records as it goes, with the views you pick while it flies and the engine sound; at the end you get a ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} video to download. Keep this tab in front while it records.`, `La aproximación se reproduce a velocidad Auto y se graba mientras vuela, con las vistas que elijas y el sonido del motor; al final obtienes un video de ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} para descargar. Mantén esta pestaña al frente mientras graba.`)}</p>` : ''}
+        <p class="v3-fp-note">${tx(`The approach plays at Auto speed and records as it goes, with the camera views (Auto camera or the ones you pick) and the engine sound; at the end you get a ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} video to download. Keep this tab in front while it records.`, `La aproximación se reproduce a velocidad Auto y se graba mientras vuela, con las vistas de cámara (cámara auto o las que elijas) y el sonido del motor; al final obtienes un video de ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} para descargar. Mantén esta pestaña al frente mientras graba.`)}</p>` : ''}
         ${warn}<p class="v3-fp-adv">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</p>
         <details class="v3-fp-more"><summary>${tx('How it flies', 'Cómo vuela')}</summary><p class="v3-fp-note">${tx('Calm wind, 30° bank turns. Straight-in: the visual approach\'s 3° path to 50 ft over the threshold. Pattern: from the 45° entry, or crossing midfield at TPA from the other side and turning onto downwind; TPA (1,000 ft AGL) to abeam the threshold, 500 ft AGL starting the turn to final, 50 ft over the threshold. Instrument (US, FAA CIFP): 25° bank turns, the coded fixes, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (or the app\'s own constant angle where none is coded) to the threshold crossing height, and a landing; no minimums. Phase 1 does not fly circling approaches, course reversals (hold-in-lieu, procedure turn) or missed approaches yet. <b>Advisory only:</b> a picture for getting to know the airstrip, not for navigation or training. Terrain and imagery are approximate.', 'Viento en calma, virajes a 30° de inclinación. Directa: la trayectoria de 3° de la aproximación visual hasta 50 ft sobre el umbral. Circuito: desde la entrada a 45°, o cruzando a medio campo a TPA desde el otro lado y virando al tramo a favor del viento; TPA (1,000 ft AGL) hasta el través del umbral, 500 ft AGL al iniciar el viraje a final, 50 ft sobre el umbral. Instrumentos (EE. UU., FAA CIFP): virajes a 25°, los fijos codificados, descenso continuo a o por encima de cada altitud codificada hasta el FAF, luego el ángulo vertical codificado (o uno constante propio de la app si no hay) a la altura de cruce del umbral, y aterrizaje; sin mínimos. La fase 1 aún no vuela aproximaciones en circuito, inversiones de rumbo (espera, viraje de procedimiento) ni aproximaciones frustradas. <b>Solo orientativa:</b> una imagen para conocer la pista, no para navegación ni entrenamiento. Terreno e imágenes son aproximados.')}</p></details>
         ${F.shareUrl ? `<p class="v3-fp-link">${tx('Copy this link:', 'Copia este enlace:')}<input type="text" readonly value="${F.shareUrl.replace(/"/g, '&quot;')}" aria-label="${tx('Link to this approach', 'Enlace a esta aproximación')}"></p>` : ''}
@@ -1427,13 +1433,59 @@
       const inTurn = A.turns.some(q => t >= q.t0 - 8 && t <= q.t1 + .5);
       if (A.tFaf != null) return inTurn ? 2 : t < A.tFaf ? 16 : 4;
       return inTurn ? 1 : 4; };
+    // v1.83 (Wayne, 21-Dec-2026): Auto camera, live and in videos. Chase by default (start, every turn, around a path conflict, the
+    // flare and rollout); a dissolve to Orbit on the longest straight leg before the final that gives at least 8 s on screen at Auto
+    // speed (in after the wings are level, out when Auto slows for the next turn); a dissolve to Pilot (PFD) on the final, from the
+    // FAF (instrument), the turn onto final (pattern) or 2 NM (straight-in), back to Chase at 0.3 NM. Orbit runs at most ~15 s on
+    // screen; Pilot gives way to Chase around a red path conflict; a shot shorter than 6 s on screen is left out. The shots are in flight time, so a scrub or a jump lands in the right view.
+    const scrT = (t0, t1) => { let sum = 0; const P = F.P.P; for (let i = 1; i < P.length; i++){ const a = Math.max(t0, P[i - 1].t), b = Math.min(t1, P[i].t); if (b > a) sum += (b - a) / Math.max(1, autoRate((a + b) / 2)); } return sum; };
+    function camPlan(FL, A){
+      const P = FL.P, T = FL.T, shots = [{ t: 0, cam: 'chase' }], NMm = NM;
+      const tAt = f => { const p = P.find(f); return p ? p.t : null; };
+      const tHand = tAt(p => p.ph === 'flare' || p.ph === 'rollout' || (p.ph === 'final' && p.toThr <= .3 * NMm)) ?? T;
+      let tFin = null;
+      if (FL.iap) tFin = A.tFaf;
+      else if (FL.straight) tFin = tAt(p => p.toThr <= 2 * NMm);
+      else { const f0 = tAt(p => p.ph === 'final'); if (f0 != null){ const tr = A.turns.find(q => q.t1 >= f0 - 1 && q.t0 <= f0 + 30); tFin = tr ? tr.t0 : f0 + 1; } }   // pattern: Pilot from rolling into the turn onto final (the PFD shows the bank)
+      const red = (FL.cfl || []).filter(c => c.red), hitsCf = (a, b) => red.some(c => b >= c.t - 10 && a <= c.t + 3);
+      // Orbit: the straight legs between turns (from 1 s after a turn ends to 2 s before the next rolls in), before the final
+      const legs = [], tEnd = tFin != null ? tFin - 2 : tHand - 8; let a = 4;
+      A.turns.concat([{ t0: tEnd + 2, t1: T }]).forEach(q => { const b = Math.min(q.t0 - 2, tEnd); if (b > a) legs.push([a, b]); a = Math.max(a, q.t1 + 1); });
+      let best = null; legs.forEach(([a, b]) => { if (hitsCf(a, b)) return; const d = scrT(a, b); if (d >= 8 && (!best || d > best.d)) best = { a, b, d }; });
+      if (best){ // at most about 15 s of Orbit on screen (a long instrument leg at 16× would otherwise circle for half a minute)
+        if (best.d > 15){ let t = best.a; const P = FL.P; for (let i = 1; i < P.length && P[i].t < best.b; i++){ if (P[i].t > best.a && scrT(best.a, P[i].t) >= 15){ t = P[i].t; break; } } if (t > best.a) best.b = t; }
+        shots.push({ t: best.a, cam: 'orbit' }, { t: best.b, cam: 'chase' }); }
+      if (tFin != null && tFin < tHand){ let a0 = tFin; if (best && a0 < best.b + .5) a0 = best.b + .5;
+        // Pilot from tFin to tHand, with Chase around each red path conflict (10 s before to 3 s after); pieces under 6 s on screen are left out
+        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0, firstP = null;
+        cuts.concat([{ t: tHand + 10, end: true }]).forEach(c => { const b = c.end ? tHand : Math.min(tHand, c.t - 10);
+          if (b > a && scrT(a, b) >= 6){ shots.push({ t: a, cam: 'pilot' }, { t: b, cam: 'chase' }); if (firstP == null) firstP = a; }
+          if (!c.end) a = Math.max(a, c.t + 3); });
+        // Orbit straight into Pilot when the Chase between them would be under 4 s on screen (e.g. a straight-in, or the leg to the FAF)
+        if (best && firstP != null && scrT(best.b, firstP) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } }
+      return shots.sort((x, y) => x.t - y.t);
+    }
+    const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
+    // the dissolve: the last frame of the old view, kept in a canvas over the 3-D view, fades out over the new one (and into the video)
+    const XF = { cv: null, t0: 0, ms: 800, want: null };
+    function camCut(c, fade){ if (fade === false || !F.on){ setCam(c); return; } XF.want = c; }   // the swap itself happens right after the next render
+    function xfAfterRender(now){
+      const el = renderer.domElement;
+      if (XF.want){ if (!XF.cv){ XF.cv = document.createElement('canvas'); XF.cv.className = 'v3-xf'; Object.assign(XF.cv.style, { position: 'absolute', pointerEvents: 'none', left: 0, top: 0, width: '100%', height: '100%' }); el.after(XF.cv); }
+        const c = XF.cv; c.width = el.width; c.height = el.height; c.getContext('2d').drawImage(el, 0, 0);
+        const r = el.getBoundingClientRect(), bb = box.getBoundingClientRect();
+        Object.assign(c.style, { left: (r.left - bb.left) + 'px', top: (r.top - bb.top) + 'px', width: r.width + 'px', height: r.height + 'px', opacity: 1, display: '' });
+        XF.t0 = now; setCam(XF.want); XF.want = null; if (bar && !bar.hidden){ bar.innerHTML = barHtml(); syncBar(); } return; }
+      if (XF.cv && XF.cv.style.display !== 'none'){ const f = Math.min(1, (now - XF.t0) / XF.ms); XF.cv.style.opacity = String(1 - f * f * (3 - 2 * f)); if (f >= 1) XF.cv.style.display = 'none'; }
+    }
+    const xfAlpha = () => XF.cv && XF.cv.style.display !== 'none' ? +XF.cv.style.opacity : 0;
     function barHtml(){
       const b = (k, v, t) => `<button type="button" data-${k}="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`;
       return `<div class="v3-grp"><button type="button" class="pp" data-pp="1">${F.play ? '❚❚' : '▶'}</button></div>
         <span class="v3-rng"><input type="range" min="0" max="1000" step="1" value="0" aria-label="${tx('Position along the approach', 'Posición en la aproximación')}">${(F.P && F.P.cfl || []).map(c => `<i class="v3-tick${c.red ? '' : ' amb'}" style="left:${(c.t / F.P.T * 100).toFixed(2)}%" title="${esc(c.short)}"></i>`).join('')}</span><span class="v3-ft">0:00</span>
         <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}${F.P && F.P.iap ? b('sel', 8, '8×') + b('sel', 16, '16×') : ''}</div>
         <div class="v3-grp"><button type="button" class="snd" data-snd="1" aria-pressed="${SND.on}" aria-label="${SND.on ? tx('Engine sound on: tap to mute', 'Sonido del motor encendido: toca para silenciar') : tx('Engine sound muted: tap to turn on', 'Sonido del motor silenciado: toca para encender')}" title="${SND.on ? tx('Mute engine sound', 'Silenciar el motor') : tx('Turn on engine sound', 'Encender el sonido del motor')}">${SPK(SND.on)}</button></div>
-        <div class="v3-grp cams">${b('cam', 'chase', tx('Chase', 'Seguir'))}${b('cam', 'orbit', tx('Orbit', 'Orbitar'))}${b('cam', 'pilot', tx('Pilot', 'Piloto'))}</div>
+        <div class="v3-grp cams"><button type="button" data-acam="1" aria-pressed="${!!F.camAuto}" title="${tx('Auto camera: the app picks Chase, Orbit and Pilot', 'Cámara auto: la app elige Seguir, Orbitar y Piloto')}">${tx('Auto', 'Auto')}</button>${b('cam', 'chase', tx('Chase', 'Seguir'))}${b('cam', 'orbit', tx('Orbit', 'Orbitar'))}${b('cam', 'pilot', tx('Pilot', 'Piloto'))}</div>
         <div class="v3-grp"><button type="button" data-labels="1" aria-pressed="${LABELS_ON}" title="${tx('Show or hide the labels in the 3-D view and the obstacle markers', 'Mostrar u ocultar las etiquetas de la vista 3-D y las marcas de obstáculos')}">${tx('Labels', 'Etiquetas')}</button></div>
         <div class="v3-grp"><button type="button" data-redo="1">${tx('Change', 'Cambiar')}</button><button type="button" data-end="1">${tx('End', 'Terminar')}</button></div>`;
     }
@@ -1442,7 +1494,8 @@
       if (b.dataset.pp){ if (!F.play && F.t >= F.P.T) F.t = 0; F.play = !F.play; sndInit(); }
       else if (b.dataset.snd){ SND.on = !SND.on; try { localStorage.setItem('mxFlySnd', SND.on ? 'on' : 'off'); } catch (e){} sndInit(); }
       else if (b.dataset.sel != null) F.sel = +b.dataset.sel;
-      else if (b.dataset.cam) setCam(b.dataset.cam);
+      else if (b.dataset.cam){ F.camAuto = false; setCam(b.dataset.cam); }   // v1.83: a view picked by hand takes over from Auto camera
+      else if (b.dataset.acam){ F.camAuto = !F.camAuto; if (F.camAuto && F.cplan){ const w = camAt(F.t); if (w !== F.cam) camCut(w); } }
       else if (b.dataset.end){ flyEnd(); return; }
       else if (b.dataset.labels){ LABELS_ON = !LABELS_ON; try { localStorage.setItem('mxFlyLabels', LABELS_ON ? 'on' : 'off'); } catch (e){} LBL = LBL.filter(q => q.parent); LBL.forEach(q => { q.visible = LABELS_ON; }); }
       else if (b.dataset.redo){ openPanel(); return; }
@@ -1534,7 +1587,7 @@
     my.reclear = () => { for (const k in clrCache) delete clrCache[k];
       if (!F.on || !F.P || !F.P.iap) return;
       F.P.P.forEach(p => { if (p.ph !== 'flare' && p.ph !== 'rollout') p.gnd = hAtN(p.x, p.z); });
-      F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); F.auto = autoPlan(F.P); bar.innerHTML = barHtml(); syncBar(); overlays(); };
+      F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); F.auto = autoPlan(F.P); F.cplan = camPlan(F.P, F.auto); bar.innerHTML = barHtml(); syncBar(); overlays(); };
     const cfBox = document.createElement('div'); cfBox.className = 'v3-arm v3-cf'; cfBox.hidden = true; box.appendChild(cfBox);
     const cStrip = document.createElement('div'); cStrip.className = 'v3-cstrip'; cStrip.hidden = true; box.appendChild(cStrip);
     function cfShow(c){
@@ -1587,6 +1640,7 @@
     // each frame while recording: the 3-D view, then the overlays (if chosen), then the fade
     function recFrame(){
       const { cx, RW, RH } = REC; cx.drawImage(renderer.domElement, 0, 0, RW, RH);
+      { const a = xfAlpha(); if (a > 0){ cx.globalAlpha = a; cx.drawImage(XF.cv, 0, 0, RW, RH); cx.globalAlpha = 1; } }   // v1.83: the dissolve
       if (FP.vOver === 'hud'){
         const k = Math.min(RW, RH) / 1080, pad = 24 * k, rr = (x, y, w, h, r) => { cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, r); else cx.rect(x, y, w, h); };
         if (F.pfd && !F.pfd.el.hidden && REC.box && F.pfd.el.width){ const c = F.pfd.el, q = c.width / box.clientWidth, B = REC.box;   // the PFD's part over the letterboxed view
@@ -1599,14 +1653,20 @@
         const bCol = (() => { const b = fhudT.querySelector('b'); return b ? getComputedStyle(b).color : '#33d1ff'; })();
         cx.font = `600 ${22 * k}px "IBM Plex Mono", monospace`;
         const bw = Math.max(320 * k, ...L.map(l => cx.measureText(l.text).width)) + 2 * pad * .7, lh = 31 * k, bx = RW - pad - bw, by = 40 * k + pad;
-        const mh = !fhud.hidden && mini.width && !mini.hidden ? (bw - 16 * k) * mini.height / mini.width : 0, bh = L.length * lh + 18 * k + (mh ? mh + 12 * k : 0);
+        // v1.82 (Wayne, 21-Dec-2026): the inset map keeps the share of the frame it has on screen (it had been stretched to the readout's width,
+        // about half the 1080p frame's height on a north–south approach), capped at a third of the frame's height; right-aligned under the readout
+        const mOn = !fhud.hidden && mini.width && !mini.hidden && mini.style.visibility !== 'hidden', mr0 = mOn ? mini.getBoundingClientRect() : null;
+        let mw = 0, mh = 0;
+        if (mOn && mr0.width && mr0.height){ const s = RH / ((REC.box && REC.box.h) || box.clientHeight || RH); mw = mr0.width * s; mh = mr0.height * s;
+          const f = Math.min(1, (bw - 16 * k) / mw, RH * .32 / mh); mw *= f; mh *= f; }
+        const bh = L.length * lh + 18 * k + (mh ? mh + 12 * k : 0);
         if (L.length || mh){ rr(bx, by, bw, bh, 14 * k); cx.fillStyle = 'rgba(10,12,16,.72)'; cx.fill();
           L.forEach((l, i) => { const y = by + 9 * k + lh * (i + .5); let x = bx + pad * .7;
             if (l.bold && l.text.startsWith(l.bold)){ cx.fillStyle = bCol; cx.fillText(l.bold, x, y); x += cx.measureText(l.bold).width; cx.fillStyle = '#fff'; cx.fillText(l.text.slice(l.bold.length), x, y); }
             else { cx.fillStyle = l.col; cx.fillText(l.text, x, y); } });
-          if (mh){ const mx = bx + 8 * k, my = by + L.length * lh + 18 * k; cx.save(); rr(mx, my, bw - 16 * k, mh, 9 * k); cx.fillStyle = 'rgba(8,10,14,.92)'; cx.fill(); cx.clip(); cx.drawImage(mini, mx, my, bw - 16 * k, mh); cx.restore(); } }
+          if (mh){ const mx = bx + bw - 8 * k - mw, my = by + L.length * lh + 18 * k; cx.save(); rr(mx, my, mw, mh, 9 * k); cx.fillStyle = 'rgba(8,10,14,.92)'; cx.fill(); cx.clip(); cx.drawImage(mini, mx, my, mw, mh); cx.restore(); } }
         if (!cStrip.hidden && cStrip.textContent){ cx.font = `600 ${22 * k}px "IBM Plex Sans", sans-serif`; const t = cStrip.textContent, w = Math.min(RW - 2 * pad, cx.measureText(t).width + 30 * k);
-          rr((RW - w) / 2, 52 * k, w, 40 * k, 12 * k); cx.fillStyle = '#fff'; cx.fill(); cx.fillStyle = '#10141a'; cx.textAlign = 'center'; cx.fillText(t, RW / 2, 72 * k, w - 20 * k); cx.textAlign = 'left'; }
+          rr((RW - w) / 2, 52 * k, w, 40 * k, 12 * k); cx.fillStyle = '#d32f2f'; cx.fill(); cx.fillStyle = '#fff';   /* v1.82: red, white text (Wayne) */ cx.textAlign = 'center'; cx.fillText(t, RW / 2, 72 * k, w - 20 * k); cx.textAlign = 'left'; }
         cx.fillStyle = 'rgba(255,255,255,.75)'; cx.font = `600 ${18 * k}px "IBM Plex Sans", sans-serif`; cx.textAlign = 'right';
         cx.fillText('GeezerGeek Pilot · ' + recApp(), RW - pad, RH - pad); cx.textAlign = 'left';
       }
@@ -1622,17 +1682,17 @@
       if (REC.endT && now - REC.endT > 1200) recStop();
     }
     function flyStart(armed){
-      F.P = buildFlight(); if (F.P.iap){ F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); } F.auto = autoPlan(F.P); F.cfShown = false; cfBox.hidden = true; cStrip.hidden = true; F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
+      F.P = buildFlight(); if (F.P.iap){ F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); } F.auto = autoPlan(F.P); F.camAuto = FP.acam !== 'fixed'; F.cplan = camPlan(F.P, F.auto); XF.want = null; if (XF.cv) XF.cv.style.display = 'none'; F.cfShown = false; cfBox.hidden = true; cStrip.hidden = true; F.t = 0; F.play = true; F.on = true; F.sel = 0; F.rate = 1; SND.g = 0;
       if (!armed) sndInit();   // v1.59: armed (shared link): the sound starts in the Fly tap (§8b; iPhone stays silent for an AudioContext made outside a tap)
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
       F.model = aircraft(FP.ac); scene.add(F.model);
       ctl.hidden = true; hud.hidden = true; bar.hidden = false; fhud.hidden = false; bar.innerHTML = barHtml();
-      my.flying = true; box.classList.add('flying'); overlays(); setCam(F.cam || 'chase'); syncBar(); F.last = performance.now(); window.dispatchEvent(new Event('resize'));
+      my.flying = true; box.classList.add('flying'); overlays(); setCam(F.camAuto ? camAt(0) : (F.cam || 'chase')); syncBar(); F.last = performance.now(); window.dispatchEvent(new Event('resize'));
       if (FP.rec === 'on' && !armed) recStart();   // v1.81
     }
     function flyEnd(){
       if (F.armed) disarm();
-      if (!F.on) return; if (REC.on) recStop(); F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
+      if (!F.on) return; if (REC.on) recStop(); XF.want = null; if (XF.cv) XF.cv.style.display = 'none'; F.on = false; F.play = false; my.flying = false; box.classList.remove('flying'); overlays(); sndOff();
       if (F.model){ scene.remove(F.model); F.model.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); F.model = null; }
       bar.hidden = true; fhud.hidden = true; pit.hidden = true; ctl.hidden = false; hud.hidden = false; cfBox.hidden = true; cStrip.hidden = true;
       if (F.pfd) F.pfd.show(false); box.classList.remove('pfd'); fhud.style.bottom = '';
@@ -1654,6 +1714,7 @@
       if (F.play && !F.drag){ F.t += dt * F.rate; if (F.t >= F.P.T){ F.t = F.P.T; F.play = false; } }
       // v1.75 (Wayne): the first red path conflict pauses the flight once, with a note (Continue / End); from there on a reverse-amber
       // strip under the Advisory banner names it through the landing
+      if (F.camAuto && F.cplan && !XF.want){ const w = camAt(F.t); if (w !== F.cam) camCut(w, !F.drag && Math.abs(F.t - t0c) < 5); }   // v1.83: Auto camera; a scrub cuts without a dissolve
       const cf1 = (F.P.cfl || []).find(c => c.red);
       if (cf1){ if (!F.cfShown && F.play && !F.drag && t0c < cf1.t && F.t >= cf1.t){ F.t = cf1.t; F.play = false; F.cfShown = true; cfShow(cf1); }
         const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } } }
@@ -1822,6 +1883,7 @@
       hud.textContent = `${tx('eye', 'ojo')} ${fmt(camera.position.y / EX * FT)}' MSL${sharp}`;
       { const dir = new THREE.Vector3(); camera.getWorldDirection(dir); north.style.transform = `rotate(${(-Math.atan2(dir.x, -dir.z)) * 180 / Math.PI}deg)`; }
       renderer.render(scene, camera);
+      if (F.on) xfAfterRender(now || performance.now());   // v1.83: Auto camera's dissolve
       if (REC.on){ const n = now || performance.now(); recStep(n); if (REC.on) recFrame(); }   // v1.81
       raf = requestAnimationFrame(loop); };
     loop();
