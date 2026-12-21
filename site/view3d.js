@@ -1,4 +1,8 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.84 (21-Dec-2026, Wayne): in Auto camera, Orbit sways behind the aircraft (center-left-center-right-center, the view within
+   45° of the course) instead of circling; Orbit picked by hand still circles all the way round. Auto camera never changes view in a turn (a switch moves to 2 s before the roll-in or 1 s
+   after the rollout; the pattern's Pilot shot now starts on base, 2 s before the turn onto final).
+   (Looking back had shown the coarser imagery behind the aircraft.)
    v1.83 (21-Dec-2026, Wayne): Auto camera (Fly panel Camera row: Auto camera / Fixed, on by default; Auto button in the flight bar's
    views): Chase, dissolving to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final; live and in videos.
    v1.82 (21-Dec-2026, Wayne, KSBS RNAV (GPS) Z video): the path-conflict strip is red with white text, on screen and in the video; in the
@@ -1446,7 +1450,7 @@
       let tFin = null;
       if (FL.iap) tFin = A.tFaf;
       else if (FL.straight) tFin = tAt(p => p.toThr <= 2 * NMm);
-      else { const f0 = tAt(p => p.ph === 'final'); if (f0 != null){ const tr = A.turns.find(q => q.t1 >= f0 - 1 && q.t0 <= f0 + 30); tFin = tr ? tr.t0 : f0 + 1; } }   // pattern: Pilot from rolling into the turn onto final (the PFD shows the bank)
+      else { const f0 = tAt(p => p.ph === 'final'); if (f0 != null){ const tr = A.turns.find(q => q.t1 >= f0 - 1 && q.t0 <= f0 + 30); tFin = tr ? tr.t0 - 2 : f0 + 1; } }   // pattern: Pilot from 2 s before rolling into the turn onto final (the PFD shows the bank)
       const red = (FL.cfl || []).filter(c => c.red), hitsCf = (a, b) => red.some(c => b >= c.t - 10 && a <= c.t + 3);
       // Orbit: the straight legs between turns (from 1 s after a turn ends to 2 s before the next rolls in), before the final
       const legs = [], tEnd = tFin != null ? tFin - 2 : tHand - 8; let a = 4;
@@ -1463,8 +1467,15 @@
           if (!c.end) a = Math.max(a, c.t + 3); });
         // Orbit straight into Pilot when the Chase between them would be under 4 s on screen (e.g. a straight-in, or the leg to the FAF)
         if (best && firstP != null && scrT(best.b, firstP) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } }
-      return shots.sort((x, y) => x.t - y.t);
+      // v1.84 (Wayne): no view change in a turn: a switch that would fall in one (or within 2 s before it, while the dissolve
+      // runs) moves to 2 s before the roll-in, or, if that would pass the shot before it, to 1 s after the rollout
+      shots.sort((x, y) => x.t - y.t);
+      for (let i = 1; i < shots.length; i++){ const q = A.turns.find(q => shots[i].t > q.t0 - 2 && shots[i].t < q.t1 + 1);
+        if (q) shots[i].t = q.t0 - 2 > shots[i - 1].t + 1 ? q.t0 - 2 : q.t1 + 1; }
+      shots.sort((x, y) => x.t - y.t);
+      return shots.filter((q, i) => i === 0 || (q.cam !== shots[i - 1].cam && !(i + 1 < shots.length && shots[i + 1].t - q.t < 1)));
     }
+    const ORB_A = Math.PI / 4;   // v1.84: Orbit's swing, each side of straight behind
     const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
     // the dissolve: the last frame of the old view, kept in a canvas over the 3-D view, fades out over the new one (and into the video)
     const XF = { cv: null, t0: 0, ms: 800, want: null };
@@ -1517,11 +1528,18 @@
       if (F.pfd) F.pfd.show(c === 'pilot'); box.classList.toggle('pfd', c === 'pilot'); if (c !== 'pilot') fhud.style.bottom = '';
       if (F.P) F.P.mw = 0;
       controls.enabled = c !== 'pilot'; controls.minDistance = 12;   // chase and orbit both take drag (rotate) and scroll / pinch (zoom)
-      controls.autoRotate = c === 'orbit'; controls.autoRotateSpeed = 3;   // Orbit circles the aircraft by itself, about 20 s a turn (Wayne); a drag still turns it
+      // v1.84 (Wayne, 21-Dec-2026): in Auto camera, Orbit no longer circles all the way round. Looking back, the view showed the coarser terrain
+      // imagery behind the aircraft, so the camera now swings slowly from side to side behind it, the view kept within 45° of the
+      // course (a sway center-left-center-right-center, about 20 s, easing at each side); a drag still turns it, and the swing picks up from there
+      // Orbit picked by hand still circles all the way round (Wayne): the sway is Auto camera's only
+      controls.autoRotate = c === 'orbit' && !F.camAuto; controls.autoRotateSpeed = 3;
+      if (!F.orbHook){ F.orbHook = true; controls.addEventListener('start', () => { F.camDrag = true; }); controls.addEventListener('end', () => { F.camDrag = false; F.orbSync = true; }); }
+      F.orbPh = 0; F.orbSync = false;   // starts straight behind: center, left, center, right, center (Wayne)
       F.look = { yaw: 0, pitch: 0 };   // pilot's view: drag to look around; recentered each time Pilot is chosen
       const s = state(), hz = [Math.sin(s.h), -Math.cos(s.h)];
       controls.target.set(s.x, s.y + 1.5, s.z); F.prev = new THREE.Vector3(s.x, s.y, s.z); F.prevH = s.h;
-      if (c === 'orbit') camera.position.set(s.x + Math.cos(s.h) * 70, s.y + 28, s.z + Math.sin(s.h) * 70);
+      if (c === 'orbit' && F.camAuto){ const ta = Math.atan2(Math.cos(s.h), -Math.sin(s.h)); camera.position.set(s.x + Math.cos(ta) * 66, s.y + 26, s.z + Math.sin(ta) * 66); }   // Auto: starts straight behind, higher and farther back than Chase
+      else if (c === 'orbit') camera.position.set(s.x + Math.cos(s.h) * 70, s.y + 28, s.z + Math.sin(s.h) * 70);   // by hand: from the side, circling
       else if (c === 'chase') camera.position.set(s.x - hz[0] * 42, s.y + 11, s.z - hz[1] * 42);
       if (c !== 'pilot') controls.update();
     }
@@ -1740,6 +1758,13 @@
         const p = V3(s.x, s.y, s.z); if (F.prev){ const dv = p.clone().sub(F.prev); camera.position.add(dv); controls.target.add(dv); } F.prev = p;
         if (F.cam === 'chase' && F.prevH != null){ const off = camera.position.clone().sub(controls.target).applyAxisAngle(V3(0, 1, 0), -(s.h - F.prevH)); camera.position.copy(controls.target).add(off); }
         F.prevH = s.h;
+        const sway = F.cam === 'orbit' && F.camAuto; controls.autoRotate = F.cam === 'orbit' && !F.camAuto;   // Auto on/off in Orbit switches between the sway and the full circle
+        if (sway && !F.swayOn) F.orbSync = true; F.swayOn = sway;
+        if (sway && !F.camDrag){   // v1.84: Auto camera's sway behind the aircraft, within ±45° of the course
+          const off = camera.position.clone().sub(controls.target), hd = Math.hypot(off.x, off.z), tail = Math.atan2(Math.cos(s.h), -Math.sin(s.h));
+          if (F.orbSync){ let d = Math.atan2(off.z, off.x) - tail; d = Math.atan2(Math.sin(d), Math.cos(d)); F.orbPh = Math.asin(Math.max(-1, Math.min(1, d / ORB_A))); F.orbSync = false; }
+          F.orbPh += dt * 2 * Math.PI / 20; const a = tail + ORB_A * Math.sin(F.orbPh);   // a full sway (center-left-center-right-center) in about 20 s
+          off.x = hd * Math.cos(a); off.z = hd * Math.sin(a); camera.position.copy(controls.target).add(off); }
         controls.update(); const gy = Y(hAt(camera.position.x, camera.position.z)) + 4; if (camera.position.y < gy) camera.position.y = gy;
         m.scale.setScalar(Math.max(1, camera.position.distanceTo(p) / 220));
       } else if (F.cam === 'pilot'){
