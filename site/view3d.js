@@ -1,5 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
-   v1.88 (21-Dec-2026, Wayne, preview; from Fly the Route): a moving sharp patch rides ahead of the aircraft beyond the field's sharp
+   v1.88 (21-Dec-2026, Wayne, from Fly the Route): a moving sharp patch rides ahead of the aircraft beyond the field's sharp
    rings and squares (zoom 15/14/13 by height; 4 NM, 8 NM on computers), feathered, built over several frames, with its tiles
    prefetched along the path; imagery tiles decoded off the main thread.
    v1.87 (21-Dec-2026, Wayne): Auto camera: each clear stretch gets one fitted Chase-Orbit-Chase-Pilot-Chase in five equal parts (6–20 s,
@@ -14,6 +14,8 @@
    (Looking back had shown the coarser imagery behind the aircraft.)
    v1.83 (21-Dec-2026, Wayne): Auto camera (Fly panel Camera row: Auto camera / Fixed, on by default; Auto button in the flight bar's
    views): Chase, dissolving to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final; live and in videos.
+   v1.88 (21-Dec-2026, Wayne): a moving sharp patch with prefetch beyond the field's sharp rings (from Fly the Route); Auto camera
+   Pilot shots at most 5 s on screen (a third of their slot at most; the final's Pilot is its last 5 s); the readout moves below the red strip.
    v1.82 (21-Dec-2026, Wayne, KSBS RNAV (GPS) Z video): the path-conflict strip is red with white text, on screen and in the video; in the
    video the inset map keeps the share of the frame it has on screen (capped at a third of the height) instead of filling the readout's width.
    v1.81 (19-Dec-2026, Wayne): Record a video in the Fly panel (ported from Fly the Route v0.61–v1.02): 16:9 YouTube or 9:16 Shorts, With overlays
@@ -1483,7 +1485,7 @@
       let rot = 0, lastEnd = null;
       const pushSeq = (a, b, seq) => { const d = scrT(a, b) / seq.length; let t = a;
         seq.forEach((cam, i) => { const e = i === seq.length - 1 ? b : (adv(t, d, b) ?? b);
-          if (cam !== 'chase' && !(cam === 'pilot' && tFin != null && scrT(e, tFin) < 20)){ shots.push({ t, cam }, { t: e, cam: 'chase' }); rot++; lastEnd = e; }
+          if (cam !== 'chase' && !(cam === 'pilot' && tFin != null && scrT(e, tFin) < 20)){ let t0 = t, t1 = e; if (cam === 'pilot'){ const len = Math.min(5, d / 3); t0 = adv(t, (d - len) / 2, e) ?? t; t1 = adv(t0, len, e) ?? e; } shots.push({ t: t0, cam }, { t: t1, cam: 'chase' }); rot++; lastEnd = t1; }
           t = e; }); };
       segs.forEach(([a, b]) => { const L = scrT(a, b);
         if (L >= 30){ const k = Math.max(1, Math.ceil((L / 20 - 1) / 4)), seq = ['chase']; for (let i = 0; i < k; i++) seq.push('orbit', 'chase', 'pilot', 'chase'); pushSeq(a, b, seq); }
@@ -1494,10 +1496,11 @@
           if (o0 != null && o1 != null){ shots.push({ t: o0, cam: 'orbit' }, { t: o1, cam: 'chase' }); lastEnd = o1; } } }
       if (tFin != null && tFin < tHand){ let a0 = tFin; if (lastEnd != null) a0 = Math.max(a0, adv(lastEnd, 3, tHand) ?? tHand);   // at least 3 s of Chase before Pilot
         // Pilot from tFin to tHand, with Chase around each red path conflict (10 s before to 3 s after); pieces under 6 s on screen are left out
-        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0;
+        const cuts = red.filter(c => c.t + 3 > a0 && c.t - 10 < tHand).sort((x, y) => x.t - y.t); let a = a0; let pcs = null;
         cuts.concat([{ t: tHand + 10, end: true }]).forEach(c => { const b = c.end ? tHand : Math.min(tHand, c.t - 10);
-          if (b > a && scrT(a, b) >= 6) shots.push({ t: a, cam: 'pilot' }, { t: b, cam: 'chase' });
-          if (!c.end) a = Math.max(a, c.t + 3); }); }
+          if (b > a && scrT(a, b) >= 3) pcs = [a, b];
+          if (!c.end) a = Math.max(a, c.t + 3); });
+        if (pcs){ const L = scrT(pcs[0], pcs[1]); const p0 = L > 5 ? (adv(pcs[0], L - 5, pcs[1]) ?? pcs[0]) : pcs[0]; shots.push({ t: p0, cam: 'pilot' }, { t: pcs[1], cam: 'chase' }); } }
       // v1.84 (Wayne): no view change in a turn: a switch that would fall in one (or within 2 s before it, while the dissolve
       // runs) moves to 2 s before the roll-in, or, if that would pass the shot before it, to 1 s after the rollout
       shots.sort((x, y) => x.t - y.t);
@@ -1651,6 +1654,10 @@
       F.P.clr = iapClear(F.P); F.P.cfl = conflicts(F.P); F.auto = autoPlan(F.P); F.cplan = camPlan(F.P, F.auto); bar.innerHTML = barHtml(); syncBar(); overlays(); };
     const cfBox = document.createElement('div'); cfBox.className = 'v3-arm v3-cf'; cfBox.hidden = true; box.appendChild(cfBox);
     const cStrip = document.createElement('div'); cStrip.className = 'v3-cstrip'; cStrip.hidden = true; box.appendChild(cStrip);
+    // v1.88 (Wayne, iPhone): the red strip never covers the readout: where they overlap, the readout moves down below the strip
+    const fitHud = () => { fhud.style.marginTop = ''; if (cStrip.hidden || fhud.hidden) return;
+      const a = cStrip.getBoundingClientRect(), b = fhud.getBoundingClientRect();
+      if (a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom) fhud.style.marginTop = Math.ceil(a.bottom + 6 - b.top) + 'px'; };
     function cfShow(c){
       cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${esc(c.note)}</div>
         <button type="button" class="go" data-cf="go">▶ ${tx('Continue', 'Continuar')}</button> <button type="button" class="end" data-cf="end">${tx('End', 'Terminar')}</button>
@@ -1780,7 +1787,7 @@
       if (F.camAuto && F.cplan && !XF.want){ const w = camAt(F.t); if (w !== F.cam) camCut(w, !F.drag && Math.abs(F.t - t0c) < 5); }   // v1.83: Auto camera; a scrub cuts without a dissolve
       const cf1 = (F.P.cfl || []).find(c => c.red);
       if (cf1){ if (!F.cfShown && F.play && !F.drag && t0c < cf1.t && F.t >= cf1.t){ F.t = cf1.t; F.play = false; F.cfShown = true; cfShow(cf1); }
-        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } } }
+        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } fitHud(); F.hudCam = F.cam; } else if (on && F.hudCam !== F.cam){ F.hudCam = F.cam; requestAnimationFrame(fitHud); } }
       const s = state(), m = F.model; if (my.detStep) my.detStep(s);   // v1.88: moving sharp patch
       m.position.set(s.x, s.y, s.z); m.rotation.set(s.pitch, -s.h, -s.bank);
       { // v1.32: flaps, ailerons, elevator, prop, lights, attitude display
