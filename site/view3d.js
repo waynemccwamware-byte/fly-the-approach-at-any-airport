@@ -1,4 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.84 (21-Dec-2026, Wayne): Orbit swings side to side behind the aircraft, the view within 45° of the course, instead of
+   circling (looking back showed the coarser imagery behind); live, in videos and in Auto camera.
    v1.83 (21-Dec-2026, Wayne): Auto camera (Fly panel Camera row: Auto camera / Fixed, on by default; Auto button in the flight bar's
    views): Chase, dissolving to Orbit on the longest straight leg and to Pilot on the final, back to Chase on short final; live and in videos.
    v1.82 (21-Dec-2026, Wayne, KSBS RNAV (GPS) Z video): the path-conflict strip is red with white text, on screen and in the video; in the
@@ -1465,6 +1467,7 @@
         if (best && firstP != null && scrT(best.b, firstP) < 4){ const i = shots.findIndex(q => q.t === best.b && q.cam === 'chase'); if (i > 0) shots.splice(i, 1); } }
       return shots.sort((x, y) => x.t - y.t);
     }
+    const ORB_A = Math.PI / 4;   // v1.84: Orbit's swing, each side of straight behind
     const camAt = t => { let c = 'chase'; (F.cplan || []).forEach(q => { if (t >= q.t) c = q.cam; }); return c; };
     // the dissolve: the last frame of the old view, kept in a canvas over the 3-D view, fades out over the new one (and into the video)
     const XF = { cv: null, t0: 0, ms: 800, want: null };
@@ -1517,11 +1520,16 @@
       if (F.pfd) F.pfd.show(c === 'pilot'); box.classList.toggle('pfd', c === 'pilot'); if (c !== 'pilot') fhud.style.bottom = '';
       if (F.P) F.P.mw = 0;
       controls.enabled = c !== 'pilot'; controls.minDistance = 12;   // chase and orbit both take drag (rotate) and scroll / pinch (zoom)
-      controls.autoRotate = c === 'orbit'; controls.autoRotateSpeed = 3;   // Orbit circles the aircraft by itself, about 20 s a turn (Wayne); a drag still turns it
+      // v1.84 (Wayne, 21-Dec-2026): Orbit no longer circles all the way round. Looking back, the view showed the coarser terrain
+      // imagery behind the aircraft, so the camera now swings slowly from side to side behind it, the view kept within 45° of the
+      // course (about 14 s per swing, easing at each end); a drag still turns it, and the swing picks up from there
+      controls.autoRotate = false;
+      if (!F.orbHook){ F.orbHook = true; controls.addEventListener('start', () => { F.camDrag = true; }); controls.addEventListener('end', () => { F.camDrag = false; F.orbSync = true; }); }
+      F.orbPh = Math.PI / 2; F.orbSync = false;
       F.look = { yaw: 0, pitch: 0 };   // pilot's view: drag to look around; recentered each time Pilot is chosen
       const s = state(), hz = [Math.sin(s.h), -Math.cos(s.h)];
       controls.target.set(s.x, s.y + 1.5, s.z); F.prev = new THREE.Vector3(s.x, s.y, s.z); F.prevH = s.h;
-      if (c === 'orbit') camera.position.set(s.x + Math.cos(s.h) * 70, s.y + 28, s.z + Math.sin(s.h) * 70);
+      if (c === 'orbit'){ const ta = Math.atan2(Math.cos(s.h), -Math.sin(s.h)) + ORB_A; camera.position.set(s.x + Math.cos(ta) * 66, s.y + 26, s.z + Math.sin(ta) * 66); }   // starts 45° off the tail
       else if (c === 'chase') camera.position.set(s.x - hz[0] * 42, s.y + 11, s.z - hz[1] * 42);
       if (c !== 'pilot') controls.update();
     }
@@ -1740,6 +1748,11 @@
         const p = V3(s.x, s.y, s.z); if (F.prev){ const dv = p.clone().sub(F.prev); camera.position.add(dv); controls.target.add(dv); } F.prev = p;
         if (F.cam === 'chase' && F.prevH != null){ const off = camera.position.clone().sub(controls.target).applyAxisAngle(V3(0, 1, 0), -(s.h - F.prevH)); camera.position.copy(controls.target).add(off); }
         F.prevH = s.h;
+        if (F.cam === 'orbit' && !F.camDrag){   // v1.84: the swing behind the aircraft, within ±45° of the course
+          const off = camera.position.clone().sub(controls.target), hd = Math.hypot(off.x, off.z), tail = Math.atan2(Math.cos(s.h), -Math.sin(s.h));
+          if (F.orbSync){ let d = Math.atan2(off.z, off.x) - tail; d = Math.atan2(Math.sin(d), Math.cos(d)); F.orbPh = Math.asin(Math.max(-1, Math.min(1, d / ORB_A))); F.orbSync = false; }
+          F.orbPh += dt * 2 * Math.PI / 28; const a = tail + ORB_A * Math.sin(F.orbPh);
+          off.x = hd * Math.cos(a); off.z = hd * Math.sin(a); camera.position.copy(controls.target).add(off); }
         controls.update(); const gy = Y(hAt(camera.position.x, camera.position.z)) + 4; if (camera.position.y < gy) camera.position.y = gy;
         m.scale.setScalar(Math.max(1, camera.position.distanceTo(p) / 220));
       } else if (F.cam === 'pilot'){
