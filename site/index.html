@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.40 (21-Dec-2026, Wayne): also runs full screen under the Control Panel's own address (App Conventions 4-FS), for people who open the Control Panel from a Home Screen icon or as an installed app. Nothing changes in a browser tab. view3d.js v1.89: while flying, terrain and obstacle warnings show only for the runway being flown (PCH's RWY 13 warning showed on the way in to RWY 31). -->
 <!-- Fly the Approach v0.39 (21-Dec-2026, Wayne): a moving sharp patch rides ahead of the aircraft beyond the field's sharp rings and squares (instrument approaches, long finals), with its tiles prefetched along the path (view3d.js v1.88, from Fly the Route); Auto camera Pilot shots at most 5 s; the readout moves below the red strip. -->
 <!-- Fly the Approach v0.38 (21-Dec-2026, Wayne, preview): Auto camera fitted Chase-Orbit-Chase-Pilot-Chase per clear stretch; Orbit and Pilot only from and back to Chase; Orbit starts and ends on the Chase view and sways once, wider for longer shots (view3d.js v1.87). -->
 <!-- Fly the Approach v0.37 (21-Dec-2026, Wayne, preview): in videos the readout text shrinks (15–22 px at 1080p) to the inset map's width and the map fills the box (view3d.js v1.86). -->
@@ -43,6 +44,23 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<script>
+// Under the Control Panel's address (full screen from a Home Screen icon or installed app; App Conventions 4-FS):
+// this app's own address, and its name for the counts
+(function () {
+  var under = /(^|--)geezer-geek-pilot-control-panel\.netlify\.app$/.test(location.hostname);
+  window.APP_ORIGIN = under ? 'https://fly-the-approach-at-any-airport.netlify.app' : location.origin;
+  if (under) window.ggpSite = 'fly-the-approach-at-any-airport';
+  // Mexican Airstrips uses the same storage names (this app grew out of it), so here this app's get their own prefix
+  if (under) ['getItem', 'setItem', 'removeItem'].forEach(function (m) {
+    var f = Storage.prototype[m];
+    Storage.prototype[m] = function (k) {
+      if (this === window.localStorage && !/^ggp/.test(k)) arguments[0] = 'fta:' + k;
+      return f.apply(this, arguments);
+    };
+  });
+})();
+</script>
 <title>Fly the Approach — at any Airport</title>
 <meta name="description" content="Pattern and visual approaches, in 2-D and 3-D, at any ICAO airport worldwide: fly the approach before you fly it. Advisory only.">
 <!-- same icon as the Control Panel (copied from its site/icons/icon-192.png, 14-Nov-2026) -->
@@ -851,7 +869,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.39</span>
+    <span class="ver mono">v0.40</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo; y aproximaciones por instrumentos en muchos aeropuertos de EE. UU. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide; and instrument approaches at many US airports. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1256,7 +1274,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   async function oaLookup(q){
     const key = q.replace(/^MX-?/, '');
     if (!(key in OA_CACHE)){
-      try { OA_CACHE[key] = await (await fetch('/.netlify/functions/oa?ident=MX-' + key)).json(); }
+      try { OA_CACHE[key] = await (await fetch('.netlify/functions/oa?ident=MX-' + key)).json(); }
       catch (e){ OA_CACHE[key] = { error: 'lookup failed' }; }
     }
     if (norm($('q').value.trim()) !== q) return;           // the user typed on
@@ -1299,7 +1317,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   }
   async function oaTextSearch(q, shown){
     if (!(q in OAQ_CACHE)){
-      try { OAQ_CACHE[q] = (await (await fetch('/.netlify/functions/oa?q=' + encodeURIComponent(q))).json()).rows || []; }
+      try { OAQ_CACHE[q] = (await (await fetch('.netlify/functions/oa?q=' + encodeURIComponent(q))).json()).rows || []; }
       catch (e){ OAQ_CACHE[q] = []; }
     }
     if (norm($('q').value.trim()) !== q) return;
@@ -1542,7 +1560,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const icaoMode = on => { document.documentElement.classList.add('icao');   // v0.1: always on here
     if (!on){ const e = $('rwySel'); if (e){ e.hidden = true; e.innerHTML = ''; } } };
   async function aptLookup(id){
-    const r = await fetch('/.netlify/functions/apt2?id=' + encodeURIComponent(id) + '&v=2');
+    const r = await fetch('.netlify/functions/apt2?id=' + encodeURIComponent(id) + '&v=2');
     const d = await r.json(); if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
     return d;
   }
@@ -1610,7 +1628,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const ids = [r.local, r.gps, r.des].filter(Boolean);
     for (const id of ids){
       try {
-        const res = await fetch('/.netlify/functions/nasrapt?id=' + encodeURIComponent(id)); const d = await res.json();
+        const res = await fetch('.netlify/functions/nasrapt?id=' + encodeURIComponent(id)); const d = await res.json();
         if (rec !== r) return;
         if (res.ok && d.found && d.airport){ r.nasr = { ...d.airport, cycle: d.cycle }; showIcaoRecord(r); build(); return; }
         if (!res.ok){ r.nasrErr = d.error || ('HTTP ' + res.status); break; }
@@ -1848,7 +1866,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   const APTQ_CACHE = {};
   async function icaoNameSearch(q, my){
     if (!(q in APTQ_CACHE)){
-      try { APTQ_CACHE[q] = (await (await fetch('/.netlify/functions/aptq?q=' + encodeURIComponent(q) + '&v=2')).json()).rows || []; }
+      try { APTQ_CACHE[q] = (await (await fetch('.netlify/functions/aptq?q=' + encodeURIComponent(q) + '&v=2')).json()).rows || []; }
       catch (e){ APTQ_CACHE[q] = []; }
     }
     if (my !== qSeq || norm($('q').value.trim()) !== q) return;
@@ -1906,7 +1924,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   function nbReset(ident){ $('nbRow').hidden = !ident; }
   async function nearData(ident){
     if (nearCache.has(ident)) return nearCache.get(ident);
-    const r = await fetch('/.netlify/functions/nearapt?id=' + encodeURIComponent(ident) + '&v=1'); const d = await r.json();
+    const r = await fetch('.netlify/functions/nearapt?id=' + encodeURIComponent(ident) + '&v=1'); const d = await r.json();
     if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
     if (d.found) nearCache.set(ident, d);
     return d;
@@ -2115,7 +2133,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     // first our own function (Netlify caches each airfield's answer for a week), then Overpass directly
     try {
       const c = new AbortController(), timer = setTimeout(() => c.abort(), 15000);
-      const res = await fetch(`/.netlify/functions/osm?lat=${r.lat.toFixed(5)}&lon=${r.lon.toFixed(5)}`, { signal:c.signal });
+      const res = await fetch(`.netlify/functions/osm?lat=${r.lat.toFixed(5)}&lon=${r.lon.toFixed(5)}`, { signal:c.signal });
       clearTimeout(timer);
       const d = await res.json();
       if (res.ok && Array.isArray(d.elements)) data = d; else err = d.error || ('HTTP ' + res.status);
@@ -2741,7 +2759,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     if (k === obsKey) return obsLoading || Promise.resolve();
     obsKey = k; OBS = null; obsLoc = null;
     if (!window.GGP_OBS){ OBS = { rows:[], failed:true }; return obsLoading = Promise.resolve(); }
-    obsLoading = GGP_OBS.load({ lat: c[0], lon: c[1], nm: 13, proxy: '/.netlify/functions/adds', file: 'data/mx-obstacles.json',
+    obsLoading = GGP_OBS.load({ lat: c[0], lon: c[1], nm: 13, proxy: '.netlify/functions/adds', file: 'data/mx-obstacles.json',
         fileArea: (la, lo) => la < 33.5 && la > 13.5 && lo > -118.5 && lo < -86 })
       .catch(() => ({ rows:[], failed:true }))
       .then(r => { if (obsKey !== k) return;
@@ -2880,7 +2898,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   function getTile(x, y){
     const k = `${TER_Z}/${x}/${y}`;
     if (!tiles.has(k)) tiles.set(k, (async () => {
-      const res = await fetch(`/.netlify/functions/terrain?z=${TER_Z}&x=${x}&y=${y}`);
+      const res = await fetch(`.netlify/functions/terrain?z=${TER_Z}&x=${x}&y=${y}`);
       if (!res.ok) throw new Error('terrain ' + res.status);
       const bmp = await createImageBitmap(await res.blob());
       const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
@@ -3178,7 +3196,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.88'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.89'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
@@ -3193,7 +3211,7 @@ ${visNearHtml(e)}
   // shows the link to copy. Pattern width and final length go in only when they aren't the defaults.
   async function shareApproach(fp){
     if (!rec || !rec.des) return null;
-    const u = new URL(location.origin + location.pathname), q = u.searchParams;
+    const u = new URL(APP_ORIGIN + '/'), q = u.searchParams;
     q.set('icao', rec.des); q.set('rwy', fp.rwy); q.set('fly', fp.kind);
     if (/^[LR]$/.test(fp.kind)) q.set('entry', fp.entry === 'mid' ? 'mid' : '45');
     if (fp.kind === 'I'){ q.set('iap', fp.iap); q.set('tr', fp.tr); }   // v0.27
@@ -3500,10 +3518,10 @@ b{ color:#f5a623; }
       const d = await b64deflate(JSON.stringify(files));
       if (d.length > 60000){ packUrl = ''; $('btnOpenFF').setAttribute('aria-disabled', 'true'); return; }
       // v0.32: ForeFlight takes only a short address ending in <name>.zip — the pack is stored on the server first
-      const res = await fetch('/.netlify/functions/pack', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: d });
+      const res = await fetch('.netlify/functions/pack', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: d });
       const j = await res.json();
       if (!res.ok || !j.id) throw new Error(j.error || 'store failed');
-      packUrl = `${location.origin}/.netlify/functions/pack/${j.id}/${wp}.zip`;
+      packUrl = `${APP_ORIGIN}/.netlify/functions/pack/${j.id}/${wp}.zip`;
       $('btnOpenFF').href = 'https://foreflight.com/content?downloadURL=' + encodeURIComponent(packUrl);
       $('btnOpenFF').setAttribute('aria-disabled', 'false');
     } catch (e){ $('btnOpenFF').setAttribute('aria-disabled', 'true'); }
@@ -3527,7 +3545,7 @@ b{ color:#f5a623; }
       let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
       const d = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       if (d.length > 60000){ $('outStatus').className = 'status warn'; $('outStatus').textContent = tx('This KML is too big for a link. Use Download .kml.', 'Este KML es demasiado grande para un enlace. Usa Descargar .kml.'); return; }
-      window.location.href = `/.netlify/functions/kml?n=${encodeURIComponent(name.replace(/\.kml$/, ''))}&d=${d}`;
+      window.location.href = `${APP_ORIGIN}/.netlify/functions/kml?n=${encodeURIComponent(name.replace(/\.kml$/, ''))}&d=${d}`;
     } catch (e){ download(kml, name); }
   }
 
@@ -3753,7 +3771,7 @@ b{ color:#f5a623; }
       const mid = [(m.rwy.a[0] + m.rwy.b[0]) / 2, (m.rwy.a[1] + m.rwy.b[1]) / 2], half = dist(m.rwy.a, m.rwy.b) / 2000;
       const km = Math.min(3.5, xpVeg.km + half + 0.3);
       // OpenStreetMap roads, buildings, towns (cached by the server a week, and here per page)
-      const url = `/.netlify/functions/osm?veg=1&v=2&km=${km.toFixed(1)}&lat=${mid[0].toFixed(5)}&lon=${mid[1].toFixed(5)}`;
+      const url = `.netlify/functions/osm?veg=1&v=2&km=${km.toFixed(1)}&lat=${mid[0].toFixed(5)}&lon=${mid[1].toFixed(5)}`;
       let osmx = xpVegData.get(url), osmOk = true;
       if (!osmx){ try { const res = await fetch(url); osmx = await res.json(); if (!res.ok || osmx.error || !Array.isArray(osmx.roads)) throw new Error(osmx.error || res.status); xpVegData.set(url, osmx); } catch (e){ osmx = { roads: [], buildings: [], towns: [] }; osmOk = false; } }
       // sea: terrain tiles (the visual approaches' Terrarium tiles), water = 0.5 m or lower
@@ -4079,7 +4097,7 @@ b{ color:#f5a623; }
     $('xpGwPick').hidden = true; $('xpGwPick').innerHTML = '';
     gwMsg('', (ES ? `Descargando ${esc(a.code)} del Scenery Gateway…` : `Downloading ${esc(a.code)} from the Scenery Gateway…`));
     try {
-      const res = await fetch('/.netlify/functions/gateway?apt=' + encodeURIComponent(a.code));
+      const res = await fetch('.netlify/functions/gateway?apt=' + encodeURIComponent(a.code));
       const d = await res.json();
       if (!res.ok || !d.zip) throw new Error(d.error || 'HTTP ' + res.status);
       const bin = atob(d.zip), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -4095,7 +4113,7 @@ b{ color:#f5a623; }
     $('xpGwPick').hidden = true;
     gwMsg('', tx('Looking for Scenery Gateway airports within 5 km…', 'Buscando aeropuertos del Scenery Gateway a menos de 5 km…'));
     try {
-      const res = await fetch(`/.netlify/functions/gateway?near=${mid[0].toFixed(4)},${mid[1].toFixed(4)}&km=5`);
+      const res = await fetch(`.netlify/functions/gateway?near=${mid[0].toFixed(4)},${mid[1].toFixed(4)}&km=5`);
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'HTTP ' + res.status);
       const L = d.airports || [];
@@ -4123,7 +4141,7 @@ b{ color:#f5a623; }
   $('xpShare').addEventListener('click', async () => {
     if (!geo || !rec) return;
     xpSave();
-    const url = location.origin + location.pathname + '?xp=' + await encodeLayout(xpLayout());
+    const url = APP_ORIGIN + '/?xp=' + await encodeLayout(xpLayout());
     const title = (ES ? `Diseño de X-Plane: ${rec.name}` : `X-Plane layout: ${rec.name}`);
     if (navigator.share){          // v0.52: system share sheet wherever the browser has one (Messages, Mail, AirDrop, Copy…), like the footer share
       try { await navigator.share({ title, text: title + tx(' (Mexican Airstrips for your EFB and Sim)', ' (Pistas mexicanas para tu EFB y simulador)'), url }); $('xpStatus').className = 'status ok'; $('xpStatus').textContent = tx('Shared the layout link.', 'Se compartió el enlace del diseño.'); return; }
@@ -4271,11 +4289,12 @@ b{ color:#f5a623; }
     try {
       let vid = '', fresh = 0;
       try {
-        vid = localStorage.getItem('ggp-vid') || '';
+        const VK = window.ggpSite ? 'ggp-vid.' + window.ggpSite : 'ggp-vid';   // an app under the Control Panel's address keeps its own id
+        vid = localStorage.getItem(VK) || '';
         if (!/^[0-9a-f]{16}$/.test(vid)) {
           vid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join('');
-          localStorage.setItem('ggp-vid', vid);
-          fresh = !evName && localStorage.getItem('ggp-vid') === vid ? 1 : 0;
+          localStorage.setItem(VK, vid);
+          fresh = !evName && localStorage.getItem(VK) === vid ? 1 : 0;
         }
       } catch (e) { vid = ''; }
       const ua = navigator.userAgent || '';
@@ -4284,7 +4303,7 @@ b{ color:#f5a623; }
       const hs = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 1 : 0;
       let ref = '';
       try { ref = document.referrer ? new URL(document.referrer).hostname : ''; } catch (e) {}
-      const body = JSON.stringify({ app: location.hostname.split('.')[0].replace(/^[a-z0-9-]+--/, ''), ev: evName, vid, fresh, dev, hs, ref,
+      const body = JSON.stringify({ app: window.ggpSite || location.hostname.split('.')[0].replace(/^[a-z0-9-]+--/, ''), ev: evName, vid, fresh, dev, hs, ref,
         es: window.ggpLang && window.ggpLang.es ? 1 : 0 });
       const url = (test ? location.origin + '/' : 'https://geezer-geek-pilot-control-panel.netlify.app/') + 'api/hit';
       // text/plain body, so no CORS preflight; sendBeacon also survives the page closing or the mail app taking over
@@ -4494,6 +4513,7 @@ b{ color:#f5a623; }
 })();
 </script>
 <script src="https://geezer-geek-pilot-control-panel.netlify.app/ggp-nav.js" defer></script>
+<script src="https://geezer-geek-pilot-control-panel.netlify.app/ggp-fullscreen.js" defer></script>
 <!-- GGP-FOOTER-JS END -->
 <script>
 // v1.23: "How this works ▸" link in the short-form install steps opens the full text.

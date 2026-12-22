@@ -112,7 +112,7 @@
   function terrainTile(z, x, y){
     const k = z + '/' + x + '/' + y; if (TT.has(k)) return TT.get(k);
     const p = (async () => {
-      const res = await fetch(`/.netlify/functions/terrain?z=${z}&x=${x}&y=${y}`);
+      const res = await fetch(`.netlify/functions/terrain?z=${z}&x=${x}&y=${y}`);
       if (!res.ok) throw new Error('terrain ' + res.status);
       const bmp = await createImageBitmap(await res.blob());
       const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
@@ -543,7 +543,7 @@
     // v1.69 (15-Dec-2026, Wayne, 0Q5 Shelter Cove: cottages and motels drawn as office blocks): in the US, FEMA's USA Structures too,
     // for its building types (single-family, manufactured, temporary lodging, retail …); Microsoft's estimated heights are joined onto
     // FEMA's footprints where FEMA has none. FEMA is used when it has at least half as many buildings as the others.
-    const getB = fn => fetch(`/.netlify/functions/${fn}?lat=${bC[0].toFixed(4)}&lon=${bC[1].toFixed(4)}`).then(r => r.ok ? r.json() : null).catch(() => null);
+    const getB = fn => fetch(`.netlify/functions/${fn}?lat=${bC[0].toFixed(4)}&lon=${bC[1].toFixed(4)}`).then(r => r.ok ? r.json() : null).catch(() => null);
     const inUS = bC[0] > 17 && bC[0] < 72 && (bC[1] < -64 || bC[1] > 170);
     const getF = () => inUS && window.GGP_BLD ? GGP_BLD.fema(bC[0], bC[1], 2).catch(() => []) : Promise.resolve([]);
     Promise.all([getB('osmbld'), getB('msbld'), getF()]).then(([o, m, fe]) => { if (!my.alive) return; const a = (o && o.features) || [], b = (m && m.features) || [];
@@ -678,6 +678,8 @@
             over.add(label(`${v.id} ${Number.isInteger(m.d) ? m.d : m.d.toFixed(1)}NM ${fmt(m.alt)}'`, '#ffb000', c[0], y, c[1])); });
         }
         // v0.78: a red post on the actual high point, labeled with the clearance; a thin red line from its top to the path
+        // v1.89 (Wayne): while flying, only the runway being flown shows its warning
+        const rwO = my.flying && ends()[1 - FP.rw]; if (rwO && rwO.id === v.id) return;   // hides only the opposite end's
         if (v.warn){ const H = toXZ(v.warn.p), top = v.warn.terrFt / FT, g = hAt(H[0], H[1]), c = ptAt(v, v.warn.d), pathY = Y(altM(v, v.warn.d));
           over.add(tube([[H[0], Y(Math.min(g, top)) - 5, H[1]], [H[0], Y(Math.max(g, top)) + 40, H[1]]], 0xe0705f, 18));
           over.add(tube([[H[0], Y(top), H[1]], [c[0], pathY, c[1]]], 0xe0705f, 4));
@@ -2030,7 +2032,7 @@
         const p = atS(sv), z = zFor(p), HS = detHS(z), a = atS(Math.min(end, sv + .9 * HS)); if (inField(a.x, a.z, HS)) continue;
         const bb = bbOf(a.x, a.z, HS);
         tileList(bb, z).list.forEach(([x, y]) => { const k = 'i' + z + '/' + x + '/' + y; if (!seen.has(k)){ seen.add(k); L.push({ s: sv, u: `${ESRI}${z}/${y}/${x}` }); } });
-        const tz = Math.max(10, z - 2); tileList(bb, tz).list.forEach(([x, y]) => { const k = 't' + tz + '/' + x + '/' + y; if (!seen.has(k)){ seen.add(k); L.push({ s: sv, u: `/.netlify/functions/terrain?z=${tz}&x=${x}&y=${y}` }); } });
+        const tz = Math.max(10, z - 2); tileList(bb, tz).list.forEach(([x, y]) => { const k = 't' + tz + '/' + x + '/' + y; if (!seen.has(k)){ seen.add(k); L.push({ s: sv, u: `.netlify/functions/terrain?z=${tz}&x=${x}&y=${y}` }); } });
       }
       return L;
     }
