@@ -1,4 +1,8 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.93 (22-Dec-2026, Wayne, iPhone: a flutter while an airport loads, then "3-D view unavailable: null is not an object"): data that
+   arrives while the view is still loading no longer throws it away and starts over, it joins the load; a graphics context that comes
+   back dead (memory short) is asked for again; one lost later rebuilds the view once; else a Try again button. Tiles of the last
+   airport are dropped when another is opened, and the old canvases are emptied at once.
    v1.92 (22-Dec-2026, Wayne): Straight-in opens the longest final that passes the terrain checks instead of dropping back to
    Pattern; the path-conflict card lists every conflict, the worst first, and the strip names the worst.
    v1.91 (22-Dec-2026, Wayne): the minimums card tells "no answer" (with Try again) from "could not be read".
@@ -195,7 +199,28 @@
     const half = Math.round(Math.min(40, far + 8));
     return far && half > 20 ? { half: half * NM, N: 241, tz: 11, iz: 11, lift: 0 } : null;
   }
-  async function open(box, data){
+  const CTR = d => [(d.a[0] + d.b[0]) / 2, (d.a[1] + d.b[1]) / 2], M_ = (p, q) => Math.hypot(rad(p[0] - q[0]) * R, rad(p[1] - q[1]) * R * Math.cos(rad(p[0])));
+  let lastC = null, lostAt = 0;
+  // v1.93: a renderer whose context works; an iPhone short of graphics memory hands back a dead one, and has usually freed the old one a moment later
+  async function makeRenderer(my, status){
+    for (let k = 0; ; k++){
+      let r = null, err = null;
+      try { r = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true }); if (r.getContext().isContextLost()) throw new Error('context lost'); return r; }
+      catch (e){ err = e; if (r) freeRenderer(r); }
+      if (k >= 3) throw err;
+      status(tx('Waiting for graphics memory…', 'Esperando memoria gráfica…')); await new Promise(ok => setTimeout(ok, [500, 1200, 2500][k]));
+      if (!my.alive) return null;
+    }
+  }
+  function freeRenderer(r){ try { r.dispose(); } catch (e){} try { r.forceContextLoss(); } catch (e){} try { r.domElement.width = r.domElement.height = 0; } catch (e){} }
+  const freeRing = L => { try { if (L && L.cv) L.cv.width = L.cv.height = 0; } catch (e){} };
+  function open(box, data){
+    const OUT = outerRing(data, CTR(data));
+    // v1.93: still loading this airport: take the newest data (and a bigger outer ring) into the load under way
+    if (S && S.alive && S.loading && S.box === box && M_(CTR(data), S.C) < 150){ S.data = data; S.key = rwyKey(data); if (OUT && (!S.OUT || OUT.half > S.OUT.half)) S.OUT = OUT; return S.p; }
+    return open1(box, data);
+  }
+  async function open1(box, data){
     const C0 = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2], R0 = RINGS[0], OUT = outerRing(data, C0);
     if (S && S.alive && S.box === box && S.key === rwyKey(data) && (!OUT || (S.OUT && S.OUT.half >= OUT.half)) && S.update){ S.update(data); return; }
     const keepBig = big3; close(true);
@@ -206,29 +231,43 @@
     { const bb = box.querySelector('.v3-big'); bb.addEventListener('click', e => { e.stopPropagation(); setBig3(box, !big3); }); setBig3(box, keepBig);
       box.querySelector('.v3-flybtn').addEventListener('click', e => { e.stopPropagation(); flyPanel(); }); }   // the page's Fly button is out of reach while expanded
     const status = t => { const el = box.querySelector('.v3-load'); if (el){ el.hidden = !t; el.textContent = t || ''; } };
-    const my = S = { box, alive: true, key: rwyKey(data), R0, OUT };
+    if (lastC && M_(C0, lastC) > 9000){ TT.clear(); IT.clear(); } lastC = C0;   // v1.93: another airport
+    let done_; const my = S = { box, alive: true, key: rwyKey(data), R0, OUT, C: C0, data, loading: true, p: new Promise(ok => done_ = ok) };
+    let rdr = null, base = null; const t00 = Date.now();
     try {
       status(tx('Loading 3-D library…', 'Cargando la biblioteca 3-D…')); await libs();
-      const C = [(data.a[0] + data.b[0]) / 2, (data.a[1] + data.b[1]) / 2];
+      const C = C0;
       const prog = (d, n) => my.alive && status(ES ? `Cargando terreno e imágenes… ${d} de ${n}` : `Loading terrain and imagery… ${d} of ${n}`);
-      const base = await loadRing(C, my.R0, prog);
-      if (my.OUT && my.alive) my.outL = await loadRing(C, my.OUT, prog);   // v1.75: the outer ring, after the base
-      if (!my.alive) return;
+      base = await loadRing(C, my.R0, prog);
+      let got = null; while (my.OUT && my.alive && got !== my.OUT){ got = my.OUT; freeRing(my.outL); my.outL = await loadRing(C, got, prog); }   // v1.75: the outer ring, after the base (v1.93: again if it grew meanwhile)
+      if (my.alive && my.data.ready){ const left = 4000 - (Date.now() - t00); if (left > 0) await Promise.race([Promise.resolve().then(() => my.data.ready()).catch(() => {}), new Promise(ok => setTimeout(ok, left))]); }   // v1.93: the page's data still on its way
+      while (my.OUT && my.alive && got !== my.OUT){ got = my.OUT; freeRing(my.outL); my.outL = await loadRing(C, got, prog); }
+      if (!my.alive){ freeRing(base); freeRing(my.outL); return; }
       status(tx('Building the terrain…', 'Armando el terreno…'));
-      build(my, data, C, base);
+      rdr = await makeRenderer(my, status); if (!my.alive || !rdr){ if (rdr) freeRenderer(rdr); freeRing(base); freeRing(my.outL); return; }
+      rdr.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!my.alive || S !== my) return;
+        const d = my.data, again = Date.now() - lostAt > 60000; lostAt = Date.now();
+        if (again){ close(true); open1(box, d); } else fail(my, null); });
+      my.loading = false; build(my, my.data, C, base, rdr);
       status('');
     } catch(err){
-      if (my.alive) status(tx('3-D view unavailable: ', 'Vista 3-D no disponible: ') + (err && err.message || err) + tx('. Back to 2-D and try again.', '. Vuelve a 2-D e intenta de nuevo.'));
-    }
+      if (rdr && !my.dispose) freeRenderer(rdr); freeRing(base); freeRing(my.outL);
+      if (my.alive) fail(my, err);
+    } finally { my.loading = false; done_(); }
   }
 
-  function build(my, data0, C, base){
+  function fail(my, err){
+    const el = my.box.querySelector('.v3-load'); if (!el) return; const gfx = !err || /context|precision|WebGL/i.test(err.message || String(err));
+    el.hidden = false; el.innerHTML = `<div>${gfx ? tx('This device ran short of graphics memory for the 3-D view.', 'A este dispositivo le faltó memoria gráfica para la vista 3-D.') : tx('The 3-D view could not load: ', 'No se pudo cargar la vista 3-D: ') + esc(err && err.message || err)}<br><button type="button" class="v3-again">${tx('Try again', 'Intentar de nuevo')}</button><br><small>${gfx ? tx('If it keeps happening, close the app fully and open it again.', 'Si sigue ocurriendo, cierra la app por completo y vuelve a abrirla.') : ''}</small></div>`;
+    el.querySelector('.v3-again').addEventListener('click', e => { e.stopPropagation(); const b = my.box, d = my.data; close(true); open1(b, d); });
+  }
+
+  function build(my, data0, C, base, renderer){
     const { box } = my; let data = data0;
     const cosC = Math.cos(rad(C[0]));
     const toXZ = p => [rad(p[1] - C[1]) * R * cosC, -rad(p[0] - C[0]) * R];
     const toLL = (x, z) => [C[0] - deg(z / R), C[1] + deg(x / (R * cosC))];
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     box.prepend(renderer.domElement);
@@ -809,7 +848,7 @@
       camera.updateProjectionMatrix(); };
     const ro = new ResizeObserver(size); ro.observe(box);
     let sharp = '';
-    my.update = d => { if (my.flyEnd) my.flyEnd(); data = d; if (my.terrDone && !my.sqIap && (d.iaps || []).length) my.iapPatches(); geom(); cau.hidden = !V.length; place(); overlays(); const was = current; viewButtons(); if (was !== current) fly(current);  if (my.flyPanelRefresh) my.flyPanelRefresh(); };
+    my.update = d => { if (my.flyEnd) my.flyEnd(); data = d; my.data = d; if (my.terrDone && !my.sqIap && (d.iaps || []).length) my.iapPatches(); geom(); cau.hidden = !V.length; place(); overlays(); const was = current; viewButtons(); if (was !== current) fly(current);  if (my.flyPanelRefresh) my.flyPanelRefresh(); };
     geom(); cau.hidden = !V.length; viewButtons(); overlays(); size(); fly('ov');
 
     // ---------- v1.25: Fly the approach (Wayne, 09-Dec-2026) ----------
@@ -2177,7 +2216,7 @@
       raf = requestAnimationFrame(loop); };
     loop();
     // v1.57 (Wayne): switching airports mid-flight left the old engine running alongside the new one; closing the view now stops its sound
-    my.dispose = () => { try { if (SND.ctx){ SND.ctx.close(); SND.ctx = null; } } catch (e){} cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e){} };
+    my.dispose = () => { try { if (SND.ctx){ SND.ctx.close(); SND.ctx = null; } } catch (e){} cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material){ if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); freeRenderer(renderer); };
 
     // v1.77 (Wayne, KSMX RWY 30: sharp and blurry squares on an instrument final): each instrument approach's own final, out to
     // about 6.5 NM from the field, also gets the sharp squares (z16 imagery, z15 on phones), on a fixed grid so they tile without
