@@ -1,4 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.94 (22-Dec-2026, Wayne): Open the plate, to the right of the Minimums row's button too (it was only on the minimums card).
    v1.93 (22-Dec-2026, Wayne, iPhone: a flutter while an airport loads, then "3-D view unavailable: null is not an object"): data that
    arrives while the view is still loading no longer throws it away and starts over, it joins the load; a graphics context that comes
    back dead (memory short) is asked for again; one lost later rebuilds the view once; else a Try again button. Tiles of the last
@@ -1485,12 +1486,14 @@
       const d = (p.length ? p : g).sort((x, y) => y.cat[c].alt - x.cat[c].alt)[0];
       return L[minSel[minKey(a)]] || d || L[0]; };
     const minLab = l => l.label.replace(/^S-(ILS|LOC|LDA\/GS|LDA|GLS|VOR|NDB).*$/, '$1').replace(/^S-\d.*$/, tx('Straight-in', 'Directa')).replace(/^Circling$/, tx('Circling', 'En circuito'));
+    // the current FAA plate's link: only an aeronav.faa.gov d-TPP file
+    const plateA = r => /^https:\/\/aeronav\.faa\.gov\/d-tpp\/\d{4}\/[\w.-]+$/i.test(r && r.pdf || '') ? `<a class="minpdf" href="${esc(r.pdf)}" target="_blank" rel="noopener">${tx('Open the plate', 'Abrir la carta')}</a>` : '';
     function minRow(a){
       const m = minOf(a); if (!m) return ''; let t;
       if (m.st === 'load') t = tx('Reading the FAA plate…', 'Leyendo la carta de la FAA…');
       else if (m.st === 'no') t = tx('See the current chart', 'Ver la carta vigente');
       else { const l = minLine(a, m), v = l.cat[catNow()]; t = `${esc(minLab(l))} · ${v && v !== 'NA' ? `${l.kind} ${fmt(v.alt)}` : `Cat ${catNow()} ` + tx('not authorized', 'no autorizada')}`; }
-      return `<div class="v3-fp-row"><span>${tx('Minimums', 'Mínimos')}</span><button type="button" class="minb" data-min="1" aria-haspopup="dialog">${t} <i aria-hidden="true">›</i></button></div>`;
+      return `<div class="v3-fp-row"><span>${tx('Minimums', 'Mínimos')}</span><button type="button" class="minb" data-min="1" aria-haspopup="dialog">${t} <i aria-hidden="true">›</i></button>${plateA(m.r)}</div>`;
     }
     const dmy = iso => { const q = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || ''); return q ? `${q[3]}-${(ES ? ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])[+q[2] - 1]}-${q[1]}` : ''; };
     function minHtml(a){
@@ -1512,8 +1515,7 @@
         n.push(tx('Notes on the plate and NOTAMs can change these minimums: check both.', 'Las notas de la carta y los NOTAM pueden cambiar estos mínimos: revisa ambos.'));
         h += `<p class="v3-fp-note">${n.join('<br>')}</p>`; }
       if (r.eff) h += `<p class="v3-fp-note">${tx('FAA plate, cycle', 'Carta de la FAA, ciclo')} ${dmy(r.eff)} ${tx('to', 'a')} ${dmy(r.end)}. <b>${tx('Not for navigation.', 'No para navegación.')}</b></p>`;
-      const ok = /^https:\/\/aeronav\.faa\.gov\/d-tpp\/\d{4}\/[\w.-]+$/i.test(r.pdf || '');
-      return h + `<div class="v3-fp-act">${ok ? `<a class="minpdf" href="${esc(r.pdf)}" target="_blank" rel="noopener">${tx('Open the plate', 'Abrir la carta')}</a>` : ''}<button type="button" class="go" data-mx="1">${tx('Done', 'Listo')}</button></div></div>`;
+      return h + `<div class="v3-fp-act">${plateA(r)}<button type="button" class="go" data-mx="1">${tx('Done', 'Listo')}</button></div></div>`;
     }
     const minClose = () => { minBox.hidden = true; const b = panel.querySelector('.minb'); if (b) b.focus({ preventScroll: true }); };
     minBox.addEventListener('click', e => { e.stopPropagation(); if (e.target === minBox){ minClose(); return; } const b = e.target.closest('button'), a = iapOf(); if (!b) return;

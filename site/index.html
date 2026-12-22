@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.45 (22-Dec-2026, Wayne): Open the plate, to the right of the Minimums button in the Fly panel (view3d.js v1.94). -->
 <!-- Fly the Approach v0.44 (22-Dec-2026, Wayne, iPhone: flutter while loading, then "3-D view unavailable"): the 3-D view loads its terrain at once and is built once, when the FAA's runway ends and approaches are in (4 s at most), instead of starting over as each answer arrives; it recovers when the phone runs short of graphics memory (view3d.js v1.93). -->
 <!-- Fly the Approach v0.43 (22-Dec-2026, Wayne, KSBA 15L): Straight-in picks the longest final that passes the terrain checks; the path-conflict card lists every conflict, the worst first (view3d.js v1.92). -->
 <!-- Fly the Approach v0.42 (22-Dec-2026, Wayne): minimums also load when the app is opened inside the Control Panel (relative function path, App Conventions 4-FS); the card says when the plate could not be reached, apart from when it could not be read (view3d.js v1.91). -->
@@ -390,7 +391,7 @@
   .v3-fp button.v3-min-l{ display:grid; grid-template-columns:1fr auto; gap:1px 10px; width:100%; margin:0 0 6px; padding:7px 10px; text-align:left; color:var(--text-primary); }
   .v3-min-l .al{ font-family:'IBM Plex Mono', monospace; font-size:15px; } .v3-min-l .dt{ grid-column:1 / -1; font-weight:400; font-size:11.5px; color:var(--text-muted); }
   .v3-fp button.v3-min-l:disabled{ text-decoration:none; }
-  .v3-fp a.minpdf{ margin-right:auto; align-self:center; font-size:12.5px; color:#7fd6ee; }
+  .v3-fp a.minpdf{ margin-right:auto; align-self:center; font-size:12.5px; color:#7fd6ee; } .v3-fp-row a.minpdf{ display:inline-flex; align-items:center; min-height:30px; margin:0 0 0 6px; padding:0 4px; white-space:nowrap; }
   .v3-fp-link{ margin:6px 0; font-size:12px; color:var(--text-muted); } .v3-fp-link input{ display:block; width:100%; margin-top:4px; padding:6px 8px; border-radius:6px; border:1px solid #3a4454; background:#10141a; color:var(--text-primary); font:12px 'IBM Plex Mono', monospace; }
   .v3-arm{ position:absolute; left:50%; top:calc(50% + 34px); transform:translateX(-50%); z-index:4; pointer-events:none; }   /* below the aircraft, which the chase view puts mid-screen */
   .v3-arm[hidden]{ display:none; }
@@ -885,7 +886,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.44</span>
+    <span class="ver mono">v0.45</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo; y aproximaciones por instrumentos en muchos aeropuertos de EE. UU. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide; and instrument approaches at many US airports. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -3220,7 +3221,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.93'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.94'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     if (!in3d) return;
