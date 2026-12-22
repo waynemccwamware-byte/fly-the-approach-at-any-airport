@@ -1439,7 +1439,8 @@
       Promise.resolve().then(() => data.mins(a)).then(r => { m.r = r || {}; m.st = r && r.ok && r.lines.length ? 'ok' : 'no'; }, () => { m.r = {}; m.st = 'no'; m.retry = true; }).then(() => minRefresh(a));
       return m;
     }
-    const minLine = (a, m) => { const c = catNow(), L = m.r.lines; const can = L.filter(l => l.cat[c] && l.cat[c] !== 'NA'), d = can.find(l => !(l.star && can.some(z => z !== l && z.label === l.label && !z.star)));   // a starred line depends on a plate note: its plain twin comes first
+    const minLine = (a, m) => { const c = catNow(), L = m.r.lines; const can = L.filter(l => l.cat[c] && l.cat[c] !== 'NA'), g = can.filter(l => l.label === can[0].label), p = g.filter(l => !l.star);   // several sets of the same line depend on plate notes: the plain one, else the highest, comes first
+      const d = (p.length ? p : g).sort((x, y) => y.cat[c].alt - x.cat[c].alt)[0];
       return L[minSel[minKey(a)]] || d || L[0]; };
     const minLab = l => l.label.replace(/^S-(ILS|LOC|LDA\/GS|LDA|GLS|VOR|NDB).*$/, '$1').replace(/^S-\d.*$/, tx('Straight-in', 'Directa')).replace(/^Circling$/, tx('Circling', 'En circuito'));
     function minRow(a){
@@ -1462,6 +1463,7 @@
           h += `<button type="button" class="v3-min-l" data-ml="${i}" aria-pressed="${l === sel}"${ok ? '' : ' disabled'}><span class="nm">${esc(minLab(l))}</span><span class="al">${ok ? `${l.kind} ${fmt(v.alt)}${l.star || v.star ? '*' : ''}` : tx('Not authorized', 'No autorizada')}</span>${ok ? `<span class="dt">${fmt(v.ht)} ft ${l.label === 'Circling' ? tx('above the airport', 'sobre el aeródromo') : tx('above touchdown', 'sobre la zona de toque')} · ${vis(v)}</span>` : ''}</button>`; });
         const n = []; (r.night || []).forEach(t => n.push(`<b>${esc(t)}.</b>`)); if (r.nightMore) n.push(`<b>${tx('The plate has more about night use: check its notes.', 'La carta dice más sobre el uso nocturno: revisa sus notas.')}</b>`);
         if (r.lines.some(l => l.star || (l.cat[c] || {}).star)) n.push(tx('* See the note on the plate.', '* Ver la nota en la carta.'));
+        if (r.lines.some((l, i) => r.lines.some((z, k) => k !== i && z.label === l.label))) n.push(tx('The plate has more than one set for the same line: its notes say which applies. The app starts with the more restrictive.', 'La carta tiene más de un juego para la misma línea: sus notas dicen cuál aplica. La app empieza por el más restrictivo.'));
         if ((r.unread || []).length) n.push(tx('The plate has other lines the app could not verify, so they are not shown.', 'La carta tiene otras líneas que la app no pudo verificar; no se muestran.'));
         n.push(tx('Tap a line to show it in flight. The category comes from the speed picked, not your aircraft: use its certified category or higher.', 'Toca una línea para verla en vuelo. La categoría viene de la velocidad elegida, no de tu avión: usa su categoría certificada o una superior.'));
         n.push(tx('Notes on the plate and NOTAMs can change these minimums: check both.', 'Las notas de la carta y los NOTAM pueden cambiar estos mínimos: revisa ambos.'));

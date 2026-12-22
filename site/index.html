@@ -1699,7 +1699,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   }
   // v0.41 (Wayne): one approach's minimums from its FAA plate, asked for only when that approach is picked
   async function minsFor(a){
-    const r = await fetch('/.netlify/functions/minimums?' + new URLSearchParams(a.q)); if (!r.ok) throw new Error('minimums ' + r.status);
+    const r = await fetch('/.netlify/functions/minimums?' + new URLSearchParams({ ...a.q, r: 3 })); if (!r.ok) throw new Error('minimums ' + r.status);
     return r.json();
   }
   function iapList(){
