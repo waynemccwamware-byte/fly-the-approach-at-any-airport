@@ -1,4 +1,6 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.92 (22-Dec-2026, Wayne): Straight-in opens the longest final that passes the terrain checks instead of dropping back to
+   Pattern; the path-conflict card lists every conflict, the worst first, and the strip names the worst.
    v1.91 (22-Dec-2026, Wayne): the minimums card tells "no answer" (with Try again) from "could not be read".
    v1.90 (22-Dec-2026, Wayne): instrument approach minimums (DA / MDA) from the FAA plate, as needed, through the page's
    data.mins (no-op without it): a Minimums button and card in the Fly panel, the line you choose in the readout and on the PFD
@@ -1325,7 +1327,8 @@
         FP.kind = '5'; }
       if (FP.entry === 'mid' && /^[LR]$/.test(FP.kind) && allowed(FP.rw, FP.kind) && !midCheck(FP.rw, FP.kind).ok) FP.entry = '45';
       if (!allowed(FP.rw, FP.kind)){ if (!rwOk(FP.rw)){ const r = ends().findIndex((e, i) => rwOk(i)); if (r >= 0) FP.rw = r; }
-      const k = KINDS.find(k => allowed(FP.rw, k)); if (k) FP.kind = k; } }
+      const same = k => /[LR]/.test(k) === /^[LR]$/.test(FP.kind);   // v1.92 (Wayne, KSBA 15L): stay in the type picked where any of it passes (5 NM blocked -> 1 NM), before trying the other
+      const k = KINDS.find(k => same(k) && allowed(FP.rw, k)) || KINDS.find(k => allowed(FP.rw, k)); if (k) FP.kind = k; } }
     function panelHtml(){
       fixChoice();
       const pc = val => data.patPub ? (data.patPub[AB(FP.rw) + val] === 'pub' ? ' class="pat-pub"' : ' class="pat-np"') : '';   // v1.57: dashed / dotted outline like the map (Fly the Approach)
@@ -1496,7 +1499,7 @@
       if (b.dataset.go){ panel.hidden = true; if (b.dataset.go === '1') flyStart(); return; }
       const k = b.dataset.k, v = b.dataset.val;
       if (k === 'type'){ FP.kind = v === 'I' ? 'I' : v === 'P' ? (FP.pk || 'L') : (FP.sk || '5'); }   // v1.75: back to the last choice of that type
-      else { FP[k] = k === 'rw' || k === 'gs' ? +v : v; if (k === 'iap') FP.kind = 'I'; }
+      else { FP[k] = k === 'rw' || k === 'gs' ? +v : v; if (k === 'iap') FP.kind = 'I'; else if (k === 'rw' && /^[531]$/.test(FP.kind)) FP.kind = FP.sk || FP.kind; }   // v1.92: another runway end goes back to the final length you picked
       if (/^[LR]$/.test(FP.kind)) FP.pk = FP.kind; else if (/^[531]$/.test(FP.kind)) FP.sk = FP.kind;
       saveFP(); fixChoice(); panel.innerHTML = panelHtml(); });
     panel.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('.v3-fp-det')) F.detOpen = e.target.open; }, true);   // v1.75: remembered while the page is open
@@ -1723,7 +1726,7 @@
           short: red ? tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' above the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' sobre la trayectoria`) : tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' below the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' bajo la trayectoria`),
           ft: x.path[1] * FT,
           note: tx(`${ft} ft below ${what} within 0.2 NM of the path, ${nm} NM from the threshold.`, `${ft} ft por debajo de ${what} a menos de 0.2 NM de la trayectoria, a ${nm} NM del umbral.`),
-          own: ''
+          depth: -x.c, own: ''
             + (noVa && k[0] === 'f' ? tx(`No vertical angle is coded for this approach: the descent is the app's own, not a published path.`, `Esta aproximación no tiene ángulo vertical codificado: el descenso es propio de la app, no una trayectoria publicada.`) : ''),
           strip: tx(`Path conflict at ${nm} NM: ${x.obs ? 'obstacle' : 'terrain'} ${ft} ft above the path`, `Conflicto en la trayectoria a ${nm} NM: ${x.obs ? 'obstáculo' : 'terreno'} ${ft} ft sobre la trayectoria`) });
       });
@@ -1766,7 +1769,8 @@
       const max = (bar.hidden ? B.height : bar.offsetTop) - c.height - 6; cfBox.style.top = Math.round(Math.max(under, Math.min(top, max))) + 'px'; }
     function cfShow(c){
       cfBox.classList.remove('min');
-      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${esc(c.note)}${belowMin(c.ft)}${c.own ? `<br>${esc(c.own)}` : ''}</div>
+      const reds = (F.P.cfl || []).filter(r => r.red).sort((a, b) => b.depth - a.depth), own = (reds.find(r => r.own) || {}).own;   // v1.92 (KSBS): every conflict on the path, the worst first
+      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${reds.map(r => esc(r.note)).join('<br>')}${belowMin(c.ft)}${own ? `<br>${esc(own)}` : ''}</div>
         <button type="button" class="go" data-cf="go">► ${tx('Continue', 'Continuar')}</button> <button type="button" class="end" data-cf="end">${tx('End', 'Terminar')}</button>
         <div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
       cfBox.hidden = false; syncBar(); fitCard();
@@ -1895,7 +1899,7 @@
       if (F.camAuto && F.cplan && !XF.want){ const w = camAt(F.t); if (w !== F.cam) camCut(w, !F.drag && Math.abs(F.t - t0c) < 5); }   // v1.83: Auto camera; a scrub cuts without a dissolve
       const cf1 = (F.P.cfl || []).find(c => c.red);
       if (cf1){ if (!F.cfShown && F.play && !F.drag && t0c < cf1.t && F.t >= cf1.t){ F.t = cf1.t; F.play = false; F.cfShown = true; cfShow(cf1); }
-        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = cf1.strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } fitHud(); F.hudCam = F.cam; } else if (on && F.hudCam !== F.cam){ F.hudCam = F.cam; requestAnimationFrame(fitHud); } }
+        const on = F.t >= cf1.t - .01 && cfBox.hidden; if (cStrip.hidden === on){ cStrip.hidden = !on; if (on){ cStrip.textContent = F.P.cfl.filter(c => c.red).sort((a, b) => b.depth - a.depth)[0].strip; cStrip.style.top = ((cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + 6) + 'px'; } fitHud(); F.hudCam = F.cam; } else if (on && F.hudCam !== F.cam){ F.hudCam = F.cam; requestAnimationFrame(fitHud); } }
       { const tm = minAt(), up = !cfBox.hidden && cfBox.classList.contains('min');   // v1.90 (Wayne): one pause at DA / MDA
         if (up && (F.play || tm == null || Math.abs(F.t - tm) > .5)) cfBox.hidden = true;   // ▶ or a scrub elsewhere also clears it
         if (tm != null && !F.minShown && F.play && !F.drag && cfBox.hidden && t0c < tm && F.t >= tm){ F.t = tm; F.play = false; F.minShown = true; const s0 = state(), q = minFly(s0); if (q && q.kind) minShow(q, s0); } }
