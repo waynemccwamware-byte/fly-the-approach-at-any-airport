@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Fly the Approach v0.41 (22-Dec-2026, Wayne): approach minimums, DA or MDA, as needed. Picking an instrument approach reads that one FAA plate (netlify/functions/minimums.js, d-TPP) and shows its minimums in a card, the chosen line in the readout; every altitude must agree with the height printed beside it, else "see the current chart". The flight pauses at DA / MDA on a card with Continue. The three groundspeeds are now 90 / 120 / 140 kt = approach categories A / B / C (view3d.js v1.90). -->
 <!-- Fly the Approach v0.40 (21-Dec-2026, Wayne): also runs full screen under the Control Panel's own address (App Conventions 4-FS), for people who open the Control Panel from a Home Screen icon or as an installed app. Nothing changes in a browser tab. view3d.js v1.89: while flying, terrain and obstacle warnings show only for the runway being flown (PCH's RWY 13 warning showed on the way in to RWY 31). -->
 <!-- Fly the Approach v0.39 (21-Dec-2026, Wayne): a moving sharp patch rides ahead of the aircraft beyond the field's sharp rings and squares (instrument approaches, long finals), with its tiles prefetched along the path (view3d.js v1.88, from Fly the Route); Auto camera Pilot shots at most 5 s; the readout moves below the red strip. -->
 <!-- Fly the Approach v0.38 (21-Dec-2026, Wayne, preview): Auto camera fitted Chase-Orbit-Chase-Pilot-Chase per clear stretch; Orbit and Pilot only from and back to Chase; Orbit starts and ends on the Chase view and sways once, wider for longer shots (view3d.js v1.87). -->
@@ -372,9 +373,20 @@
   /* v0.6: Share the approach (Fly panel), the shared-link note and copy box, and the armed start card */
   .v3-fp button.share{ margin-right:auto; }
   @media (max-width:560px){   /* v0.27 (Wayne, iPhone): narrower labels, slightly smaller buttons, so Pattern · Straight-in · Instrument fit on one line */
-    .v3-fp-box{ padding:10px 10px 0; } .v3-fp-row{ padding-left:76px; min-height:30px; gap:4px; } .v3-fp-row > span{ width:73px; line-height:30px; font-size:11px; }
+    .v3-fp-box{ padding:8px 10px 0; } .v3-fp-box h3{ margin-bottom:5px; } .v3-fp-row{ padding-left:76px; min-height:30px; gap:4px; margin-bottom:3px; } .v3-fp-row > span{ width:73px; line-height:30px; font-size:11px; }
     .v3-fp button{ min-height:30px; padding:0 7px; font-size:12px; } }
   .v3-fp-shared{ margin:0 0 8px; padding:6px 8px; border:1px solid rgba(255,176,0,.45); border-radius:8px; font-size:12px; line-height:1.4; color:var(--text-primary); background:rgba(255,176,0,.08); } .v3-fp-shared b{ color:#ffb000; }
+  /* v0.41: minimums card */
+  .v3-fp button.minb{ border-color:#ffb000; color:var(--text-primary); } .v3-fp button.minb i{ color:#ffb000; font-style:normal; font-weight:700; }
+  .v3-min{ z-index:5; } .v3-min .v3-fp-box{ position:relative; max-width:400px; } .v3-min h3{ padding-right:40px; }
+  .v3-fp button.minx{ position:absolute; right:10px; top:8px; width:34px; padding:0; color:var(--text-muted); }
+  .v3-min-cat{ margin:0 0 8px; font-size:12.5px; color:var(--text-muted); } .v3-min-cat b{ color:#ffb000; }
+  .v3-min-p{ margin:2px 0 8px; } .v3-cf-s b{ font-weight:600; }
+  .v3-min-sec{ margin:8px 0 4px; font-size:11.5px; color:var(--text-muted); } .v3-min-no{ font-size:13px; line-height:1.45; color:var(--text-primary); }
+  .v3-fp button.v3-min-l{ display:grid; grid-template-columns:1fr auto; gap:1px 10px; width:100%; margin:0 0 6px; padding:7px 10px; text-align:left; color:var(--text-primary); }
+  .v3-min-l .al{ font-family:'IBM Plex Mono', monospace; font-size:15px; } .v3-min-l .dt{ grid-column:1 / -1; font-weight:400; font-size:11.5px; color:var(--text-muted); }
+  .v3-fp button.v3-min-l:disabled{ text-decoration:none; }
+  .v3-fp a.minpdf{ margin-right:auto; align-self:center; font-size:12.5px; color:#7fd6ee; }
   .v3-fp-link{ margin:6px 0; font-size:12px; color:var(--text-muted); } .v3-fp-link input{ display:block; width:100%; margin-top:4px; padding:6px 8px; border-radius:6px; border:1px solid #3a4454; background:#10141a; color:var(--text-primary); font:12px 'IBM Plex Mono', monospace; }
   .v3-arm{ position:absolute; left:50%; top:calc(50% + 34px); transform:translateX(-50%); z-index:4; pointer-events:none; }   /* below the aircraft, which the chase view puts mid-screen */
   .v3-arm[hidden]{ display:none; }
@@ -394,12 +406,12 @@
   .v3-fbar input[type=range]{ flex:1 1 140px; min-width:120px; accent-color:#33d1ff; }
   .v3-rng{ position:relative; display:flex; align-items:center; flex:1 1 140px; min-width:120px; } .v3-rng input[type=range]{ flex:1 1 auto; width:100%; margin:0; }   /* v0.27: path-conflict ticks on the scrub bar */
   .v3-tick{ position:absolute; top:50%; height:16px; width:3px; margin:-8px 0 0 -1.5px; border-radius:2px; background:#ff5a4a; pointer-events:none; } .v3-tick.amb{ background:#ffb000; }
-  .v3-cf .v3-arm-box{ border-color:#ff5a4a; } .v3-cf-t{ font-size:13px; font-weight:700; color:#ff8a75; } .v3-cf-s{ margin:4px 0 8px; font-size:13px; color:var(--text-primary); text-align:left; }
+  .v3-cf .v3-arm-box{ border-color:#ff5a4a; } .v3-cf.min .v3-arm-box{ border-color:#ffb000; } .v3-cf.min .v3-cf-t{ color:#ffb000; } .v3-cf.min .v3-cf-s{ text-align:center; } .v3-cf-t{ font-size:13px; font-weight:700; color:#ff8a75; } .v3-cf-s{ margin:4px 0 8px; font-size:13px; color:var(--text-primary); text-align:left; }
   .v3-cf button.end{ min-height:40px; padding:0 16px; border-radius:8px; border:1px solid var(--bezel-hi); background:transparent; color:#7fd6ee; font:600 14px 'IBM Plex Sans', sans-serif; cursor:pointer; }
   .v3-cstrip{ position:absolute; left:64px; right:auto; max-width:min(560px, 58%); z-index:3; padding:4px 10px; border-radius:6px; border:1px solid #ff6b6b; background:#d32f2f; color:#fff; font-size:12.5px; font-weight:600; }   /* v0.33 (Wayne): red, white text (was reverse amber) */
   .v3-cstrip[hidden]{ display:none; }
   @media (max-width:560px){   /* v0.27 (Wayne, iPhone): the conflict card fits above the flight bar */
-    .v3-cf{ top:56px; } .v3-cf .v3-arm-box{ padding:8px 12px; } .v3-cf-s{ font-size:12px; line-height:1.35; margin:3px 0 6px; } .v3-cf .v3-arm-a{ display:none; }
+    .v3-cf{ top:56px; width:calc(100% - 24px); } .v3-cf .v3-arm-box{ padding:8px 12px; width:fit-content; max-width:340px; margin:0 auto; } .v3-cf-s{ font-size:12px; line-height:1.35; margin:3px 0 6px; } .v3-cf .v3-arm-a{ display:none; }
     .v3-cf button.go, .v3-cf button.end{ min-height:34px; min-width:0; padding:0 14px; font-size:13.5px; } }
   .v3-fbar .pp{ min-width:44px; color:#ffb000; }
   @media (max-width:600px){ .v3-fbar{ padding-right:54px; } }   /* room for the Feedback button */
@@ -869,7 +881,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
   </div>
   <div class="title-row">
     <h1 data-es="Volar la aproximación: en cualquier aeropuerto*">Fly the Approach — at any Airport*</h1>
-    <span class="ver mono">v0.40</span>
+    <span class="ver mono">v0.41</span>
   </div>
   <p class="purpose-line" data-es="<span class=&quot;purpose-label&quot;>Propósito:</span> escoge un aeropuerto y mira su circuito de tránsito y sus aproximaciones visuales en 2-D y 3-D, y luego vuela la aproximación. <span class=&quot;purpose-label&quot;>*</span> Circuito y aproximaciones visuales, en cualquier aeropuerto OACI del mundo; y aproximaciones por instrumentos en muchos aeropuertos de EE. UU. Solo orientativo: no apto para navegación ni entrenamiento."><span class="purpose-label">Purpose:</span> Pick an airport, see its traffic pattern and visual approaches in 2-D and 3-D, then fly the approach. <span class="purpose-label">*</span> Pattern and visual approaches, at any ICAO airport worldwide; and instrument approaches at many US airports. Advisory only: not for navigation or training.</p>
   <p class="web-note" data-es="<b>App web: planea en tierra.</b> Necesita conexión a internet. Es una imagen para conocer un aeropuerto antes de ir, no una carta ni un procedimiento publicado."><b>Web app: plan on the ground.</b> It needs an internet connection. It is a picture for getting to know an airport before you go, not a chart or a published procedure.</p>
@@ -1082,7 +1094,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
         <ul class="credits">
           <li data-es="<b>Aeropuertos y pistas</b>: <a href=&quot;https://ourairports.com/data/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>OurAirports</a> (dominio público), cualquier país."><b>Airports and runways</b>: <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> (public domain), any country.</li>
           <li data-es="<b>Aeropuertos de EE. UU.</b>: suscripción NASR de 28 días de la FAA (grupo APT): circuito por la derecha por extremo de pista, altitud de circuito donde la FAA la publica, extremos y elevaciones de pista, umbrales desplazados, ángulo de los indicadores visuales de pendiente."><b>US airports</b>: the FAA's 28-day NASR subscription (APT group): right-hand traffic per runway end, pattern altitude where the FAA publishes one, runway ends and elevations, displaced thresholds, visual glide path angles.</li>
-          <li data-es="<b>Aproximaciones por instrumentos (EE. UU.)</b>: los Procedimientos de Vuelo por Instrumentos Codificados (CIFP) de la FAA, ciclo de 28 días: fijos, altitudes y ángulos de las aproximaciones. Los mínimos no vienen en esos datos: ver la carta vigente."><b>Instrument approaches (US)</b>: the FAA's Coded Instrument Flight Procedures (CIFP), 28-day cycle: the approaches' fixes, altitudes and angles. Minimums are not in that data: see the current chart.</li>
+          <li data-es="<b>Aproximaciones por instrumentos (EE. UU.)</b>: los Procedimientos de Vuelo por Instrumentos Codificados (CIFP) de la FAA, ciclo de 28 días: fijos, altitudes y ángulos de las aproximaciones. Los mínimos (DA / MDA) se leen de la carta vigente de cada aproximación (d-TPP de la FAA) al elegirla, y solo se muestran si concuerdan con las alturas impresas junto a ellos."><b>Instrument approaches (US)</b>: the FAA's Coded Instrument Flight Procedures (CIFP), 28-day cycle: the approaches' fixes, altitudes and angles. Minimums (DA / MDA) are read from each approach's current FAA plate (d-TPP) when you pick it, and shown only if they agree with the heights printed beside them.</li>
           <li data-es="<b>OpenStreetMap</b>: pistas trazadas sobre imágenes, plataformas, calles de rodaje y edificios de la vista 3-D (donde Microsoft detecta más edificios, sus <a href=&quot;https://github.com/microsoft/GlobalMLBuildingFootprints&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Global ML Building Footprints</a>, CDLA Permissive 2.0; en EE. UU., <a href=&quot;https://gis-fema.hub.arcgis.com/pages/usa-structures&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>USA Structures</a> de FEMA para los tipos de edificio, dominio público), © <a href=&quot;https://www.openstreetmap.org/copyright&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>colaboradores de OpenStreetMap</a>, ODbL."><b>OpenStreetMap</b>: runways traced from imagery, ramps, taxiways and the 3-D view's buildings (where Microsoft's <a href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank" rel="noopener">Global ML Building Footprints</a> have more, those, CDLA Permissive 2.0; in the US, FEMA's <a href="https://gis-fema.hub.arcgis.com/pages/usa-structures" target="_blank" rel="noopener">USA Structures</a> for building types, public domain), © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL.</li>
           <li data-es="<b>Terreno</b>: Terrain Tiles en AWS (Mapzen / Linux Foundation). <b>Imágenes</b>: Esri World Imagery. <b>Obstáculos</b>: archivo de obstáculos de la FAA, solo México por ahora."><b>Terrain</b>: Terrain Tiles on AWS (Mapzen / Linux Foundation). <b>Imagery</b>: Esri World Imagery. <b>Obstacles</b>: the FAA Digital Obstacle File, Mexico only for now.</li>
           <li data-es="<b>Variación magnética</b>: World Magnetic Model WMM-2025 de NOAA/NGA, con la biblioteca <a href=&quot;https://github.com/naturalatlas/geomagnetism&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>geomagnetism</a> (Apache 2.0)."><b>Magnetic variation</b>: NOAA/NGA World Magnetic Model WMM-2025, with the <a href="https://github.com/naturalatlas/geomagnetism" target="_blank" rel="noopener">geomagnetism</a> library (Apache 2.0).</li>
@@ -1686,6 +1698,11 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
     const C = rec && rec.cifp; if (!C) return [];
     return (C.ap || []).filter(a => !a.rwy).map(a => { const m = /-([A-Z])$/.exec(a.id); return (IAP_TYPE[a.rt] || a.rt) + (m ? '-' + m[1] : ''); });
   }
+  // v0.41 (Wayne): one approach's minimums from its FAA plate, asked for only when that approach is picked
+  async function minsFor(a){
+    const r = await fetch('/.netlify/functions/minimums?' + new URLSearchParams({ ...a.q, r: 4 })); if (!r.ok) throw new Error('minimums ' + r.status);
+    return r.json();
+  }
   function iapList(){
     const C = rec && rec.cifp; if (!C || !geo || !geo.prim) return [];
     const pr = geo.prim, labs = [pr.labA, pr.labB], mv = variation((pr.a[0] + pr.b[0]) / 2, (pr.a[1] + pr.b[1]) / 2) || 0, fx = C.fx || {}, out = [];
@@ -1706,7 +1723,7 @@ html.embed .map3d{ height:calc(100vh - 118px); min-height:260px; }
       });
       trs.sort((x, y) => (y.ok - x.ok) || x.id.localeCompare(y.id));
       out.push({ id: a.id, end: a.rwy, short, name: `${short} RWY ${a.rwy.replace(/^0/, '')}`, va: vaL ? -vaL.va : null,
-        thrFt: rw[2] != null ? rw[2] : null, tch: rw[3] || null, trs, vtf: fin });
+        thrFt: rw[2] != null ? rw[2] : null, tch: rw[3] || null, trs, vtf: fin, q: { apt: C.apt, type: a.rt, suf: a.suf || '', rwy: a.rwy } });   // v0.41: q = how to ask for its plate
     });
     // v0.27 (Wayne, KSBA): an ILS and a LOC to the same runway (same letter, if any) are one button, "ILS/LOC", as the FAA charts
     // them ("ILS or LOC RWY 7"); flown as the ILS (its glide slope angle), and an old LOC link still finds it (alias)
@@ -3185,6 +3202,7 @@ ${visNearHtml(e)}
       pattern: sides.length ? { legs: sides.flatMap(P => P.lines), pub: sides.flatMap(P => P.linePub), tpaM: tpaFt() != null ? tpaFt() * 0.3048 : null, label: tpaLabel(), dot: sides[sides.length - 1].dots[0] } : null,
       // v0.9: each end's glidepath (angle, TCH, landing threshold), for the 3-D lines and Fly the approach even with visual approaches off
       gp: visEnds().map(e => ({ id: e.id, thr: e.thr, gs: e.gs, tch: e.tch, src: e.gpSrc })),
+      mins: minsFor, apt: (rec.cifp && rec.cifp.apt) || '',   // v0.41: approach minimums, read when an approach is picked
       iaps: iapList(), iapsCircle: iapCircleNames(), cifpEff: cifpMeta && cifpMeta.eff ? tx('cycle of ', 'ciclo del ') + fmtDate(cifpMeta.eff, lang) : '',   // v0.27: instrument approaches (FAA CIFP) for the primary runway's ends
       visuals: !xp && visReady() ? vis.ends.map(e => ({ id: e.id, thr: e.thr, crs: e.crs, back: e.back, thrFt: e.thrFt, gs: e.gs, tch: e.tch, len: e.len, pen: e.pen, warn: e.warn ? { d: e.warn.d, p: e.warn.p, terrFt: e.warn.terrFt, c: e.warn.c, obs: e.warn.obs || null } : null, state: e.state, marks: e.marks.map(m => ({ d: m.d, alt: m.alt })) })) : [],
     };
@@ -3196,7 +3214,7 @@ ${visNearHtml(e)}
     if (!in3d){ if (window.View3D) window.View3D.close(); if (map) setTimeout(() => map.invalidateSize(), 30); return; }
     if (!window.View3D){
       try { await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'pfd.js?v=1.2'; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });   // v1.46: shared PFD for the Pilot view
-        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.89'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
+        await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = 'view3d.js?v=1.90'; s.onload = ok; s.onerror = () => bad(new Error('view3d.js')); document.head.appendChild(s); }); }
       catch(e){ $('map3d').innerHTML = tx('<div class="v3-load">The 3-D view didn\'t load. Check the connection and try again.</div>', '<div class="v3-load">La vista 3-D no cargó. Revisa la conexión e intenta de nuevo.</div>'); return; }
     }
     const d = data3d(); key3d = k3d(d);
