@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Fly the Approach v0.41 (22-Dec-2026, Wayne, preview): approach minimums, DA or MDA, as needed. Picking an instrument approach reads that one FAA plate (netlify/functions/minimums.js, d-TPP) and shows its minimums in a card, the chosen line in the readout; every altitude must agree with the height printed beside it, else "see the current chart". The flight pauses at DA / MDA on a card with Continue. The three groundspeeds are now 90 / 120 / 140 kt = approach categories A / B / C (view3d.js v1.90). -->
+<!-- Fly the Approach v0.41 (22-Dec-2026, Wayne): approach minimums, DA or MDA, as needed. Picking an instrument approach reads that one FAA plate (netlify/functions/minimums.js, d-TPP) and shows its minimums in a card, the chosen line in the readout; every altitude must agree with the height printed beside it, else "see the current chart". The flight pauses at DA / MDA on a card with Continue. The three groundspeeds are now 90 / 120 / 140 kt = approach categories A / B / C (view3d.js v1.90). -->
 <!-- Fly the Approach v0.40 (21-Dec-2026, Wayne): also runs full screen under the Control Panel's own address (App Conventions 4-FS), for people who open the Control Panel from a Home Screen icon or as an installed app. Nothing changes in a browser tab. view3d.js v1.89: while flying, terrain and obstacle warnings show only for the runway being flown (PCH's RWY 13 warning showed on the way in to RWY 31). -->
 <!-- Fly the Approach v0.39 (21-Dec-2026, Wayne): a moving sharp patch rides ahead of the aircraft beyond the field's sharp rings and squares (instrument approaches, long finals), with its tiles prefetched along the path (view3d.js v1.88, from Fly the Route); Auto camera Pilot shots at most 5 s; the readout moves below the red strip. -->
 <!-- Fly the Approach v0.38 (21-Dec-2026, Wayne, preview): Auto camera fitted Chase-Orbit-Chase-Pilot-Chase per clear stretch; Orbit and Pilot only from and back to Chase; Orbit starts and ends on the Chase view and sways once, wider for longer shots (view3d.js v1.87). -->
@@ -373,7 +373,7 @@
   /* v0.6: Share the approach (Fly panel), the shared-link note and copy box, and the armed start card */
   .v3-fp button.share{ margin-right:auto; }
   @media (max-width:560px){   /* v0.27 (Wayne, iPhone): narrower labels, slightly smaller buttons, so Pattern · Straight-in · Instrument fit on one line */
-    .v3-fp-box{ padding:10px 10px 0; } .v3-fp-row{ padding-left:76px; min-height:30px; gap:4px; } .v3-fp-row > span{ width:73px; line-height:30px; font-size:11px; }
+    .v3-fp-box{ padding:8px 10px 0; } .v3-fp-box h3{ margin-bottom:5px; } .v3-fp-row{ padding-left:76px; min-height:30px; gap:4px; margin-bottom:3px; } .v3-fp-row > span{ width:73px; line-height:30px; font-size:11px; }
     .v3-fp button{ min-height:30px; padding:0 7px; font-size:12px; } }
   .v3-fp-shared{ margin:0 0 8px; padding:6px 8px; border:1px solid rgba(255,176,0,.45); border-radius:8px; font-size:12px; line-height:1.4; color:var(--text-primary); background:rgba(255,176,0,.08); } .v3-fp-shared b{ color:#ffb000; }
   /* v0.41: minimums card */
@@ -381,6 +381,7 @@
   .v3-min{ z-index:5; } .v3-min .v3-fp-box{ position:relative; max-width:400px; } .v3-min h3{ padding-right:40px; }
   .v3-fp button.minx{ position:absolute; right:10px; top:8px; width:34px; padding:0; color:var(--text-muted); }
   .v3-min-cat{ margin:0 0 8px; font-size:12.5px; color:var(--text-muted); } .v3-min-cat b{ color:#ffb000; }
+  .v3-min-p{ margin:2px 0 8px; } .v3-cf-s b{ font-weight:600; }
   .v3-min-sec{ margin:8px 0 4px; font-size:11.5px; color:var(--text-muted); } .v3-min-no{ font-size:13px; line-height:1.45; color:var(--text-primary); }
   .v3-fp button.v3-min-l{ display:grid; grid-template-columns:1fr auto; gap:1px 10px; width:100%; margin:0 0 6px; padding:7px 10px; text-align:left; color:var(--text-primary); }
   .v3-min-l .al{ font-family:'IBM Plex Mono', monospace; font-size:15px; } .v3-min-l .dt{ grid-column:1 / -1; font-weight:400; font-size:11.5px; color:var(--text-muted); }
@@ -410,7 +411,7 @@
   .v3-cstrip{ position:absolute; left:64px; right:auto; max-width:min(560px, 58%); z-index:3; padding:4px 10px; border-radius:6px; border:1px solid #ff6b6b; background:#d32f2f; color:#fff; font-size:12.5px; font-weight:600; }   /* v0.33 (Wayne): red, white text (was reverse amber) */
   .v3-cstrip[hidden]{ display:none; }
   @media (max-width:560px){   /* v0.27 (Wayne, iPhone): the conflict card fits above the flight bar */
-    .v3-cf{ top:56px; } .v3-cf .v3-arm-box{ padding:8px 12px; } .v3-cf-s{ font-size:12px; line-height:1.35; margin:3px 0 6px; } .v3-cf .v3-arm-a{ display:none; }
+    .v3-cf{ top:56px; width:calc(100% - 24px); } .v3-cf .v3-arm-box{ padding:8px 12px; width:fit-content; max-width:340px; margin:0 auto; } .v3-cf-s{ font-size:12px; line-height:1.35; margin:3px 0 6px; } .v3-cf .v3-arm-a{ display:none; }
     .v3-cf button.go, .v3-cf button.end{ min-height:34px; min-width:0; padding:0 14px; font-size:13.5px; } }
   .v3-fbar .pp{ min-width:44px; color:#ffb000; }
   @media (max-width:600px){ .v3-fbar{ padding-right:54px; } }   /* room for the Feedback button */

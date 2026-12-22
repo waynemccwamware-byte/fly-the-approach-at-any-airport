@@ -1355,13 +1355,12 @@
         <div class="v3-fp-row"><span>${tx('Aircraft', 'Avión')}</span>${bt('ac', 'low', tx('Low-wing', 'Ala baja'))}${bt('ac', 'high', tx('High-wing', 'Ala alta'))}</div>
         <div class="v3-fp-row"><span>${tx('Speed · Cat', 'Vel. · Cat')}</span>${GSI.map((g, i) => bt('gs', g, `${g} kt · ${CATS[i]}`)).join('')}</div>
         <div class="v3-fp-row"><span>${tx('Camera', 'Cámara')}</span>${bt('acam', 'auto', tx('Auto camera', 'Cámara auto'))}${bt('acam', 'fixed', tx('Fixed', 'Fija'))}</div>
-        ${FP.acam === 'auto' ? `<p class="v3-fp-note">${tx('Auto camera: mostly Chase, with dissolves to short Orbit and Pilot views on long straight legs (or one Orbit on a pattern) and to Pilot on the final, back to Chase on short final. Tap Chase, Orbit or Pilot while flying to take over; Auto in the flight bar hands it back.', 'Cámara auto: casi siempre Seguir, con transiciones breves a Orbitar y Piloto en los tramos rectos largos (o una a Orbitar en el circuito) y a Piloto en la final, de vuelta a Seguir en la final corta. Toca Seguir, Orbitar o Piloto en vuelo para tomar el control; Auto en la barra lo devuelve.')}</p>` : ''}
         <div class="v3-fp-row"><span>${tx('Video', 'Video')}</span>${bt('rec', 'off', tx('No video', 'Sin video'))}${bt('rec', 'on', tx('Record a video', 'Grabar un video'))}</div>
         ${FP.rec === 'on' ? `<div class="v3-fp-row"><span>${tx('Shape', 'Formato')}</span>${bt('vShape', 'wide', tx('16:9 YouTube', '16:9 YouTube'))}${bt('vShape', 'tall', tx('9:16 Shorts', '9:16 Shorts'))}</div>
         <div class="v3-fp-row"><span>${tx('Overlays', 'Superpuestos')}</span>${bt('vOver', 'hud', tx('With overlays', 'Con superpuestos'))}${bt('vOver', 'clean', tx('Clean map', 'Mapa limpio'))}</div>
         <p class="v3-fp-note">${tx(`The approach plays at Auto speed and records as it goes, with the camera views (Auto camera or the ones you pick) and the engine sound; at the end you get a ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} video to download. Keep this tab in front while it records.`, `La aproximación se reproduce a velocidad Auto y se graba mientras vuela, con las vistas de cámara (cámara auto o las que elijas) y el sonido del motor; al final obtienes un video de ${FP.vShape === 'tall' ? '1080×1920' : '1920×1080'} para descargar. Mantén esta pestaña al frente mientras graba.`)}</p>` : ''}
         ${warn}<p class="v3-fp-adv">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</p>
-        <details class="v3-fp-more"><summary>${tx('How it flies', 'Cómo vuela')}</summary><p class="v3-fp-note">${tx('Calm wind, 30° bank turns (steeper where a fast pattern would not fit otherwise). Straight-in: the visual approach\'s 3° path to 50 ft over the threshold. Pattern: from the 45° entry, or crossing midfield at TPA from the other side and turning onto downwind; TPA (1,000 ft AGL) to abeam the threshold, 500 ft AGL starting the turn to final, 50 ft over the threshold. Instrument (US, FAA CIFP): 25° bank turns, the coded fixes, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (or the app\'s own constant angle where none is coded) to the threshold crossing height, and a landing. Minimums are read from the FAA plate for the category of the speed you pick; the flight continues to a landing. Phase 1 does not fly circling approaches, course reversals (hold-in-lieu, procedure turn) or missed approaches yet. <b>Advisory only:</b> a picture for getting to know the airstrip, not for navigation or training. Terrain and imagery are approximate.', 'Viento en calma, virajes a 30° de inclinación (más cerrados si un circuito rápido no cabe). Directa: la trayectoria de 3° de la aproximación visual hasta 50 ft sobre el umbral. Circuito: desde la entrada a 45°, o cruzando a medio campo a TPA desde el otro lado y virando al tramo a favor del viento; TPA (1,000 ft AGL) hasta el través del umbral, 500 ft AGL al iniciar el viraje a final, 50 ft sobre el umbral. Instrumentos (EE. UU., FAA CIFP): virajes a 25°, los fijos codificados, descenso continuo a o por encima de cada altitud codificada hasta el FAF, luego el ángulo vertical codificado (o uno constante propio de la app si no hay) a la altura de cruce del umbral, y aterrizaje. Los mínimos se leen de la carta de la FAA para la categoría de la velocidad elegida; el vuelo continúa hasta aterrizar. La fase 1 aún no vuela aproximaciones en circuito, inversiones de rumbo (espera, viraje de procedimiento) ni aproximaciones frustradas. <b>Solo orientativa:</b> una imagen para conocer la pista, no para navegación ni entrenamiento. Terreno e imágenes son aproximados.')}</p></details>
+        <details class="v3-fp-more"><summary>${tx('How it flies', 'Cómo vuela')}</summary><p class="v3-fp-note">${tx('Calm wind, 30° bank turns (steeper where a fast pattern would not fit otherwise). Straight-in: the visual approach\'s 3° path to 50 ft over the threshold. Pattern: from the 45° entry, or crossing midfield at TPA from the other side and turning onto downwind; TPA (1,000 ft AGL) to abeam the threshold, 500 ft AGL starting the turn to final, 50 ft over the threshold. Instrument (US, FAA CIFP): 25° bank turns, the coded fixes, a continuous descent at or above every coded altitude to the FAF, then the coded vertical angle (or the app\'s own constant angle where none is coded) to the threshold crossing height, and a landing. Minimums are read from the FAA plate for the category of the speed you pick; the flight continues to a landing. Phase 1 does not fly circling approaches, course reversals (hold-in-lieu, procedure turn) or missed approaches yet. <b>Advisory only:</b> a picture for getting to know the airstrip, not for navigation or training. Terrain and imagery are approximate.<br>Auto camera: mostly Chase, with dissolves to short Orbit and Pilot views on long straight legs (or one Orbit on a pattern) and to Pilot on the final, back to Chase on short final. Tap Chase, Orbit or Pilot while flying to take over; Auto in the flight bar hands it back.', 'Viento en calma, virajes a 30° de inclinación (más cerrados si un circuito rápido no cabe). Directa: la trayectoria de 3° de la aproximación visual hasta 50 ft sobre el umbral. Circuito: desde la entrada a 45°, o cruzando a medio campo a TPA desde el otro lado y virando al tramo a favor del viento; TPA (1,000 ft AGL) hasta el través del umbral, 500 ft AGL al iniciar el viraje a final, 50 ft sobre el umbral. Instrumentos (EE. UU., FAA CIFP): virajes a 25°, los fijos codificados, descenso continuo a o por encima de cada altitud codificada hasta el FAF, luego el ángulo vertical codificado (o uno constante propio de la app si no hay) a la altura de cruce del umbral, y aterrizaje. Los mínimos se leen de la carta de la FAA para la categoría de la velocidad elegida; el vuelo continúa hasta aterrizar. La fase 1 aún no vuela aproximaciones en circuito, inversiones de rumbo (espera, viraje de procedimiento) ni aproximaciones frustradas. <b>Solo orientativa:</b> una imagen para conocer la pista, no para navegación ni entrenamiento. Terreno e imágenes son aproximados.<br>Cámara auto: casi siempre Seguir, con transiciones breves a Orbitar y Piloto en los tramos rectos largos (o una a Orbitar en el circuito) y a Piloto en la final, de vuelta a Seguir en la final corta. Toca Seguir, Orbitar o Piloto en vuelo para tomar el control; Auto en la barra lo devuelve.')}</p></details>
         ${F.shareUrl ? `<p class="v3-fp-link">${tx('Copy this link:', 'Copia este enlace:')}<input type="text" readonly value="${F.shareUrl.replace(/"/g, '&quot;')}" aria-label="${tx('Link to this approach', 'Enlace a esta aproximación')}"></p>` : ''}
         <div class="v3-fp-act">${shareFn && anyOk ? `<button type="button" class="share" data-share="1">${tx('Share the approach', 'Compartir la aproximación')}</button>` : ''}<button type="button" class="go" data-go="1"${anyOk ? '' : ' disabled'}>${FP.rec === 'on' ? tx('Fly and record', 'Volar y grabar') : tx('Fly', 'Volar')}</button><button type="button" data-go="0">${tx('Cancel', 'Cancelar')}</button></div></div>`;
     }
@@ -1448,8 +1447,7 @@
       if (m.st === 'load') t = tx('Reading the FAA plate…', 'Leyendo la carta de la FAA…');
       else if (m.st === 'no') t = tx('See the current chart', 'Ver la carta vigente');
       else { const l = minLine(a, m), v = l.cat[catNow()]; t = `${esc(minLab(l))} · ${v && v !== 'NA' ? `${l.kind} ${fmt(v.alt)}` : `Cat ${catNow()} ` + tx('not authorized', 'no autorizada')}`; }
-      return `<div class="v3-fp-row"><span>${tx('Minimums', 'Mínimos')}</span><button type="button" class="minb" data-min="1" aria-haspopup="dialog">${t} <i aria-hidden="true">›</i></button></div>`
-        + (m.st === 'ok' ? `<div class="v3-fp-row"><span>${m.r.lines.length ? tx('At ', 'En ') + minLine(a, m).kind : ''}</span>${['on', 'off'].map(v => `<button type="button" data-k="minp" data-val="${v}" aria-pressed="${FP.minp === v}">${v === 'on' ? tx('Pause', 'Pausar') : tx('Keep flying', 'Seguir volando')}</button>`).join('')}</div>` : '');
+      return `<div class="v3-fp-row"><span>${tx('Minimums', 'Mínimos')}</span><button type="button" class="minb" data-min="1" aria-haspopup="dialog">${t} <i aria-hidden="true">›</i></button></div>`;
     }
     const dmy = iso => { const q = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || ''); return q ? `${q[3]}-${(ES ? ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'] : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])[+q[2] - 1]}-${q[1]}` : ''; };
     function minHtml(a){
@@ -1461,6 +1459,7 @@
       else { h += `<p class="v3-min-cat"><b>Cat ${c}</b> · ${['< 91', '91–120', '121–140'][i0]} kt · ${tx(`from the ${FP.gs} kt speed`, `por la velocidad de ${FP.gs} kt`)}</p>`;
         let sec = ''; r.lines.forEach((l, i) => { const v = l.cat[c], ok = v && v !== 'NA'; if ((l.sec || '') !== sec){ sec = l.sec || ''; if (sec) h += `<p class="v3-min-sec">${esc(sec)}</p>`; }
           h += `<button type="button" class="v3-min-l" data-ml="${i}" aria-pressed="${l === sel}"${ok ? '' : ' disabled'}><span class="nm">${esc(minLab(l))}</span><span class="al">${ok ? `${l.kind} ${fmt(v.alt)}${l.star || v.star ? '*' : ''}` : tx('Not authorized', 'No autorizada')}</span>${ok ? `<span class="dt">${fmt(v.ht)} ft ${l.label === 'Circling' ? tx('above the airport', 'sobre el aeródromo') : tx('above touchdown', 'sobre la zona de toque')} · ${vis(v)}</span>` : ''}</button>`; });
+        h += `<div class="v3-fp-row v3-min-p"><span>${tx('At ', 'En ') + sel.kind}</span>${['on', 'off'].map(v => `<button type="button" data-mp="${v}" aria-pressed="${FP.minp === v}">${v === 'on' ? tx('Pause', 'Pausar') : tx('Keep flying', 'Seguir volando')}</button>`).join('')}</div>`;
         const n = []; (r.night || []).forEach(t => n.push(`<b>${esc(t)}.</b>`)); if (r.nightMore) n.push(`<b>${tx('The plate has more about night use: check its notes.', 'La carta dice más sobre el uso nocturno: revisa sus notas.')}</b>`);
         if (r.lines.some(l => l.star || (l.cat[c] || {}).star)) n.push(tx('* See the note on the plate.', '* Ver la nota en la carta.'));
         if (r.lines.some((l, i) => r.lines.some((z, k) => k !== i && z.label === l.label))) n.push(tx('The plate has more than one set for the same line: its notes say which applies. The app starts with the more restrictive.', 'La carta tiene más de un juego para la misma línea: sus notas dicen cuál aplica. La app empieza por el más restrictivo.'));
@@ -1475,6 +1474,7 @@
     const minClose = () => { minBox.hidden = true; const b = panel.querySelector('.minb'); if (b) b.focus({ preventScroll: true }); };
     minBox.addEventListener('click', e => { e.stopPropagation(); if (e.target === minBox){ minClose(); return; } const b = e.target.closest('button'), a = iapOf(); if (!b) return;
       if (b.dataset.mx || !a){ minClose(); return; }
+      if (b.dataset.mp){ FP.minp = b.dataset.mp; saveFP(); minRefresh(a); return; }
       if (b.dataset.ml != null){ minSel[minKey(a)] = +b.dataset.ml; minRefresh(a); } });
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => minBox.addEventListener(ev, e => e.stopPropagation()));
     minBox.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); minClose(); } });
@@ -1611,7 +1611,7 @@
     const xfAlpha = () => XF.cv && XF.cv.style.display !== 'none' ? +XF.cv.style.opacity : 0;
     function barHtml(){
       const b = (k, v, t) => `<button type="button" data-${k}="${v}" aria-pressed="${String(F[k]) === String(v)}">${t}</button>`;
-      return `<div class="v3-grp"><button type="button" class="pp" data-pp="1">${F.play ? '❚❚' : '▶'}</button></div>
+      return `<div class="v3-grp"><button type="button" class="pp" data-pp="1">${F.play ? '❚❚' : '►'}</button></div>
         <span class="v3-rng"><input type="range" min="0" max="1000" step="1" value="0" aria-label="${tx('Position along the approach', 'Posición en la aproximación')}">${(F.P && F.P.cfl || []).map(c => `<i class="v3-tick${c.red ? '' : ' amb'}" style="left:${(c.t / F.P.T * 100).toFixed(2)}%" title="${esc(c.short)}"></i>`).join('')}</span><span class="v3-ft">0:00</span>
         <div class="v3-grp rates">${b('sel', 0, 'Auto')}${b('sel', 1, '1×')}${b('sel', 2, '2×')}${b('sel', 4, '4×')}${F.P && F.P.iap ? b('sel', 8, '8×') + b('sel', 16, '16×') : ''}</div>
         <div class="v3-grp"><button type="button" class="snd" data-snd="1" aria-pressed="${SND.on}" aria-label="${SND.on ? tx('Engine sound on: tap to mute', 'Sonido del motor encendido: toca para silenciar') : tx('Engine sound muted: tap to turn on', 'Sonido del motor silenciado: toca para encender')}" title="${SND.on ? tx('Mute engine sound', 'Silenciar el motor') : tx('Turn on engine sound', 'Encender el sonido del motor')}">${SPK(SND.on)}</button></div>
@@ -1634,7 +1634,7 @@
     bar.addEventListener('change', e => { if (e.target.type === 'range') F.drag = false; });
     const syncBar = () => { const r = bar.querySelector('input[type=range]'); if (r && !F.drag) r.value = Math.round(F.t / F.P.T * 1000);
       const s = bar.querySelector('.v3-ft'); if (s) s.textContent = `${fmtT(F.t)} / ${fmtT(F.P.T)}` + (F.sel ? '' : ' · ' + Math.round(F.rate || 1) + '×') + (REC.on ? ' · ● REC' : '');
-      const pp = bar.querySelector('.pp'); if (pp) pp.textContent = F.play ? '❚❚' : '▶';
+      const pp = bar.querySelector('.pp'); if (pp) pp.textContent = F.play ? '❚❚' : '►';
       bar.querySelectorAll('[data-cam]').forEach(q => { const v = String(q.dataset.cam === F.cam); if (q.getAttribute('aria-pressed') !== v) q.setAttribute('aria-pressed', v); });   // v1.85: a view switched by Auto camera on a scrub shows pressed too
       { const ab = bar.querySelector('[data-acam]'); if (ab && ab.getAttribute('aria-pressed') !== String(!!F.camAuto)) ab.setAttribute('aria-pressed', String(!!F.camAuto)); } };
 
@@ -1648,6 +1648,7 @@
       if (!F.pfd && window.GGP_PFD) F.pfd = window.GGP_PFD.make(box);
       if (F.pfd) F.pfd.show(c === 'pilot'); box.classList.toggle('pfd', c === 'pilot'); if (c !== 'pilot') fhud.style.bottom = '';
       if (F.P) F.P.mw = 0;
+      if (!cfBox.hidden) requestAnimationFrame(() => requestAnimationFrame(fitCard));   // v1.90
       controls.enabled = c !== 'pilot'; controls.minDistance = 12;   // chase and orbit both take drag (rotate) and scroll / pinch (zoom)
       // v1.84 (Wayne, 21-Dec-2026): in Auto camera, Orbit no longer circles all the way round. Looking back, the view showed the coarser terrain
       // imagery behind the aircraft, so the camera now swings slowly from side to side behind it, the view kept within 45° of the
@@ -1717,8 +1718,10 @@
         const what = x.obs ? tx(`an obstacle (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`, `un obstáculo (${x.obs.typeName || 'FAA'} ${fmt(x.obs.msl)}' MSL)`) : tx('terrain', 'el terreno');
         out.push({ t: x.t, s: x.s, red,
           short: red ? tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' above the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' sobre la trayectoria`) : tx(`${x.obs ? 'obstacle' : 'terrain'} ${ft}' below the path`, `${x.obs ? 'obstáculo' : 'terreno'} ${ft}' bajo la trayectoria`),
-          note: tx(`The app's path passes ${ft} ft below ${what} here, ${nm} NM from the threshold.`, `La trayectoria de la app pasa ${ft} ft por debajo de ${what} aquí, a ${nm} NM del umbral.`)
-            + (noVa && k[0] === 'f' ? ' ' + tx(`${FL.iap.name} has no coded vertical angle, so this constant descent is the app's own, not a published path.`, `${FL.iap.name} no tiene ángulo vertical codificado: este descenso constante es propio de la app, no una trayectoria publicada.`) : ''),
+          ft: x.path[1] * FT,
+          note: tx(`${ft} ft below ${what} within 0.2 NM of the path, ${nm} NM from the threshold.`, `${ft} ft por debajo de ${what} a menos de 0.2 NM de la trayectoria, a ${nm} NM del umbral.`),
+          own: ''
+            + (noVa && k[0] === 'f' ? tx(`No vertical angle is coded for this approach: the descent is the app's own, not a published path.`, `Esta aproximación no tiene ángulo vertical codificado: el descenso es propio de la app, no una trayectoria publicada.`) : ''),
           strip: tx(`Path conflict at ${nm} NM: ${x.obs ? 'obstacle' : 'terrain'} ${ft} ft above the path`, `Conflicto en la trayectoria a ${nm} NM: ${x.obs ? 'obstáculo' : 'terreno'} ${ft} ft sobre la trayectoria`) });
       });
       return out.sort((a, b) => a.t - b.t);
@@ -1737,10 +1740,10 @@
     // are flown (phase 2), Go missed joins Continue here
     function minShow(q, s){
       cfBox.classList.add('min');
-      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">${q.kind} ${fmt(q.alt)} · ${esc(q.nm)}</div><div class="v3-cf-s">${tx('Runway in sight?', '¿Pista a la vista?')} ${(s.toThr / NM).toFixed(1)} NM ${tx('to the threshold', 'al umbral')}${q.v.vis ? ` · ${tx('minimum visibility', 'visibilidad mínima')} ${q.v.rvr ? `RVR ${q.v.rvr} (${q.v.vis} SM)` : q.v.vis + ' SM'}` : ''}</div>
-        <button type="button" class="go" data-cf="go">▶ ${tx('Continue', 'Continuar')}</button>
+      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">${q.kind} ${fmt(q.alt)} · ${esc(q.nm)}</div><div class="v3-cf-s"><b>${tx('Runway in sight?', '¿Pista a la vista?')}</b><br>${(s.toThr / NM).toFixed(1)} NM ${tx('to threshold', 'al umbral')}${q.v.vis ? `<br>${tx('Min vis', 'Vis. mín.')} ${q.v.rvr ? `RVR ${q.v.rvr} (${q.v.vis} SM)` : q.v.vis + ' SM'}` : ''}</div>
+        <button type="button" class="go" data-cf="go">► ${tx('Continue', 'Continuar')}</button>
         <div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
-      cfBox.hidden = false; syncBar();
+      cfBox.hidden = false; syncBar(); fitCard();
     }
     // the moment the path first goes down through the chosen DA / MDA (null: none, or not authorized for this category)
     function minAt(){
@@ -1749,12 +1752,21 @@
       if (!P.minT || P.minT.alt !== v.alt){ const i = P.P.findIndex(p => p.toThr > 30 && p.s >= P.sF && p.alt * FT <= v.alt); P.minT = { alt: v.alt, t: i < 0 ? null : i ? P.P[i - 1].t + (P.P[i].t - P.P[i - 1].t) * Math.max(0, Math.min(1, (P.P[i - 1].alt * FT - v.alt) / Math.max(.01, (P.P[i - 1].alt - P.P[i].alt) * FT))) : 0 }; }
       return P.minT.t;
     }
+    // v1.90 (Wayne, KSBS): how far below the chosen DA / MDA the conflict is
+    const belowMin = ft => { const a = F.P && F.P.iap, m = a && MINS[minKey(a)]; if (!m || m.st !== 'ok') return ''; const l = minLine(a, m), v = l.cat[catNow()]; if (!v || v === 'NA') return '';
+      const d = r10(v.alt - ft); return d > 0 ? `<br><b>${tx(`${fmt(d)} ft below ${l.kind} ${fmt(v.alt)}`, `${fmt(d)} ft por debajo de ${l.kind} ${fmt(v.alt)}`)}</b>` : ''; };
+    // v1.90 (Wayne, iPhone): the pause cards stay clear of the readout, the inset map and the Pilot view's title, above the flight bar
+    function fitCard(){ cfBox.style.top = ''; if (cfBox.hidden) return;
+      const B = box.getBoundingClientRect(), c = cfBox.getBoundingClientRect(); let top = c.top - B.top;
+      const under = (cau.hidden ? 0 : cau.offsetTop + cau.offsetHeight) + (box.classList.contains('pfd') ? 34 : 6); top = Math.max(top, under);
+      if (!box.classList.contains('pfd')) [fhudT, mini].forEach(e => { if (fhud.hidden || e.hidden) return; const r = e.getBoundingClientRect(); if (r.width && r.left < c.right && r.right > c.left && r.top - B.top < top + c.height && r.bottom - B.top + 6 > top) top = r.bottom - B.top + 6; });
+      const max = (bar.hidden ? B.height : bar.offsetTop) - c.height - 6; cfBox.style.top = Math.round(Math.max(under, Math.min(top, max))) + 'px'; }
     function cfShow(c){
       cfBox.classList.remove('min');
-      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${esc(c.note)}</div>
-        <button type="button" class="go" data-cf="go">▶ ${tx('Continue', 'Continuar')}</button> <button type="button" class="end" data-cf="end">${tx('End', 'Terminar')}</button>
+      cfBox.innerHTML = `<div class="v3-arm-box"><div class="v3-cf-t">⚠ ${tx('Path conflict', 'Conflicto en la trayectoria')}</div><div class="v3-cf-s">${esc(c.note)}${belowMin(c.ft)}${c.own ? `<br>${esc(c.own)}` : ''}</div>
+        <button type="button" class="go" data-cf="go">► ${tx('Continue', 'Continuar')}</button> <button type="button" class="end" data-cf="end">${tx('End', 'Terminar')}</button>
         <div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
-      cfBox.hidden = false; syncBar();
+      cfBox.hidden = false; syncBar(); fitCard();
     }
     cfBox.addEventListener('click', e => { const b = e.target.closest('button[data-cf]'); if (!b) return; e.stopPropagation(); cfBox.hidden = true;
       if (b.dataset.cf === 'end'){ flyEnd(); return; } F.play = true; sndInit(); syncBar(); });
@@ -2040,7 +2052,7 @@
       const e = E[FP.rw], sum = [`RWY ${esc(e.id)}`, kindLab(FP.kind) + (/^[LR]$/.test(FP.kind) ? ' · ' + (FP.entry === 'mid' ? tx('cross midfield', 'cruce a medio campo') : tx('45° to downwind', '45° a favor del viento')) : ''),
         FP.ac === 'high' ? tx('High-wing', 'Ala alta') : tx('Low-wing', 'Ala baja'), FP.gs + ' kt'].join(' · ');
       arm.innerHTML = `<div class="v3-arm-box"><div class="v3-arm-t">${tx('Shared approach', 'Aproximación compartida')}</div><div class="v3-arm-s">${sum}</div>
-        <button type="button" class="go">▶ ${tx('Fly', 'Volar')}</button><div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
+        <button type="button" class="go">► ${tx('Fly', 'Volar')}</button><div class="v3-arm-a">${tx('<b>Advisory only:</b> not for navigation or training.', '<b>Solo orientativa:</b> no para navegación ni entrenamiento.')}</div></div>`;
       arm.hidden = false;
     };
     { const upd0 = my.update;
