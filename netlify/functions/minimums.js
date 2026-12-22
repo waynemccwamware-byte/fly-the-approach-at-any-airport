@@ -5,7 +5,7 @@
 // type = the CIFP route type (site/index.html IAP_TYPE). ok:false still carries pdf (the plate link) when the plate was found.
 // Sources: the FAA's d-TPP search page (the plate's address) and the plate itself on aeronav.faa.gov.
 // Good answers are kept in Netlify's CDN until the 28-day cycle ends; failures are not kept.
-const { read, pageItems } = require('../lib/minimums.js');
+const { read } = require('../lib/minimums.js');
 const SEARCH = 'https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/search/results/';
 const UA = { 'user-agent': 'Mozilla/5.0 (GeezerGeek Pilot Fly the Approach)' };
 const DAY = 86400000, BASE = Date.UTC(2026, 10, 26, 9, 1);   // cycle 2612: 26-Nov-2026 0901Z
@@ -49,7 +49,6 @@ exports.handler = async (event) => {
     const u = new URL(hit[1], 'https://aeronav.faa.gov/'); if (u.hostname !== 'aeronav.faa.gov') return send({ ...base, ok: false, why: 'plate address' });
     base.name = hit[0]; base.pdf = 'https://aeronav.faa.gov' + u.pathname;
     const buf = Buffer.from(await (await get(base.pdf)).arrayBuffer());
-    if (q.dbg) return send({ ...base, items: (await pageItems(buf)).filter(i => i.y > 440).map(i => [i.s, +i.x.toFixed(1), +i.y.toFixed(1), +i.w.toFixed(1), +i.h.toFixed(1), i.flat ? 1 : 0]) });   // TEMPORARY, preview only
     const t = await read(buf);
     if (t.ok && t.dated) { const M = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' }, d = `${t.dated[2]}-${M[t.dated[1]]}-${t.dated[0]}`; if (d !== C.eff) { t.ok = false; t.why = 'plate dated ' + d; t.lines = []; } }
     return send({ ...base, ...t }, t.ok);

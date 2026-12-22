@@ -62,15 +62,16 @@ function readTable(items) {
   const inT = flat.filter(i => i.y > head.y + 1 && i.x + i.w > L0 && i.x < xd + 2);
   const big = inT.filter(i => /\d{2,}\s*[-\/(]/.test(i.s)).map(i => i.h).sort((a, b) => a - b), H = big[big.length >> 1];
   if (!H) return why('no values');
-  // fractions are drawn as two small digits, one over the other; put each back where its number has the gap for it
-  const small = inT.filter(i => i.h < .8 * H && /^[\d\s]+$/.test(i.s)).flatMap(chars).filter(c => c.c !== ' '), used = new Set(), fr = [];
-  small.forEach(a => { if (used.has(a)) return; const b = small.find(q => q !== a && !used.has(q) && q.y - a.y > .25 * H && q.y - a.y < 1.1 * H && Math.abs(q.x + q.w / 2 - a.x - a.w / 2) < .4 * H && FRAC[a.c + '/' + q.c]);
+  // fractions are drawn as two small digits, the lower one down and to the right (some straight below); put each back where its number has the gap for it
+  const tiny = i => i.h < .85 * H && /^[\d\s]+$/.test(i.s);
+  const small = inT.filter(tiny).flatMap(chars).filter(c => c.c !== ' ').sort((a, b) => a.y - b.y), used = new Set(), fr = [];
+  small.forEach(a => { if (used.has(a)) return; const h = a.h, b = small.filter(q => q !== a && !used.has(q) && Math.abs(q.h - h) < .15 * h && q.y - a.y > .35 * h && q.y - a.y < 1.5 * h && q.x - a.x > -.4 * h && q.x - a.x < 1.5 * h && FRAC[a.c + '/' + q.c]).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
     if (b) { used.add(a); used.add(b); fr.push({ c: FRAC[a.c + '/' + b.c], x: (a.x + b.x) / 2, w: (a.w + b.w) / 2, y: (a.y + b.y) / 2, h: H }); } });
-  const body = inT.filter(i => !(i.h < .8 * H && /^[\d\s]+$/.test(i.s))).flatMap(chars).filter(c => c.x + c.w / 2 > L0 && c.x < xd);
-  const rows0 = lines(body, .3 * H); let lost = 0;
+  const body = inT.filter(i => !tiny(i)).flatMap(chars).filter(c => c.x + c.w / 2 > L0 && c.x < xd);
+  const rows0 = lines(body, .3 * H); let lost = small.length - used.size;   // small digits that make no fraction count as lost: no visibilities then
   fr.forEach(f => {
     let best = null;
-    rows0.forEach(l => { if (Math.abs(l.y - .35 * H - (f.y - .2 * H)) > .9 * H) return;
+    rows0.forEach(l => { if (Math.abs(l.y - f.y) > .5 * H) return;
       for (const m of l.s.matchAll(/\d-(\d?)(?=\s|\)|$|[*#])/g)) { const k = m.index + m[0].length - 1, c = l.m[k]; if (!c) continue; const d = Math.abs(c.x + c.w - f.x) + .3 * Math.abs(l.y - f.y); if (d < 1.1 * H && (!best || d < best.d)) best = { d, l, c }; } });
     if (best) best.l.add = (best.l.add || []).concat({ ...f, y: best.l.y, x: best.c.x + best.c.w + .01, w: .3 * H }); else lost++;
   });
@@ -79,7 +80,7 @@ function readTable(items) {
   const mains = [], subs = [], nas = [], secs = [];
   rowsL.forEach(l => {
     for (const m of l.s.matchAll(new RegExp(`(?<![\\d(\\-.])(\\d{2,5})(?:\\/(\\d{2})|-(\\d?\\s?[${FR}]?))([*#]?)(?![\\d.])`, 'g'))) { if (!m[2] && !(m[3] || '').trim()) m[3] = ''; const [a, b] = span(l, m.index, m[0].length); if (a > xa - 2) mains.push({ alt: +m[1], rvr: m[2] ? +m[2] : null, vis: m[2] ? null : (m[3] || '').replace(/\s/g, ''), star: !!m[4], a, b, y: l.y }); }
-    for (const m of l.s.matchAll(new RegExp(`(\\d{2,5})\\s*\\((\\d{2,5})-(\\d?\\s?[${FR}]?)\\s*\\)`, 'g'))) { const [a, b] = span(l, m.index, m[0].length); subs.push({ ht: +m[1], ceil: +m[2], vis: m[3].replace(/\s/g, ''), a, b, y: l.y }); }
+    for (const m of l.s.matchAll(new RegExp(`(\\d{2,5})\\s*\\((\\d{2,5})-(\\d?\\s?[${FR}]?)(\\s*)\\)`, 'g'))) { const [a, b] = span(l, m.index, m[0].length); subs.push({ ht: +m[1], ceil: +m[2], vis: /\s$/.test(m[3] + m[4]) && !new RegExp(`[${FR}]\\s*$`).test(m[3]) ? '' : m[3].replace(/\s/g, ''), a, b, y: l.y }); }   // a gap before the bracket = a fraction that wasn't read
     for (const m of l.s.matchAll(/(?<![A-Z])NA(?![A-Z])/g)) { const [a, b] = span(l, m.index, 2); if (a > xa) nas.push({ na: true, a, b, y: l.y }); }
     if (/MINIMUMS/.test(l.s)) secs.push({ y: l.y, s: l.s.replace(/\s+/g, ' ').trim() });
   });
@@ -100,7 +101,7 @@ function readTable(items) {
   lab.forEach(l => { const r = [...rows].sort((p, q) => Math.abs((p.y0 + p.y1) / 2 - l.y) - Math.abs((q.y0 + q.y1) / 2 - l.y))[0]; if (r && l.y > r.y0 - 1.6 * H && l.y < r.y1 + 1.6 * H) r.lab.push(l.s); });
   const out = [], bad = [];
   rows.forEach(r => {
-    const raw = r.lab.join(' ').replace(/\s+/g, ' ').replace(/\/ /g, '/').trim(), name = raw.replace(/[*#]/g, '').replace(/^C CIRCLING/, 'CIRCLING').trim();
+    const raw = r.lab.join(' ').replace(/\s+/g, ' ').replace(/\/ /g, '/').trim(), name = raw.replace(/[*#]/g, '').replace(/^C CIRCLING/, 'CIRCLING').replace(/^LNAV\/(?: ?DA)? ?VNAV(?: DA)?$/, 'LNAV/VNAV DA').trim();
     let kind = null, label = name, m;
     if (/^(LPV|GLS|LNAV\/VNAV|RNP [\d.]+) DA$/.test(name)) { kind = 'DA'; label = name.replace(/ DA$/, ''); }
     else if (/^(LNAV|LP) MDA$/.test(name)) { kind = 'MDA'; label = name.replace(/ MDA$/, ''); }
@@ -115,7 +116,7 @@ function readTable(items) {
       let v = 'NA';
       if (!c.na) {
         const s = c.sub, ok = s && ref.includes(c.alt - s.ht) && s.ceil >= s.ht && s.ceil - s.ht < 100 && s.ceil % 100 === 0; if (!ok) { fine = false; return; }
-        const visOk = s.vis && (c.rvr ? (RVR[c.rvr] || []).includes(s.vis) : c.vis === s.vis);
+        const visOk = !lost && s.vis && (c.rvr ? (RVR[c.rvr] || []).includes(s.vis) : c.vis === s.vis);
         v = { alt: c.alt, ht: s.ht, vis: visOk ? s.vis : null, rvr: visOk && c.rvr ? c.rvr * 100 : null }; if (c.star) v.star = 1;
       }
       for (let k = cols[i][0]; k <= Math.min(2, cols[i][1]); k++) cat['ABCD'[k]] = v;
@@ -123,7 +124,10 @@ function readTable(items) {
     if (!fine) { bad.push(raw + ': height check'); return; }
     const sec = secs.filter(s => s.y < r.y0).pop(); out.push({ label, kind, cat, star: /[*#]/.test(raw) || undefined, sec: sec ? sec.s : undefined });
   });
-  const night = [...new Set(all.map(l => l.s).join(' ').replace(/\s+/g, ' ').match(/(?:Straight-in|Circling|Procedure|Rwy \d+[LRC]?|Night)[^.]{0,60}?NA at night/gi) || [])];
+  // "… NA at night" notes, whole sentences: the notes are a column of short lines, so take the lines right above in the same column
+  const seg = all.flatMap(l => { const o = []; let k = 0; l.s.split(/ {3,}/).forEach(t => { const at = l.s.indexOf(t, k); k = at + t.length; if (t.trim()) o.push({ y: l.y, x: span(l, at, t.length)[0], s: t.trim(), h: l.cs[0].h }); }); return o; }), night = [];
+  seg.filter(q => /at night/i.test(q.s)).forEach(q => { let t = q.s, c = q; for (let k = 0; k < 3; k++) { const u = seg.filter(z => Math.abs(z.x - c.x) < 3 && c.y - z.y > .5 * c.h && c.y - z.y < 2.2 * c.h).sort((a, b) => b.y - a.y)[0]; if (!u) break; t = u.s + ' ' + t; c = u; }
+    t.split(/\.\s+/).forEach(z => { z = z.replace(/\.$/, '').trim(); if (/NA at night$/i.test(z) && z.length < 110 && /^[A-Z]/.test(z) && !night.includes(z)) night.push(z); }); });
   return { ok: out.length > 0, why: out.length ? undefined : 'no line passed the checks', lines: out, unread: bad, tdze, elev, night, dated: dated ? dated.slice(1) : null, lostFrac: lost || undefined };
 }
 module.exports = { pageItems, readTable, read: async buf => readTable(await pageItems(buf)) };
