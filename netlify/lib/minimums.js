@@ -132,7 +132,7 @@ function readTable(items) {
   const row = y => seg.filter(z => Math.abs(z.y - y) < 1.5 && z.x < wall).sort((a, b) => a.x - b.x);
     [...new Set(seg.filter(q => /at night/i.test(q.s)).map(q => q.y))].forEach(y => { let c = row(y), t = c.map(z => z.s).join(' ');
     for (let k = 0; k < 4 && c.length; k++) { const h = c[0].h, up = seg.filter(z => z.x < wall && c[0].y - z.y > .5 * h && c[0].y - z.y < 2.4 * h).sort((a, b) => b.y - a.y)[0]; if (!up) break; c = row(up.y); if (/Rwy Ldg|APP CRS|TDZE|Elev\b|AL-\d/.test(c.map(z => z.s).join(' '))) break; t = c.map(z => z.s).join(' ') + ' ' + t; }
-    t.replace(/\s+/g, ' ').split(/\.\s+/).forEach(z => { z = z.replace(/\.$/, '').trim().replace(/^(?:[A-Z] )+/, ''); if (/NA at night$/i.test(z) && z.length < 130 && /^(Straight-in|Circling|Procedure|Rwys? |Night|[A-Z][a-z]+ )/.test(z) && !night.includes(z)) night.push(z); }); });
+    t.replace(/\*? ?-?\d+°C/g, ' ').replace(/ [A-Z] \d (?=[A-Z])/g, ' ').replace(/\s+/g, ' ').split(/\.\s+/).forEach(z => { z = z.replace(/\.$/, '').trim().replace(/^(?:[A-Z] )+/, ''); if (/NA at night$/i.test(z) && z.length < 130 && /^(Straight-in|Circling|Procedure|Rwys? |Night|[A-Z][a-z]+ )/.test(z) && !night.includes(z)) night.push(z); }); });
   const nightMore = night.reduce((n, z) => n + (z.match(/NA at night/gi) || []).length, 0) < (all.map(l => l.s).join(' ').match(/at night/gi) || []).length || undefined;
   return { ok: out.length > 0, why: out.length ? undefined : 'no line passed the checks', lines: out, unread: bad, tdze, elev, night, nightMore, dated: dated ? dated.slice(1) : null, lostFrac: lost.length || undefined };
 }
