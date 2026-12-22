@@ -1,4 +1,5 @@
 /* Mexican Airstrips for your EFB and Sim — 3-D view.
+   v1.91 (22-Dec-2026, Wayne): the minimums card tells "no answer" (with Try again) from "could not be read".
    v1.90 (22-Dec-2026, Wayne): instrument approach minimums (DA / MDA) from the FAA plate, as needed, through the page's
    data.mins (no-op without it): a Minimums button and card in the Fly panel, the line you choose in the readout and on the PFD
    title. The three groundspeeds are 90 / 120 / 140 kt, the tops of approach
@@ -1455,6 +1456,7 @@
       const vis = v => !v.vis ? tx('visibility: see the plate', 'visibilidad: ver la carta') : (v.rvr ? `RVR ${v.rvr} (${v.vis} SM)` : tx('vis ', 'vis. ') + v.vis + ' SM');
       let h = `<div class="v3-fp-box" role="dialog" aria-modal="true" aria-label="${tx('Minimums', 'Mínimos')}"><button type="button" class="minx" data-mx="1" aria-label="${tx('Close', 'Cerrar')}">✕</button><h3>${esc(data.apt || '')} ${esc(a.name)}</h3>`;
       if (m.st === 'load') h += `<p class="v3-fp-note">${tx('Reading the FAA plate…', 'Leyendo la carta de la FAA…')}</p>`;
+      else if (m.st === 'no' && (m.retry || !r.pdf)) h += `<p class="v3-min-no">${tx('The app could not get this plate from the FAA just now. See the current chart, or try again.', 'La app no pudo obtener esta carta de la FAA en este momento. Ver la carta vigente o intentar de nuevo.')}</p><p><button type="button" data-mr="1">${tx('Try again', 'Intentar de nuevo')}</button></p>`;
       else if (m.st === 'no') h += `<p class="v3-min-no">${tx('The app could not read these minimums reliably, so it shows none. See the current chart.', 'La app no pudo leer estos mínimos de forma fiable, así que no muestra ninguno. Ver la carta vigente.')}</p>`;
       else { h += `<p class="v3-min-cat"><b>Cat ${c}</b> · ${['< 91', '91–120', '121–140'][i0]} kt · ${tx(`from the ${FP.gs} kt speed`, `por la velocidad de ${FP.gs} kt`)}</p>`;
         let sec = ''; r.lines.forEach((l, i) => { const v = l.cat[c], ok = v && v !== 'NA'; if ((l.sec || '') !== sec){ sec = l.sec || ''; if (sec) h += `<p class="v3-min-sec">${esc(sec)}</p>`; }
@@ -1474,6 +1476,7 @@
     const minClose = () => { minBox.hidden = true; const b = panel.querySelector('.minb'); if (b) b.focus({ preventScroll: true }); };
     minBox.addEventListener('click', e => { e.stopPropagation(); if (e.target === minBox){ minClose(); return; } const b = e.target.closest('button'), a = iapOf(); if (!b) return;
       if (b.dataset.mx || !a){ minClose(); return; }
+      if (b.dataset.mr){ delete MINS[minKey(a)]; minOf(a); minRefresh(a); return; }
       if (b.dataset.mp){ FP.minp = b.dataset.mp; saveFP(); minRefresh(a); return; }
       if (b.dataset.ml != null){ minSel[minKey(a)] = +b.dataset.ml; minRefresh(a); } });
     ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup'].forEach(ev => minBox.addEventListener(ev, e => e.stopPropagation()));
