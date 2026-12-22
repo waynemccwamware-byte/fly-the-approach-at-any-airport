@@ -1439,8 +1439,9 @@
       Promise.resolve().then(() => data.mins(a)).then(r => { m.r = r || {}; m.st = r && r.ok && r.lines.length ? 'ok' : 'no'; }, () => { m.r = {}; m.st = 'no'; m.retry = true; }).then(() => minRefresh(a));
       return m;
     }
-    const minLine = (a, m) => { const c = catNow(), L = m.r.lines; return L[minSel[minKey(a)]] || L.find(l => l.cat[c] && l.cat[c] !== 'NA') || L[0]; };
-    const minLab = l => l.label.replace(/^S-(ILS|LOC|LDA|GLS|VOR|NDB).*$/, '$1').replace(/^S-\d.*$/, tx('Straight-in', 'Directa')).replace(/^Circling$/, tx('Circling', 'En circuito'));
+    const minLine = (a, m) => { const c = catNow(), L = m.r.lines; const can = L.filter(l => l.cat[c] && l.cat[c] !== 'NA'), d = can.find(l => !(l.star && can.some(z => z !== l && z.label === l.label && !z.star)));   // a starred line depends on a plate note: its plain twin comes first
+      return L[minSel[minKey(a)]] || d || L[0]; };
+    const minLab = l => l.label.replace(/^S-(ILS|LOC|LDA\/GS|LDA|GLS|VOR|NDB).*$/, '$1').replace(/^S-\d.*$/, tx('Straight-in', 'Directa')).replace(/^Circling$/, tx('Circling', 'En circuito'));
     function minRow(a){
       const m = minOf(a); if (!m) return ''; let t;
       if (m.st === 'load') t = tx('Reading the FAA plate…', 'Leyendo la carta de la FAA…');
@@ -1459,7 +1460,7 @@
       else { h += `<p class="v3-min-cat"><b>Cat ${c}</b> · ${['< 91', '91–120', '121–140'][i0]} kt · ${tx(`from the ${FP.gs} kt speed`, `por la velocidad de ${FP.gs} kt`)}</p>`;
         let sec = ''; r.lines.forEach((l, i) => { const v = l.cat[c], ok = v && v !== 'NA'; if ((l.sec || '') !== sec){ sec = l.sec || ''; if (sec) h += `<p class="v3-min-sec">${esc(sec)}</p>`; }
           h += `<button type="button" class="v3-min-l" data-ml="${i}" aria-pressed="${l === sel}"${ok ? '' : ' disabled'}><span class="nm">${esc(minLab(l))}</span><span class="al">${ok ? `${l.kind} ${fmt(v.alt)}${l.star || v.star ? '*' : ''}` : tx('Not authorized', 'No autorizada')}</span>${ok ? `<span class="dt">${fmt(v.ht)} ft ${l.label === 'Circling' ? tx('above the airport', 'sobre el aeródromo') : tx('above touchdown', 'sobre la zona de toque')} · ${vis(v)}</span>` : ''}</button>`; });
-        const n = []; (r.night || []).forEach(t => n.push(`<b>${esc(t)}.</b>`));
+        const n = []; (r.night || []).forEach(t => n.push(`<b>${esc(t)}.</b>`)); if (r.nightMore) n.push(`<b>${tx('The plate has more about night use: check its notes.', 'La carta dice más sobre el uso nocturno: revisa sus notas.')}</b>`);
         if (r.lines.some(l => l.star || (l.cat[c] || {}).star)) n.push(tx('* See the note on the plate.', '* Ver la nota en la carta.'));
         if ((r.unread || []).length) n.push(tx('The plate has other lines the app could not verify, so they are not shown.', 'La carta tiene otras líneas que la app no pudo verificar; no se muestran.'));
         n.push(tx('Tap a line to show it in flight. The category comes from the speed picked, not your aircraft: use its certified category or higher.', 'Toca una línea para verla en vuelo. La categoría viene de la velocidad elegida, no de tu avión: usa su categoría certificada o una superior.'));

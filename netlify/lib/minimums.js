@@ -57,9 +57,9 @@ function readTable(items) {
   if (!head) return why('no category header');
   const at = head.s.search(/CATEGORY/), col = []; let p = at + 8;
   for (const c of 'ABCD') { p = head.s.indexOf(c, p); const [a, b] = span(head, p, 1); col.push((a + b) / 2); p++; }
-  const w = (col[3] - col[0]) / 3, L0 = span(head, at, 8)[0] - .5 * w, xa = col[0] - w / 2, xd = col[3] + w / 2;
+  const w = (col[3] - col[0]) / 3, xa = col[0] - w / 2, cat0 = span(head, at, 8), L0 = cat0[0] - Math.max(4, xa - cat0[1]) - 1, xd = col[3] + w / 2;
   if (!(w > 10) || [1, 2, 3].some(i => Math.abs(col[i] - col[i - 1] - w) > .15 * w)) return why('category columns');
-  const inT = flat.filter(i => i.y > head.y + 1 && i.x + i.w > L0 && i.x < xd + 2);
+  const inT = flat.filter(i => i.y > head.y + 1 && i.x + i.w > L0 && i.x < xd + 2 && !/^[A-Z .'\/-]{3,}, [A-Z ]{2,}$/.test(i.s) && !/^\d?\d:\d\d/.test(i.s.trim()));
   const big = inT.filter(i => /\d{2,}\s*[-\/(]/.test(i.s)).map(i => i.h).sort((a, b) => a - b), H = big[big.length >> 1];
   if (!H) return why('no values');
   // fractions are drawn as two small digits, the lower one down and to the right (some straight below); put each back where its number has the gap for it
@@ -92,7 +92,7 @@ function readTable(items) {
     if (s) s.used = true; cells.push({ ...m, sub: s || null, cx: s ? (Math.min(m.a, s.a) + Math.max(m.b, s.b)) / 2 : (m.a + m.b) / 2, y0: m.y, y1: s ? s.y : m.y });
   });
   const rows = [];
-  cells.forEach(c => { const r = rows.find(q => Math.abs(q.y0 - c.y0) < .4 * H); if (r) { r.cells.push(c); r.y1 = Math.max(r.y1, c.y1); } else rows.push({ y0: c.y0, y1: c.y1, cells: [c] }); });
+  cells.forEach(c => { const r = rows.find(q => c.y0 <= q.y1 + .5 * H && c.y1 >= q.y0 - .5 * H); if (r) { r.cells.push(c); r.y0 = Math.min(r.y0, c.y0); r.y1 = Math.max(r.y1, c.y1); } else rows.push({ y0: c.y0, y1: c.y1, cells: [c] }); });
   nas.forEach(n => { const r = rows.find(q => n.y > q.y0 - .8 * H && n.y < q.y1 + .8 * H); if (r) r.cells.push({ ...n, cx: (n.a + n.b) / 2 }); else { const q = rows.find(z => z.na && Math.abs(z.y0 - n.y) < .4 * H); if (q) q.cells.push({ ...n, cx: (n.a + n.b) / 2 }); else rows.push({ y0: n.y, y1: n.y, na: true, cells: [{ ...n, cx: (n.a + n.b) / 2 }] }); } });
   rows.sort((p, q) => p.y0 - q.y0);
   // the row labels, left of column A, each to the nearest row
@@ -101,33 +101,39 @@ function readTable(items) {
   lab.forEach(l => { const r = [...rows].sort((p, q) => Math.abs((p.y0 + p.y1) / 2 - l.y) - Math.abs((q.y0 + q.y1) / 2 - l.y))[0]; if (r && l.y > r.y0 - 1.6 * H && l.y < r.y1 + 1.6 * H) r.lab.push(l.s); });
   const out = [], bad = [];
   rows.forEach(r => {
-    const raw = r.lab.join(' ').replace(/\s+/g, ' ').replace(/\/ /g, '/').trim(), name = raw.replace(/[*#]/g, '').replace(/^C CIRCLING/, 'CIRCLING').replace(/^LNAV\/(?: ?DA)? ?VNAV(?: DA)?$/, 'LNAV/VNAV DA').trim();
+    const raw = r.lab.join(' ').replace(/\s+/g, ' ')
+      .replace(/\/ /g, '/').replace(/(^|\s)[°.]+(?=\s|$)/g, ' ').trim(), name = raw.replace(/[*#]/g, '').replace(/^C CIRCLING/, 'CIRCLING').replace(/^LNAV\/(?: ?DA)? ?VNAV(?: DA)?$/, 'LNAV/VNAV DA').trim();
     let kind = null, label = name, m;
     if (/^(LPV|GLS|LNAV\/VNAV|RNP [\d.]+) DA$/.test(name)) { kind = 'DA'; label = name.replace(/ DA$/, ''); }
     else if (/^(LNAV|LP) MDA$/.test(name)) { kind = 'MDA'; label = name.replace(/ MDA$/, ''); }
-    else if ((m = /^S-(ILS|GLS) ?\d/.exec(name))) kind = 'DA';
+    else if ((m = /^S-(ILS|GLS|LDA\/GS)\b/.exec(name))) kind = 'DA';
     else if (/^S-/.test(name)) kind = 'MDA';
     else if (/^CIRCLING$/.test(name)) { kind = 'MDA'; label = 'Circling'; }
     if (!kind) { bad.push(raw || '(no label)'); return; }
-    r.cells.sort((p, q) => p.cx - q.cx); const cols = columns(r.cells.map(c => c.cx), col, w); if (!cols) { bad.push(raw + ': columns'); return; }
+    r.cells.sort((p, q) => p.cx - q.cx); const cols = columns(r.cells.map(c => c.cx), col, w); if (!cols) { bad.push(raw + ': columns ' + r.cells.map(c => c.na ? 'NA' : c.alt).join(',')); return; }
     const ref = label === 'Circling' ? elev : tdze, cat = {}; let fine = true;
     r.cells.forEach((c, i) => {
       if (cols[i][0] === 3) return;   // Category D alone: not used (Wayne: piston GA, A to C)
       let v = 'NA';
       if (!c.na) {
-        const s = c.sub, ok = s && ref.includes(c.alt - s.ht) && s.ceil >= s.ht && s.ceil - s.ht < 100 && s.ceil % 100 === 0; if (!ok) { fine = false; return; }
+        const s = c.sub, ok = s && ref.includes(c.alt - s.ht) && s.ceil >= s.ht && s.ceil - s.ht < 100 && s.ceil % 100 === 0; if (!ok) { fine = false; r.no = (r.no || '') + ` ${c.alt}/${s ? s.ht + '(' + s.ceil + ')' : 'no height'}`; return; }
         const visOk = !lost && s.vis && (c.rvr ? (RVR[c.rvr] || []).includes(s.vis) : c.vis === s.vis);
         v = { alt: c.alt, ht: s.ht, vis: visOk ? s.vis : null, rvr: visOk && c.rvr ? c.rvr * 100 : null }; if (c.star) v.star = 1;
       }
       for (let k = cols[i][0]; k <= Math.min(2, cols[i][1]); k++) cat['ABCD'[k]] = v;
     });
-    if (!fine) { bad.push(raw + ': height check'); return; }
+    if (!fine) { bad.push(raw + ': height check' + r.no); return; }
     const sec = secs.filter(s => s.y < r.y0).pop(); out.push({ label, kind, cat, star: /[*#]/.test(raw) || undefined, sec: sec ? sec.s : undefined });
   });
-  // "… NA at night" notes, whole sentences: the notes are a column of short lines, so take the lines right above in the same column
-  const seg = all.flatMap(l => { const o = []; let k = 0; l.s.split(/ {3,}/).forEach(t => { const at = l.s.indexOf(t, k); k = at + t.length; if (t.trim()) o.push({ y: l.y, x: span(l, at, t.length)[0], s: t.trim(), h: l.cs[0].h }); }); return o; }), night = [];
-  seg.filter(q => /at night/i.test(q.s)).forEach(q => { let t = q.s, c = q; for (let k = 0; k < 3; k++) { const u = seg.filter(z => Math.abs(z.x - c.x) < 3 && c.y - z.y > .5 * c.h && c.y - z.y < 2.2 * c.h).sort((a, b) => b.y - a.y)[0]; if (!u) break; t = u.s + ' ' + t; c = u; }
-    t.split(/\.\s+/).forEach(z => { z = z.replace(/\.$/, '').trim(); if (/NA at night$/i.test(z) && z.length < 110 && /^[A-Z]/.test(z) && !night.includes(z)) night.push(z); }); });
-  return { ok: out.length > 0, why: out.length ? undefined : 'no line passed the checks', lines: out, unread: bad, tdze, elev, night, dated: dated ? dated.slice(1) : null, lostFrac: lost || undefined };
+  // "... NA at night" notes, whole sentences: the notes are a column of short lines, so join the line with the lines right above it in
+  // the same column. If any mention isn't caught whole, nightMore says the plate has more
+  const seg = all.flatMap(l => { const o = []; let k = 0; l.s.split(/ {3,}/).forEach(t => { const at = l.s.indexOf(t, k); k = at + t.length; if (t.trim()) { const [a, b] = span(l, at, t.length); o.push({ y: l.y, x: a, x1: b, s: t.trim(), h: l.cs[0].h }); } }); return o; }), night = [];
+  const wallS = seg.filter(q => /^MISSED APPROACH:/.test(q.s))[0], wall = wallS ? wallS.x - 2 : 1e9;
+  const row = y => seg.filter(z => Math.abs(z.y - y) < 1.5 && z.x < wall).sort((a, b) => a.x - b.x);
+    [...new Set(seg.filter(q => /at night/i.test(q.s)).map(q => q.y))].forEach(y => { let c = row(y), t = c.map(z => z.s).join(' ');
+    for (let k = 0; k < 4 && c.length; k++) { const h = c[0].h, up = seg.filter(z => z.x < wall && c[0].y - z.y > .5 * h && c[0].y - z.y < 2.4 * h).sort((a, b) => b.y - a.y)[0]; if (!up) break; c = row(up.y); t = c.map(z => z.s).join(' ') + ' ' + t; }
+    t.replace(/\s+/g, ' ').split(/\.\s+/).forEach(z => { z = z.replace(/\.$/, '').trim(); if (/NA at night$/i.test(z) && z.length < 130 && /^(Straight-in|Circling|Procedure|Rwys? |Night|[A-Z][a-z]+ )/.test(z) && !night.includes(z)) night.push(z); }); });
+  const nightMore = night.reduce((n, z) => n + (z.match(/NA at night/gi) || []).length, 0) < (all.map(l => l.s).join(' ').match(/at night/gi) || []).length || undefined;
+  return { ok: out.length > 0, why: out.length ? undefined : 'no line passed the checks', lines: out, unread: bad, tdze, elev, night, nightMore, dated: dated ? dated.slice(1) : null, lostFrac: lost || undefined };
 }
 module.exports = { pageItems, readTable, read: async buf => readTable(await pageItems(buf)) };
