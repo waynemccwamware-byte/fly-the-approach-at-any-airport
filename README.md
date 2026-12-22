@@ -19,12 +19,15 @@ v1.54, whose ICAO preview mode became this whole app.
   (it does nothing until a new 28-day cycle is in effect; only changed airports are committed). Raw records for a few airports
   are kept in `tools/cifp/sample/` for checking the decode. The page turns them into flyable starts (`iapList`); `view3d.js`
   flies them (v1.75). Phase 1: straight-in transitions and vectors to final; phase 2: course reversals and missed approaches.
+- Minimums (v0.41): `netlify/functions/minimums.js` finds the picked approach's plate through the FAA's d-TPP search page and
+  `netlify/lib/minimums.js` reads its table by text position (pdf.js kept in `netlify/lib/pdfjs`, no npm). Categories A to C. A line is
+  returned only when each altitude agrees with the height printed beside it; otherwise the page says to see the current chart.
 - Obstacles: `site/data/mx-obstacles.json` (FAA DOF, Mexico rows only) — outside Mexico the app says none are loaded.
 
 Deep link: `?icao=KSBA[&rwy=25][&view=3d][&embed=1]`.
 
-Shared approach (v0.6, the Fly panel's **Share the approach**): `?icao=KTEX&rwy=09&fly=R&entry=45&ac=low&gs=75[&patw=0.75][&final=5]`
+Shared approach (v0.6, the Fly panel's **Share the approach**): `?icao=KTEX&rwy=09&fly=R&entry=45&ac=low&gs=90[&patw=0.75][&final=5]`
 — `fly` = `L` / `R` (pattern), `5` / `3` / `1` (NM straight-in) or `I` (instrument, v0.27: `&iap=R32-Z&tr=ROUTT`, `tr=VTF` = vectors to final); `entry` = `45` or `mid` (pattern only); `ac` = `low` / `high`;
-`gs` = 75 / 100 / 125. Opens in 3-D with the aircraft paused at the start of that approach, one Fly button away, once the
+`gs` = 90 / 120 / 140 (approach categories A / B / C; old links' 75 / 100 / 125 go to the nearest). Opens in 3-D with the aircraft paused at the start of that approach, one Fly button away, once the
 terrain checks are in; if something can't be followed as sent, the Fly panel opens with a note. Nothing is saved on the
 visitor's device and their language is kept.
