@@ -1,32 +1,32 @@
-SUSAP KSBSK2CACDIY K20    W     N40301786W106513138                       E0085     NAR           ACDIY                    105302605
-SUSAP KSBSK2CBUSTE K20    W     N40243845W106491225                       E0085     NAR           BUSTE                    105312605
-SUSAP KSBSK2CMABKY K20    W     N40211319W106492583                       E0085     NAR           MABKY                    105322605
-SUSAP KSBSK2CPEXSA K20    W     N40263838W106490430                       E0085     NAR           PEXSA                    105332605
-SUSAP KSBSK2CROUTT K20    W     N40140124W107081120                       E0086     NAR           ROUTT                    105342605
-SUSAP KSBSK2CWAKOR K20    W     N40284667W106503023                       E0085     NAR           WAKOR                    105352605
-SUSAP KSBSK2CWDCHK K20    W     N40252221W106502316                       E0085     NAR           WDCHK                    105362605
-SUSAP KSBSK2FR32-Z AROUTT 010ROUTTK2PC0E  A    IF                                             18000                 B PS   105372403
-SUSAP KSBSK2FR32-Z AROUTT 020TILLIK2EA0EE B 010TF                                 + 12400                           B PS   105382403
-SUSAP KSBSK2FR32-Z ATILLI 010TILLIK2EA0EE AR   HF                     35040080      12400     18000                 B PS   105392403
-SUSAP KSBSK2FR32-Z R      010TILLIK2EA0E  I    IF                                 + 12400     18000                 B PS   105402403
-SUSAP KSBSK2FR32-Z R      020MABKYK2PC1E  F 010TF                                 + 10800                 ACDIY K2PCB PS   105412403
-SUSAP KSBSK2FR32-Z R      020MABKYK2PC2WN          N          ALNAV                                                   PS   105422403
-SUSAP KSBSK2FR32-Z R      021WDCHKK2PC0E S  031TF                                 + 09100                           B PS   105432403
-SUSAP KSBSK2FR32-Z R      030ACDIYK2PC0EY M 031TF                                   07119              000          B PS   105442403
-SUSAP KSBSK2FR32-Z R      040         0  M     CA                     3400        + 07282                           B PS   105452403
-SUSAP KSBSK2FR32-Z R      050HAHNSK2EA0EY   010DF                                 + 13600                           B PS   105462403
-SUSAP KSBSK2FR32-Z R      060HAHNSK2EA0EE  L   HM                     14340080    + 13600                           B PS   105472403
-SUSAP KSBSK2FRNV-E AHABRO 010HABROK2EA0E  A    IF                                             18000                 B PC   105482009
-SUSAP KSBSK2FRNV-E AHABRO 020MABKYK2PC0EE B 010TF                                 + 11300                           B PC   105492009
-SUSAP KSBSK2FRNV-E ATILLI 010TILLIK2EA0E  A    IF                                             18000                 B PC   105502009
-SUSAP KSBSK2FRNV-E ATILLI 020MABKYK2PC0EE B 010TF                                 + 11300                           B PC   105512009
-SUSAP KSBSK2FRNV-E R      010MABKYK2PC0E  I    IF                                 + 11300     18000                 B PC   105522009
-SUSAP KSBSK2FRNV-E R      011BUSTEK2PC0E    010TF                                 + 10300                           B PC   105532009
-SUSAP KSBSK2FRNV-E R      020PEXSAK2PC0E  F 010TF                                 + 09700                 RW32  K2PGB PC   105542009
-SUSAP KSBSK2FRNV-E R      021WAKORK2PC0E S  031TF                                 V 0874008745        -775          B PC   105552009
-SUSAP KSBSK2FRNV-E R      030RW32 K2PG0GY M 031TF                                   06921             -775          B PC   105562009
-SUSAP KSBSK2FRNV-E R      040         0  M     CA                     3229        + 07282                           B PC   105572009
-SUSAP KSBSK2FRNV-E R      050HABROK2EA0EY  L010DF                                 + 11300                           B PC   105582009
-SUSAP KSBSK2FRNV-E R      060HABROK2EA0EE  L   HM                     11780070    + 11300                           B PC   105592009
-SUSAP KSBSK2GRW14    0044521430 N40311811W106521182               06875000050100D                                          105600913
-SUSAP KSBSK2GRW32    0044523230 N40304424W106514909         +2084806881060040100R                                          105612403
+SUSAP KSBSK2CACDIY K20    W     N40301786W106513138                       E0085     NAR           ACDIY                    110372605
+SUSAP KSBSK2CBUSTE K20    W     N40243845W106491225                       E0085     NAR           BUSTE                    110382605
+SUSAP KSBSK2CMABKY K20    W     N40211319W106492583                       E0085     NAR           MABKY                    110392605
+SUSAP KSBSK2CPEXSA K20    W     N40263838W106490430                       E0085     NAR           PEXSA                    110402605
+SUSAP KSBSK2CROUTT K20    W     N40140124W107081120                       E0086     NAR           ROUTT                    110412605
+SUSAP KSBSK2CWAKOR K20    W     N40284667W106503023                       E0085     NAR           WAKOR                    110422605
+SUSAP KSBSK2CWDCHK K20    W     N40252221W106502316                       E0085     NAR           WDCHK                    110432605
+SUSAP KSBSK2FR32-Z AROUTT 010ROUTTK2PC0E  A    IF                                             18000                 B PS   110442403
+SUSAP KSBSK2FR32-Z AROUTT 020TILLIK2EA0EE B 010TF                                 + 12400                           B PS   110452403
+SUSAP KSBSK2FR32-Z ATILLI 010TILLIK2EA0EE AR   HF                     35040080      12400     18000                 B PS   110462403
+SUSAP KSBSK2FR32-Z R      010TILLIK2EA0E  I    IF                                 + 12400     18000                 B PS   110472403
+SUSAP KSBSK2FR32-Z R      020MABKYK2PC1E  F 010TF                                 + 10800                 ACDIY K2PCB PS   110482403
+SUSAP KSBSK2FR32-Z R      020MABKYK2PC2WN          N          ALNAV                                                   PS   110492403
+SUSAP KSBSK2FR32-Z R      021WDCHKK2PC0E S  031TF                                 + 09100                           B PS   110502403
+SUSAP KSBSK2FR32-Z R      030ACDIYK2PC0EY M 031TF                                   07119              000          B PS   110512403
+SUSAP KSBSK2FR32-Z R      040         0  M     CA                     3400        + 07282                           B PS   110522403
+SUSAP KSBSK2FR32-Z R      050HAHNSK2EA0EY   010DF                                 + 13600                           B PS   110532403
+SUSAP KSBSK2FR32-Z R      060HAHNSK2EA0EE  L   HM                     14340080    + 13600                           B PS   110542403
+SUSAP KSBSK2FRNV-E AHABRO 010HABROK2EA0E  A    IF                                             18000                 B PC   110552009
+SUSAP KSBSK2FRNV-E AHABRO 020MABKYK2PC0EE B 010TF                                 + 11300                           B PC   110562009
+SUSAP KSBSK2FRNV-E ATILLI 010TILLIK2EA0E  A    IF                                             18000                 B PC   110572009
+SUSAP KSBSK2FRNV-E ATILLI 020MABKYK2PC0EE B 010TF                                 + 11300                           B PC   110582009
+SUSAP KSBSK2FRNV-E R      010MABKYK2PC0E  I    IF                                 + 11300     18000                 B PC   110592009
+SUSAP KSBSK2FRNV-E R      011BUSTEK2PC0E    010TF                                 + 10300                           B PC   110602009
+SUSAP KSBSK2FRNV-E R      020PEXSAK2PC0E  F 010TF                                 + 09700                 RW32  K2PGB PC   110612009
+SUSAP KSBSK2FRNV-E R      021WAKORK2PC0E S  031TF                                 V 0874008745        -775          B PC   110622009
+SUSAP KSBSK2FRNV-E R      030RW32 K2PG0GY M 031TF                                   06921             -775          B PC   110632009
+SUSAP KSBSK2FRNV-E R      040         0  M     CA                     3229        + 07282                           B PC   110642009
+SUSAP KSBSK2FRNV-E R      050HABROK2EA0EY  L010DF                                 + 11300                           B PC   110652009
+SUSAP KSBSK2FRNV-E R      060HABROK2EA0EE  L   HM                     11780070    + 11300                           B PC   110662009
+SUSAP KSBSK2GRW14    0044521430 N40311811W106521182               06875000050100D                                          110670913
+SUSAP KSBSK2GRW32    0044523230 N40304424W106514909         +2084806881060040100R                                          110682403

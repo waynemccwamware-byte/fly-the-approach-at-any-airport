@@ -1,86 +1,86 @@
-SUSAP KSBAK2CADEEM K20    W     N34253604W119533704                       E0118     NAR           ADEEM                    097742605
-SUSAP KSBAK2CCORRK K20    W     N34170741W119555880                       E0117     NAR           CORRK                    097752605
-SUSAP KSBAK2CDNKYY K20    W     N34102968W119525280                       E0117     NAR           DNKYY                    097762605
-SUSAP KSBAK2CECEVA K20    W     N34252049W120052001                       E0118     NAR           ECEVA                    097772605
-SUSAP KSBAK2CEFFRM K20    W     N34203613W119432165                       E0117     NAR           EFFRM                    097782605
-SUSAP KSBAK2CFLOUT K20    C     N34152732W119571153                       E0117     NAR           FLOUT                    097792605
-SUSAP KSBAK2CFRIRR K20    W     N34300042W118224252                       E0115     NAR           FRIRR                    097802605
-SUSAP KSBAK2CGAUCH K20    W     N34344951W120155585                       E0119     NAR           GAUCH                    097812605
-SUSAP KSBAK2CGOYED K20    R     N34252603W120011647                       E0118     NAR           GOYED                    097822605
-SUSAP KSBAK2CGRPES K20    W     N34253370W119552923                       E0118     NAR           GRPES                    097832605
-SUSAP KSBAK2CGRRRR K20    W     N34251676W120102383                       E0118     NAR           GRRRR                    097842605
-SUSAP KSBAK2CHABUT K20    R     N34252053W120051966                       E0118     NAR           HABUT                    097852605
-SUSAP KSBAK2CHHOME K20    W     N34213224W119503467                       E0117     NAR           HHOME                    097862605
-SUSAP KSBAK2CHMBOY K20    W     N34221775W118503012                       E0116     NAR           HMBOY                    097872508
-SUSAP KSBAK2CJEHTT K20    W     N34192129W119482310                       E0117     NAR           JEHTT                    097882605
-SUSAP KSBAK2CKELLP K20    W     N34181584W119485533                       E0117     NAR           KELLP                    097892605
-SUSAP KSBAK2CKNNZI K20    W     N34163708W120095939                       E0118     NAR           KNNZI                    097902605
-SUSAP KSBAK2CKPTIN K20    W     N34112820W119213550                       E0116     NAR           KPTIN                    097912605
-SUSAP KSBAK2CLCLRK K20    W     N34202829W120100952                       E0118     NAR           LCLRK                    097922605
-SUSAP KSBAK2CLOBER K20    C     N34154787W120050765                       E0118     NAR           LOBER                    097932605
-SUSAP KSBAK2CLYTTL K20    W     N34121482W119083992                       E0116     NAR           LYTTL                    097942605
-SUSAP KSBAK2CMISHN K20    W     N34080010W119333774                       E0116     NAR           MISHN                    097952605
-SUSAP KSBAK2CNAPPS K20    C     N34253054W119575205                       E0118     NAR           NAPPS                    097962605
-SUSAP KSBAK2CPITBL K20    W     N34211111W119063580                       E0116     NAR           PITBL                    097972605
-SUSAP KSBAK2CPORPS K20    W     N34163505W118084912                       E0114     NAR           PORPS                    097982605
-SUSAP KSBAK2CRIMVE K20    W     N34290638W120064865                       E0118     NAR           RIMVE                    097992605
-SUSAP KSBAK2CRROJO K20    W     N34222509W119454866                       E0117     NAR           RROJO                    098002605
-SUSAP KSBAK2CSOSYY K20    W     N34290960W120052460                       E0118     NAR           SOSYY(CNF)               098012605
-SUSAP KSBAK2CSTBBZ K20    W     N34221800W119404800                       E0117     NAR           STBBZ                    098022605
-SUSAP KSBAK2CTELLA K20    W     N34221432W119294151                       E0117     NAR           TELLA                    098032605
-SUSAP KSBAK2CWNFRY K20    W     N34205512W119574892                       E0118     NAR           WNFRY                    098042605
-SUSAP KSBAK2CYONNI K20    R     N34285250W120052412                       E0118     NAR           YONNI                    098052605
-SUSAP KSBAK2FI07   AGOLET 010GOLETK2EA0E  A    IF                                             18000                 0 NS   099061308
-SUSAP KSBAK2FI07   AGOLET 020LOBERK2PC0E       TF                                 + 04000                           0 NS   099071310
-SUSAP KSBAK2FI07   AGOLET 030LOBERK2PC0E       FC GVO K2      1630016134300075D   + 03500                           0 NS   099082502
-SUSAP KSBAK2FI07   AGOLET 040HABUTK2PC0EE B    CF ISBAK2      2546012934300020PI  + 03500                           0 NS   099092502
-SUSAP KSBAK2FI07   AGVO   010GVO  K2D 0V  A    IF                                             18000                 0 NS   099101308
-SUSAP KSBAK2FI07   AGVO   020YONNIK2PC0E       TF                                 + 05200                           0 NS   099112502
-SUSAP KSBAK2FI07   AGVO   030YONNIK2PC0E       FC GVO K2      1630003016300015D   + 03500                           0 NS   099121802
-SUSAP KSBAK2FI07   AGVO   040HABUTK2PC0EE B    CF ISBAK2      2546012916300020PI  + 03500                           0 NS   099132502
-SUSAP KSBAK2FI07   I      010HABUTK2PC0E  I    IF ISBAK2      25460129        PI  J 035000180018000                 0 NS   099142502
-SUSAP KSBAK2FI07   I      011GOYEDK2PC0E       CF ISBAK2      2546009507500034PI  + 02600                           0 NS   099152502
-SUSAP KSBAK2FI07   I      020NAPPSK2PC0E  F    CF ISBAK2      2546006707500028PI  H 0180001800            RZS   K2D 0 NS   099162502
-SUSAP KSBAK2FI07   I      030RW07 K2PG0GY M    CF ISBAK2      2546001207500055PI    00064             -300          0 NS   099172502
-SUSAP KSBAK2FI07   I      040         0  M     CA                     0746        + 00700                           0 NS   099181308
-SUSAP KSBAK2FI07   I      050GOLETK2EA0EY  R   CFYRZS K2      1848014418480100D   + 04000                           0 NS   099191308
-SUSAP KSBAK2FI07   I      060GOLETK2EA0EE  R   HM                     3070T010    + 04000                           0 NS   099201308
-SUSAP KSBAK2FL07   AGOLET 010GOLETK2EA0E  A    IF                                             18000                 0 NS   099211308
-SUSAP KSBAK2FL07   AGOLET 020LOBERK2PC0E       TF                                 + 04000                           0 NS   099221310
-SUSAP KSBAK2FL07   AGOLET 030LOBERK2PC0E       FC GVO K2      1630016134300075D   + 03500                           0 NS   099232502
-SUSAP KSBAK2FL07   AGOLET 040HABUTK2PC0EE B    CF ISBAK2      2546012934300020PI  + 03500                           0 NS   099242502
-SUSAP KSBAK2FL07   AGVO   010GVO  K2D 0V  A    IF                                             18000                 0 NS   099251308
-SUSAP KSBAK2FL07   AGVO   020YONNIK2PC0E       TF                                 + 05200                           0 NS   099262502
-SUSAP KSBAK2FL07   AGVO   030YONNIK2PC0E       FC GVO K2      1630003016300015D   + 03500                           0 NS   099271802
-SUSAP KSBAK2FL07   AGVO   040HABUTK2PC0EE B    CF ISBAK2      2546012916300020PI  + 03500                           0 NS   099282502
-SUSAP KSBAK2FL07   L      010HABUTK2PC0E  I    IF ISBAK2      25460129        PI  + 03500     18000                 0 NS   099292502
-SUSAP KSBAK2FL07   L      011GOYEDK2PC0E       CF ISBAK2      2546009507500034PI  + 02600                           0 NS   099302502
-SUSAP KSBAK2FL07   L      020NAPPSK2PC0E  F    CF ISBAK2      2546006707500028PI  + 01800                 RZS   K2D 0 NS   099312502
-SUSAP KSBAK2FL07   L      030RW07 K2PG0GY M    CF ISBAK2      2546001207500055PI    00064             -300          0 NS   099322502
-SUSAP KSBAK2FL07   L      040         0  M     CA                     0746        + 00700                           0 NS   099331308
-SUSAP KSBAK2FL07   L      050GOLETK2EA0EY  R   CFYRZS K2      1848014418480100D   + 04000                           0 NS   099341308
-SUSAP KSBAK2FL07   L      060GOLETK2EA0EE  R   HM                     3070T010    + 04000                           0 NS   099351308
-SUSAP KSBAK2FR07   AAFOXY 010AFOXYK2EA0E  A    IF                                             18000                 A JS   099360804
-SUSAP KSBAK2FR07   AAFOXY 020RIMVEK2PC0E    010TF                                 + 04400                           A JS   099372208
-SUSAP KSBAK2FR07   AAFOXY 030ECEVAK2PC0EE B 010TF                                 + 02900                           A JS   099382502
-SUSAP KSBAK2FR07   AGOLET 010GOLETK2EA0E       IF                                             18000                 A JS   099390804
-SUSAP KSBAK2FR07   AGOLET 020FLOUTK2PC0E    010TF                                 + 04000                           A JS   099402502
-SUSAP KSBAK2FR07   AGOLET 030LOBERK2PC0E    010TF                                 + 04000                           A JS   099412603
-SUSAP KSBAK2FR07   AGOLET 040ECEVAK2PC0EE B 010TF                                 + 02900                           A JS   099422502
-SUSAP KSBAK2FR07   R      010ECEVAK2PC0E  I    IF                                 + 02900     18000                 A JS   099432502
-SUSAP KSBAK2FR07   R      020NAPPSK2PC1E  F 010TF                                 + 01800                 RW07  K2PGA JS   099442208
-SUSAP KSBAK2FR07   R      020NAPPSK2PC2WALPV       ALNAV/VNAV ALNAV                                                   JS   099451310
-SUSAP KSBAK2FR07   R      021ADEEMK2PC0E S  031TF                                 V 0068000680        -300          A JS   099462603
-SUSAP KSBAK2FR07   R      030RW07 K2PG0GY M 031TF                                   00064             -300          A JS   099472502
-SUSAP KSBAK2FR07   R      040         0  M     CA                     0745        + 00700                           A JS   099482603
-SUSAP KSBAK2FR07   R      050GOLETK2EA0EY  R010DF                                 + 04000                           A JS   099492603
-SUSAP KSBAK2FR07   R      060GOLETK2EA0EE  R   HM                     30700050    + 04000                           A JS   099502603
-SUSAP KSBAK2GRW07    0060520750 N34253900W119511671         -0032400011000048150IISBA1                                     099512510
-SUSAP KSBAK2GRW15L   0041801520 N34255081W119502533         -0032500011000050075D                                          099522009
-SUSAP KSBAK2GRW15R   0041841520 N34254995W119502953         -0032500011000050100D                                          099532009
-SUSAP KSBAK2GRW25    0060522550 N34254050W119500448         -0032200012000050150V                                          099542504
-SUSAP KSBAK2GRW33L   0041843320 N34250985W119501717               00011000050100D                                          099552009
-SUSAP KSBAK2GRW33R   0041803320 N34251075W119501298               00011000050075D                                          099562009
-SUSAP KSBAK2IISBA1   011030RW07 N34254085W1194947650746N34254320W1195104891411 10000537300E01404800009                     099572510
-SUSAP KSBAK2PR07   RW07 001 0000W07A0N3425389960W11951167095-003240300N3425412385W11949290320106750904000523F4005006C2F60C1099582502
-SUSAP KSBAK2PR07   RW07 002E      +00035+00035LPV       78306                                                              099592208
+SUSAP KSBAK2CADEEM K20    W     N34253604W119533704                       E0118     NAR           ADEEM                    102812605
+SUSAP KSBAK2CCORRK K20    W     N34170741W119555880                       E0117     NAR           CORRK                    102822605
+SUSAP KSBAK2CDNKYY K20    W     N34102968W119525280                       E0117     NAR           DNKYY                    102832605
+SUSAP KSBAK2CECEVA K20    W     N34252049W120052001                       E0118     NAR           ECEVA                    102842605
+SUSAP KSBAK2CEFFRM K20    W     N34203613W119432165                       E0117     NAR           EFFRM                    102852605
+SUSAP KSBAK2CFLOUT K20    C     N34152732W119571153                       E0117     NAR           FLOUT                    102862605
+SUSAP KSBAK2CFRIRR K20    W     N34300042W118224252                       E0115     NAR           FRIRR                    102872605
+SUSAP KSBAK2CGAUCH K20    W     N34344951W120155585                       E0119     NAR           GAUCH                    102882605
+SUSAP KSBAK2CGOYED K20    R     N34252603W120011647                       E0118     NAR           GOYED                    102892605
+SUSAP KSBAK2CGRPES K20    W     N34253370W119552923                       E0118     NAR           GRPES                    102902605
+SUSAP KSBAK2CGRRRR K20    W     N34251676W120102383                       E0118     NAR           GRRRR                    102912605
+SUSAP KSBAK2CHABUT K20    R     N34252053W120051966                       E0118     NAR           HABUT                    102922605
+SUSAP KSBAK2CHHOME K20    W     N34213224W119503467                       E0117     NAR           HHOME                    102932605
+SUSAP KSBAK2CHMBOY K20    W     N34221775W118503012                       E0116     NAR           HMBOY                    102942508
+SUSAP KSBAK2CJEHTT K20    W     N34192129W119482310                       E0117     NAR           JEHTT                    102952605
+SUSAP KSBAK2CKELLP K20    W     N34181584W119485533                       E0117     NAR           KELLP                    102962605
+SUSAP KSBAK2CKNNZI K20    W     N34163708W120095939                       E0118     NAR           KNNZI                    102972605
+SUSAP KSBAK2CKPTIN K20    W     N34112820W119213550                       E0116     NAR           KPTIN                    102982605
+SUSAP KSBAK2CLCLRK K20    W     N34202829W120100952                       E0118     NAR           LCLRK                    102992605
+SUSAP KSBAK2CLOBER K20    C     N34154787W120050765                       E0118     NAR           LOBER                    103002605
+SUSAP KSBAK2CLYTTL K20    W     N34121482W119083992                       E0116     NAR           LYTTL                    103012605
+SUSAP KSBAK2CMISHN K20    W     N34080010W119333774                       E0116     NAR           MISHN                    103022605
+SUSAP KSBAK2CNAPPS K20    C     N34253054W119575205                       E0118     NAR           NAPPS                    103032605
+SUSAP KSBAK2CPITBL K20    W     N34211111W119063580                       E0116     NAR           PITBL                    103042605
+SUSAP KSBAK2CPORPS K20    W     N34163505W118084912                       E0114     NAR           PORPS                    103052605
+SUSAP KSBAK2CRIMVE K20    W     N34290638W120064865                       E0118     NAR           RIMVE                    103062605
+SUSAP KSBAK2CRROJO K20    W     N34222509W119454866                       E0117     NAR           RROJO                    103072605
+SUSAP KSBAK2CSOSYY K20    W     N34290960W120052460                       E0118     NAR           SOSYY(CNF)               103082605
+SUSAP KSBAK2CSTBBZ K20    W     N34221800W119404800                       E0117     NAR           STBBZ                    103092605
+SUSAP KSBAK2CTELLA K20    W     N34221432W119294151                       E0117     NAR           TELLA                    103102605
+SUSAP KSBAK2CWNFRY K20    W     N34205512W119574892                       E0118     NAR           WNFRY                    103112605
+SUSAP KSBAK2CYONNI K20    R     N34285250W120052412                       E0118     NAR           YONNI                    103122605
+SUSAP KSBAK2FI07   AGOLET 010GOLETK2EA0E  A    IF                                             18000                 0 NS   104131308
+SUSAP KSBAK2FI07   AGOLET 020LOBERK2PC0E       TF                                 + 04000                           0 NS   104141310
+SUSAP KSBAK2FI07   AGOLET 030LOBERK2PC0E       FC GVO K2      1630016134300075D   + 03500                           0 NS   104152502
+SUSAP KSBAK2FI07   AGOLET 040HABUTK2PC0EE B    CF ISBAK2      2546012934300020PI  + 03500                           0 NS   104162502
+SUSAP KSBAK2FI07   AGVO   010GVO  K2D 0V  A    IF                                             18000                 0 NS   104171308
+SUSAP KSBAK2FI07   AGVO   020YONNIK2PC0E       TF                                 + 05200                           0 NS   104182502
+SUSAP KSBAK2FI07   AGVO   030YONNIK2PC0E       FC GVO K2      1630003016300015D   + 03500                           0 NS   104191802
+SUSAP KSBAK2FI07   AGVO   040HABUTK2PC0EE B    CF ISBAK2      2546012916300020PI  + 03500                           0 NS   104202502
+SUSAP KSBAK2FI07   I      010HABUTK2PC0E  I    IF ISBAK2      25460129        PI  J 035000180018000                 0 NS   104212502
+SUSAP KSBAK2FI07   I      011GOYEDK2PC0E       CF ISBAK2      2546009507500034PI  + 02600                           0 NS   104222502
+SUSAP KSBAK2FI07   I      020NAPPSK2PC0E  F    CF ISBAK2      2546006707500028PI  H 0180001800            RZS   K2D 0 NS   104232502
+SUSAP KSBAK2FI07   I      030RW07 K2PG0GY M    CF ISBAK2      2546001207500055PI    00064             -300          0 NS   104242502
+SUSAP KSBAK2FI07   I      040         0  M     CA                     0746        + 00700                           0 NS   104251308
+SUSAP KSBAK2FI07   I      050GOLETK2EA0EY  R   CFYRZS K2      1848014418480100D   + 04000                           0 NS   104261308
+SUSAP KSBAK2FI07   I      060GOLETK2EA0EE  R   HM                     3070T010    + 04000                           0 NS   104271308
+SUSAP KSBAK2FL07   AGOLET 010GOLETK2EA0E  A    IF                                             18000                 0 NS   104281308
+SUSAP KSBAK2FL07   AGOLET 020LOBERK2PC0E       TF                                 + 04000                           0 NS   104291310
+SUSAP KSBAK2FL07   AGOLET 030LOBERK2PC0E       FC GVO K2      1630016134300075D   + 03500                           0 NS   104302502
+SUSAP KSBAK2FL07   AGOLET 040HABUTK2PC0EE B    CF ISBAK2      2546012934300020PI  + 03500                           0 NS   104312502
+SUSAP KSBAK2FL07   AGVO   010GVO  K2D 0V  A    IF                                             18000                 0 NS   104321308
+SUSAP KSBAK2FL07   AGVO   020YONNIK2PC0E       TF                                 + 05200                           0 NS   104332502
+SUSAP KSBAK2FL07   AGVO   030YONNIK2PC0E       FC GVO K2      1630003016300015D   + 03500                           0 NS   104341802
+SUSAP KSBAK2FL07   AGVO   040HABUTK2PC0EE B    CF ISBAK2      2546012916300020PI  + 03500                           0 NS   104352502
+SUSAP KSBAK2FL07   L      010HABUTK2PC0E  I    IF ISBAK2      25460129        PI  + 03500     18000                 0 NS   104362502
+SUSAP KSBAK2FL07   L      011GOYEDK2PC0E       CF ISBAK2      2546009507500034PI  + 02600                           0 NS   104372502
+SUSAP KSBAK2FL07   L      020NAPPSK2PC0E  F    CF ISBAK2      2546006707500028PI  + 01800                 RZS   K2D 0 NS   104382502
+SUSAP KSBAK2FL07   L      030RW07 K2PG0GY M    CF ISBAK2      2546001207500055PI    00064             -300          0 NS   104392502
+SUSAP KSBAK2FL07   L      040         0  M     CA                     0746        + 00700                           0 NS   104401308
+SUSAP KSBAK2FL07   L      050GOLETK2EA0EY  R   CFYRZS K2      1848014418480100D   + 04000                           0 NS   104411308
+SUSAP KSBAK2FL07   L      060GOLETK2EA0EE  R   HM                     3070T010    + 04000                           0 NS   104421308
+SUSAP KSBAK2FR07   AAFOXY 010AFOXYK2EA0E  A    IF                                             18000                 A JS   104430804
+SUSAP KSBAK2FR07   AAFOXY 020RIMVEK2PC0E    010TF                                 + 04400                           A JS   104442208
+SUSAP KSBAK2FR07   AAFOXY 030ECEVAK2PC0EE B 010TF                                 + 02900                           A JS   104452502
+SUSAP KSBAK2FR07   AGOLET 010GOLETK2EA0E       IF                                             18000                 A JS   104460804
+SUSAP KSBAK2FR07   AGOLET 020FLOUTK2PC0E    010TF                                 + 04000                           A JS   104472502
+SUSAP KSBAK2FR07   AGOLET 030LOBERK2PC0E    010TF                                 + 04000                           A JS   104482603
+SUSAP KSBAK2FR07   AGOLET 040ECEVAK2PC0EE B 010TF                                 + 02900                           A JS   104492502
+SUSAP KSBAK2FR07   R      010ECEVAK2PC0E  I    IF                                 + 02900     18000                 A JS   104502502
+SUSAP KSBAK2FR07   R      020NAPPSK2PC1E  F 010TF                                 + 01800                 RW07  K2PGA JS   104512208
+SUSAP KSBAK2FR07   R      020NAPPSK2PC2WALPV       ALNAV/VNAV ALNAV                                                   JS   104521310
+SUSAP KSBAK2FR07   R      021ADEEMK2PC0E S  031TF                                 V 0068000680        -300          A JS   104532603
+SUSAP KSBAK2FR07   R      030RW07 K2PG0GY M 031TF                                   00064             -300          A JS   104542502
+SUSAP KSBAK2FR07   R      040         0  M     CA                     0745        + 00700                           A JS   104552603
+SUSAP KSBAK2FR07   R      050GOLETK2EA0EY  R010DF                                 + 04000                           A JS   104562603
+SUSAP KSBAK2FR07   R      060GOLETK2EA0EE  R   HM                     30700050    + 04000                           A JS   104572603
+SUSAP KSBAK2GRW07    0060520750 N34253900W119511671         -0032400011000048150IISBA1                                     104582510
+SUSAP KSBAK2GRW15L   0041801520 N34255081W119502533         -0032500011000050075D                                          104592009
+SUSAP KSBAK2GRW15R   0041841520 N34254995W119502953         -0032500011000050100D                                          104602009
+SUSAP KSBAK2GRW25    0060522550 N34254050W119500448         -0032200012000050150V                                          104612504
+SUSAP KSBAK2GRW33L   0041843320 N34250985W119501717               00011000050100D                                          104622009
+SUSAP KSBAK2GRW33R   0041803320 N34251075W119501298               00011000050075D                                          104632009
+SUSAP KSBAK2IISBA1   011030RW07 N34254085W1194947650746N34254320W1195104891411 10000537300E01404800009                     104642510
+SUSAP KSBAK2PR07   RW07 001 0000W07A0N3425389960W11951167095-003240300N3425412385W11949290320106750904000523F4005006C2F60C1104652502
+SUSAP KSBAK2PR07   RW07 002E      +00035+00035LPV       78306                                                              104662208

@@ -1,79 +1,79 @@
-SUSAP KTEXK2CBVEIL K20    W     N37585002W108020961                       E0088     NAR           BVEIL                    296812605
-SUSAP KTEXK2CCEPMA K20    W     N37595607W108072548                       E0088     NAR           CEPMA                    296822605
-SUSAP KTEXK2CCEXEP K20    R     N37573752W107562778                       E0087     NAR           CEXEP                    296832605
-SUSAP KTEXK2CDAEMS K20    W     N37585219W108043660                       E0088     NAR           DAEMS                    296842605
-SUSAP KTEXK2CHODLO K20    R     N37595104W108095437                       E0088     NAR           HODLO                    296852605
-SUSAP KTEXK2CIKHAF K20    R     N38002364W108071781                       E0088     NAR           IKHAF                    296862605
-SUSAP KTEXK2CMAPSY K20    R     N37585773W108013020                       E0088     NAR           MAPSY                    296872605
-SUSAP KTEXK2CSAWPT K20    W     N37574001W107563625                       E0087     NAR           SAWPT                    296882605
-SUSAP KTEXK2CSLUIS K20    W     N37544576W108234934                       E0089     NAR           SLUIS                    296892605
-SUSAP KTEXK2CSPNSH K20    W     N37441688W108204115                       E0089     NAR           SPNSH                    296902605
-SUSAP KTEXK2CTMBOY K20    W     N38000930W108082884                       E0088     NAR           TMBOY                    296912605
-SUSAP KTEXK2CZABGU K20    R     N37584230W108025771                       E0088     NAR           ZABGU                    296922605
-SUSAP KTEXK2FL09   AETL   010ETL  K2D 0V  A    FC ETL K2      0000000010800031D   + 12000     18000                 0 DS   296931303
-SUSAP KTEXK2FL09   AETL   020HODLOK2PC0EE B    CF ITEXK2      2729012010800020PI  + 12000                           0 DS   296941511
-SUSAP KTEXK2FL09   L      010HODLOK2PC0E  I    IF ITEXK2      27290120        PI  + 12000     18000                 0 DS   296951511
-SUSAP KTEXK2FL09   L      020ZABGUK2PC0E  F    CF ITEXK2      2729006409300056PI  + 11500                 ETL   K2D 0 DS   296961511
-SUSAP KTEXK2FL09   L      030CEXEPK2PC0EY M    CF ITEXK2      2729001209300053PI    09479             -362          0 DS   296971612
-SUSAP KTEXK2FL09   L      040         0  M     CA                     0929        + 11800                           0 DS   296981511
-SUSAP KTEXK2FL09   L      050ETL  K2D 0VY  R   CFYETL K2      0000000028400270D   + 13500                           0 DS   296991511
-SUSAP KTEXK2FL09   L      060ETL  K2D 0VE  L   HM                     0950T010    + 13500                           0 DS   297001511
-SUSAP KTEXK2FR09-X ADEYUC 010DEYUCK2EA0E  A    IF                                             18000                 A WS   297012604
-SUSAP KTEXK2FR09-X ADEYUC 020TMBOYK2PC0EE B 010TF                                 + 12000                           A WS   297022604
-SUSAP KTEXK2FR09-X AETL   010ETL  K2D 0V  A    IF                                 + 13000     18000                 A WS   297032604
-SUSAP KTEXK2FR09-X AETL   020TMBOYK2PC0EE B 010TF                                 + 12000                           A WS   297042604
-SUSAP KTEXK2FR09-X ASPNSH 010SPNSHK2PC0E       IF                                             18000                 A WS   297052604
-SUSAP KTEXK2FR09-X ASPNSH 020SLUISK2PC0E  A 010TF                                 + 13000                           A WS   297062604
-SUSAP KTEXK2FR09-X ASPNSH 030TMBOYK2PC0EE B 010TF                                 + 12000                           A WS   297072604
-SUSAP KTEXK2FR09-X R      010TMBOYK2PC0E  I    IF                                 + 12000     18000210              A-WS   297082604
-SUSAP KTEXK2FR09-X R      020BVEILK2PC1E  F 010TF                                 + 11200                 RW09  K2PGA WS   297092604
-SUSAP KTEXK2FR09-X R      020BVEILK2PC2WALPV       N          N                                                       WS   297102604
-SUSAP KTEXK2FR09-X R      030SAWPTK2PC0EY M 031TF                                   09510             -350          A WS   297112604
-SUSAP KTEXK2FR09-X R      040         0  M     CA                     0958        + 10440                           A WS   297122604
-SUSAP KTEXK2FR09-X R      050DAEMSK2PC0E   R010DF                                                  165              A-WS   297132604
-SUSAP KTEXK2FR09-X R      060ETL  K2D 0VY   010TF                                 + 15000                           A WS   297142604
-SUSAP KTEXK2FR09-X R      070ETL  K2D 0VE  L   HM                     10220080    + 15000                           A WS   297152604
-SUSAP KTEXK2FR09-Y ADEYUC 010DEYUCK2EA0E       IF                                             18000                 A JS   297161511
-SUSAP KTEXK2FR09-Y ADEYUC 020ETL  K2D 0VY   010TF                                 + 13000                           A JS   297172410
-SUSAP KTEXK2FR09-Y ADEYUC 030ETL  K2D 0VE AL   HF                     10220080    + 13000                           A JS   297181511
-SUSAP KTEXK2FR09-Y AECNOF 010ECNOFK2EA0E  A    IF                                             18000                 A JS   297191511
-SUSAP KTEXK2FR09-Y AECNOF 020ETL  K2D 0VE B 010TF                                 + 13000                           A JS   297202410
-SUSAP KTEXK2FR09-Y AHAVWU 010HAVWUK2EA0E  A    IF                                             18000                 A JS   297211511
-SUSAP KTEXK2FR09-Y AHAVWU 020ETL  K2D 0VE B 010TF                                 + 13000                           A JS   297222410
-SUSAP KTEXK2FR09-Y R      010ETL  K2D 0V  I    IF                                 + 13000     18000                 A JS   297231511
-SUSAP KTEXK2FR09-Y R      020CEPMAK2PC1E  F 010TF                                 + 13000                 RW09  K2PGA JS   297242410
-SUSAP KTEXK2FR09-Y R      020CEPMAK2PC2WALP        N          ALNAV                                                   JS   297251511
-SUSAP KTEXK2FR09-Y R      030RW09 K2PG0GY M 031TF                                   09083             -369          A JS   297262410
-SUSAP KTEXK2FR09-Y R      040         0  M     CA                     0958        + 09470                           A JS   297271511
-SUSAP KTEXK2FR09-Y R      050ETL  K2D 0VY  R010DF                                 + 15000                           A JS   297282410
-SUSAP KTEXK2FR09-Y R      060ETL  K2D 0VE  L   HM                     10220080    + 15000                           A JS   297291511
-SUSAP KTEXK2FR09-Z ADEYUC 010DEYUCK2EA0E       IF                                             18000                 A WS   297302410
-SUSAP KTEXK2FR09-Z ADEYUC 020ETL  K2D 0VY   010TF                                 + 13000                           A WS   297312410
-SUSAP KTEXK2FR09-Z ADEYUC 030ETL  K2D 0VE AL   HF                     10220080    + 13000                           A WS   297322410
-SUSAP KTEXK2FR09-Z AECNOF 010ECNOFK2EA0E  A    IF                                             18000                 A WS   297332410
-SUSAP KTEXK2FR09-Z AECNOF 020ETL  K2D 0VE B 010TF                                 + 13000                           A WS   297342410
-SUSAP KTEXK2FR09-Z AHAVWU 010HAVWUK2EA0E  A    IF                                             18000                 A WS   297352410
-SUSAP KTEXK2FR09-Z AHAVWU 020ETL  K2D 0VE B 010TF                                 + 13000                           A WS   297362410
-SUSAP KTEXK2FR09-Z R      010ETL  K2D 0V  I    IF                                 + 13000     18000                 A WS   297372410
-SUSAP KTEXK2FR09-Z R      020CEPMAK2PC1E  F 010TF                                 + 12900                 RW09  K2PGA WS   297382410
-SUSAP KTEXK2FR09-Z R      020CEPMAK2PC2WALP        N          N                                                       WS   297392410
-SUSAP KTEXK2FR09-Z R      030RW09 K2PG0GY M 031TF                                   09083             -359          A WS   297402410
-SUSAP KTEXK2FR09-Z R      040         0  M     CA                     0958        + 09470                           A WS   297412410
-SUSAP KTEXK2FR09-Z R      050ETL  K2D 0VY  R010DF                                 + 15000          180              A-WS   297422410
-SUSAP KTEXK2FR09-Z R      060ETL  K2D 0VE  L   HM                     10220080    + 15000                           A WS   297432410
-SUSAP KTEXK2FVDM-A AETL   010ETL  K2D 0VE AL   HF ETL K2      000000000950T010D   + 12500     18000                 0  C   297442410
-SUSAP KTEXK2FVDM-A D      010ETL  K2D 0V  I    IF ETL K2      00000000        D   + 12500     18000                 0  C   297451611
-SUSAP KTEXK2FVDM-A D      020IKHAFK2PC0E  F    CF ETL K2      0952006809520068D   + 12500                 ETL  AK2D 0  C   297461611
-SUSAP KTEXK2FVDM-A D      030MAPSYK2PC0EY M    CF ETL K2      0952011609520048D     12420              000          0  C   297472206
-SUSAP KTEXK2FVDM-A D      040         0  M     CA                     0952        + 09470                           0  C   297481611
-SUSAP KTEXK2FVDM-A D      050ETL  K2D 0VY  R   CFYETL K2      0000000027520090D   + 14000                           0  C   297491611
-SUSAP KTEXK2FVDM-A D      060ETL  K2D 0VE  L   HM                     0950T010    + 14000                           0  C   297501611
-SUSAP KTEXK2GRW09    0071110960 N37572225W107551194         +2738209037020046100RITEX0                                     297511612
-SUSAP KTEXK2GRW27    0071112760 N37570519W107535100               09068020050100D                                          297521604
-SUSAP KTEXK2IITEX0   010930RW09 N37572310W1075501270929                   6108-    0600   E0090                            297531605
-SUSAP KTEXK2PR09-X RW09 001X0000W09F0N3757222520W10755119380+273820350N3756593000W10753230800106750648000460F400500FAEF1092297542604
-SUSAP KTEXK2PR09-X RW09 002E      +27544+27544LPV       50619                                                              297552604
-SUSAP KTEXK2PR09-Y RW09 001Y0000W09A0N3757222530W10755119360+273820369N3756593030W10753230775106750648000462F4000008777591E297561511
-SUSAP KTEXK2PR09-Y RW09 002E      +27544+27544LP        82621                                                              297571511
-SUSAP KTEXK2PR09-Z RW09 001Z0000W09B0N3757222530W10755119360+273820359N3756593030W10753230775106750648000462F4000008C164186297581511
-SUSAP KTEXK2PR09-Z RW09 002E      +27544+27544LP        82637                                                              297591511
+SUSAP KTEXK2CBVEIL K20    W     N37585002W108020961                       E0088     NAR           BVEIL                    301682605
+SUSAP KTEXK2CCEPMA K20    W     N37595607W108072548                       E0088     NAR           CEPMA                    301692605
+SUSAP KTEXK2CCEXEP K20    R     N37573752W107562778                       E0087     NAR           CEXEP                    301702605
+SUSAP KTEXK2CDAEMS K20    W     N37585219W108043660                       E0088     NAR           DAEMS                    301712605
+SUSAP KTEXK2CHODLO K20    R     N37595104W108095437                       E0088     NAR           HODLO                    301722605
+SUSAP KTEXK2CIKHAF K20    R     N38002364W108071781                       E0088     NAR           IKHAF                    301732605
+SUSAP KTEXK2CMAPSY K20    R     N37585773W108013020                       E0088     NAR           MAPSY                    301742605
+SUSAP KTEXK2CSAWPT K20    W     N37574001W107563625                       E0087     NAR           SAWPT                    301752605
+SUSAP KTEXK2CSLUIS K20    W     N37544576W108234934                       E0089     NAR           SLUIS                    301762605
+SUSAP KTEXK2CSPNSH K20    W     N37441688W108204115                       E0089     NAR           SPNSH                    301772605
+SUSAP KTEXK2CTMBOY K20    W     N38000930W108082884                       E0088     NAR           TMBOY                    301782605
+SUSAP KTEXK2CZABGU K20    R     N37584230W108025771                       E0088     NAR           ZABGU                    301792605
+SUSAP KTEXK2FL09   AETL   010ETL  K2D 0V  A    FC ETL K2      0000000010800031D   + 12000     18000                 0 DS   301801303
+SUSAP KTEXK2FL09   AETL   020HODLOK2PC0EE B    CF ITEXK2      2729012010800020PI  + 12000                           0 DS   301811511
+SUSAP KTEXK2FL09   L      010HODLOK2PC0E  I    IF ITEXK2      27290120        PI  + 12000     18000                 0 DS   301821511
+SUSAP KTEXK2FL09   L      020ZABGUK2PC0E  F    CF ITEXK2      2729006409300056PI  + 11500                 ETL   K2D 0 DS   301831511
+SUSAP KTEXK2FL09   L      030CEXEPK2PC0EY M    CF ITEXK2      2729001209300053PI    09479             -362          0 DS   301841612
+SUSAP KTEXK2FL09   L      040         0  M     CA                     0929        + 11800                           0 DS   301851511
+SUSAP KTEXK2FL09   L      050ETL  K2D 0VY  R   CFYETL K2      0000000028400270D   + 13500                           0 DS   301861511
+SUSAP KTEXK2FL09   L      060ETL  K2D 0VE  L   HM                     0950T010    + 13500                           0 DS   301871511
+SUSAP KTEXK2FR09-X ADEYUC 010DEYUCK2EA0E  A    IF                                             18000                 A WS   301882604
+SUSAP KTEXK2FR09-X ADEYUC 020TMBOYK2PC0EE B 010TF                                 + 12000                           A WS   301892604
+SUSAP KTEXK2FR09-X AETL   010ETL  K2D 0V  A    IF                                 + 13000     18000                 A WS   301902604
+SUSAP KTEXK2FR09-X AETL   020TMBOYK2PC0EE B 010TF                                 + 12000                           A WS   301912604
+SUSAP KTEXK2FR09-X ASPNSH 010SPNSHK2PC0E       IF                                             18000                 A WS   301922604
+SUSAP KTEXK2FR09-X ASPNSH 020SLUISK2PC0E  A 010TF                                 + 13000                           A WS   301932604
+SUSAP KTEXK2FR09-X ASPNSH 030TMBOYK2PC0EE B 010TF                                 + 12000                           A WS   301942604
+SUSAP KTEXK2FR09-X R      010TMBOYK2PC0E  I    IF                                 + 12000     18000210              A-WS   301952604
+SUSAP KTEXK2FR09-X R      020BVEILK2PC1E  F 010TF                                 + 11200                 RW09  K2PGA WS   301962604
+SUSAP KTEXK2FR09-X R      020BVEILK2PC2WALPV       N          N                                                       WS   301972604
+SUSAP KTEXK2FR09-X R      030SAWPTK2PC0EY M 031TF                                   09510             -350          A WS   301982604
+SUSAP KTEXK2FR09-X R      040         0  M     CA                     0958        + 10440                           A WS   301992604
+SUSAP KTEXK2FR09-X R      050DAEMSK2PC0E   R010DF                                                  165              A-WS   302002604
+SUSAP KTEXK2FR09-X R      060ETL  K2D 0VY   010TF                                 + 15000                           A WS   302012604
+SUSAP KTEXK2FR09-X R      070ETL  K2D 0VE  L   HM                     10220080    + 15000                           A WS   302022604
+SUSAP KTEXK2FR09-Y ADEYUC 010DEYUCK2EA0E       IF                                             18000                 A JS   302031511
+SUSAP KTEXK2FR09-Y ADEYUC 020ETL  K2D 0VY   010TF                                 + 13000                           A JS   302042410
+SUSAP KTEXK2FR09-Y ADEYUC 030ETL  K2D 0VE AL   HF                     10220080    + 13000                           A JS   302051511
+SUSAP KTEXK2FR09-Y AECNOF 010ECNOFK2EA0E  A    IF                                             18000                 A JS   302061511
+SUSAP KTEXK2FR09-Y AECNOF 020ETL  K2D 0VE B 010TF                                 + 13000                           A JS   302072410
+SUSAP KTEXK2FR09-Y AHAVWU 010HAVWUK2EA0E  A    IF                                             18000                 A JS   302081511
+SUSAP KTEXK2FR09-Y AHAVWU 020ETL  K2D 0VE B 010TF                                 + 13000                           A JS   302092410
+SUSAP KTEXK2FR09-Y R      010ETL  K2D 0V  I    IF                                 + 13000     18000                 A JS   302101511
+SUSAP KTEXK2FR09-Y R      020CEPMAK2PC1E  F 010TF                                 + 13000                 RW09  K2PGA JS   302112410
+SUSAP KTEXK2FR09-Y R      020CEPMAK2PC2WALP        N          ALNAV                                                   JS   302121511
+SUSAP KTEXK2FR09-Y R      030RW09 K2PG0GY M 031TF                                   09083             -369          A JS   302132410
+SUSAP KTEXK2FR09-Y R      040         0  M     CA                     0958        + 09470                           A JS   302141511
+SUSAP KTEXK2FR09-Y R      050ETL  K2D 0VY  R010DF                                 + 15000                           A JS   302152410
+SUSAP KTEXK2FR09-Y R      060ETL  K2D 0VE  L   HM                     10220080    + 15000                           A JS   302161511
+SUSAP KTEXK2FR09-Z ADEYUC 010DEYUCK2EA0E       IF                                             18000                 A WS   302172410
+SUSAP KTEXK2FR09-Z ADEYUC 020ETL  K2D 0VY   010TF                                 + 13000                           A WS   302182410
+SUSAP KTEXK2FR09-Z ADEYUC 030ETL  K2D 0VE AL   HF                     10220080    + 13000                           A WS   302192410
+SUSAP KTEXK2FR09-Z AECNOF 010ECNOFK2EA0E  A    IF                                             18000                 A WS   302202410
+SUSAP KTEXK2FR09-Z AECNOF 020ETL  K2D 0VE B 010TF                                 + 13000                           A WS   302212410
+SUSAP KTEXK2FR09-Z AHAVWU 010HAVWUK2EA0E  A    IF                                             18000                 A WS   302222410
+SUSAP KTEXK2FR09-Z AHAVWU 020ETL  K2D 0VE B 010TF                                 + 13000                           A WS   302232410
+SUSAP KTEXK2FR09-Z R      010ETL  K2D 0V  I    IF                                 + 13000     18000                 A WS   302242410
+SUSAP KTEXK2FR09-Z R      020CEPMAK2PC1E  F 010TF                                 + 12900                 RW09  K2PGA WS   302252410
+SUSAP KTEXK2FR09-Z R      020CEPMAK2PC2WALP        N          N                                                       WS   302262410
+SUSAP KTEXK2FR09-Z R      030RW09 K2PG0GY M 031TF                                   09083             -359          A WS   302272410
+SUSAP KTEXK2FR09-Z R      040         0  M     CA                     0958        + 09470                           A WS   302282410
+SUSAP KTEXK2FR09-Z R      050ETL  K2D 0VY  R010DF                                 + 15000          180              A-WS   302292410
+SUSAP KTEXK2FR09-Z R      060ETL  K2D 0VE  L   HM                     10220080    + 15000                           A WS   302302410
+SUSAP KTEXK2FVDM-A AETL   010ETL  K2D 0VE AL   HF ETL K2      000000000950T010D   + 12500     18000                 0  C   302312410
+SUSAP KTEXK2FVDM-A D      010ETL  K2D 0V  I    IF ETL K2      00000000        D   + 12500     18000                 0  C   302321611
+SUSAP KTEXK2FVDM-A D      020IKHAFK2PC0E  F    CF ETL K2      0952006809520068D   + 12500                 ETL  AK2D 0  C   302331611
+SUSAP KTEXK2FVDM-A D      030MAPSYK2PC0EY M    CF ETL K2      0952011609520048D     12420              000          0  C   302342206
+SUSAP KTEXK2FVDM-A D      040         0  M     CA                     0952        + 09470                           0  C   302351611
+SUSAP KTEXK2FVDM-A D      050ETL  K2D 0VY  R   CFYETL K2      0000000027520090D   + 14000                           0  C   302361611
+SUSAP KTEXK2FVDM-A D      060ETL  K2D 0VE  L   HM                     0950T010    + 14000                           0  C   302371611
+SUSAP KTEXK2GRW09    0071110960 N37572225W107551194         +2738209037020046100RITEX0                                     302381612
+SUSAP KTEXK2GRW27    0071112760 N37570519W107535100               09068020050100D                                          302391604
+SUSAP KTEXK2IITEX0   010930RW09 N37572310W1075501270929                   6108-    0600   E0090                            302401605
+SUSAP KTEXK2PR09-X RW09 001X0000W09F0N3757222520W10755119380+273820350N3756593000W10753230800106750648000460F400500FAEF1092302412604
+SUSAP KTEXK2PR09-X RW09 002E      +27544+27544LPV       50619                                                              302422604
+SUSAP KTEXK2PR09-Y RW09 001Y0000W09A0N3757222530W10755119360+273820369N3756593030W10753230775106750648000462F4000008777591E302431511
+SUSAP KTEXK2PR09-Y RW09 002E      +27544+27544LP        82621                                                              302441511
+SUSAP KTEXK2PR09-Z RW09 001Z0000W09B0N3757222530W10755119360+273820359N3756593030W10753230775106750648000462F4000008C164186302451511
+SUSAP KTEXK2PR09-Z RW09 002E      +27544+27544LP        82637                                                              302461511

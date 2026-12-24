@@ -1,29 +1,29 @@
-SUSAP KASEK2CALLIX K20    W     N39202249W106530347                       E0084     NAR           ALLIX                    241432605
-SUSAP KASEK2CBIGLP K20    W     N39181047W106391146                       E0083     NAR           BIGLP                    241442605
-SUSAP KASEK2CBOYET K20    W     N39171675W106532482                       E0084     NAR           BOYET                    241452605
-SUSAP KASEK2CBURRD K20    W     N38570965W108073353                       E0089     NAR           BURRD                    241462605
-SUSAP KASEK2CDUUMB K20    W     N39061102W107361253                       E0087     NAR           DUUMB                    241472605
-SUSAP KASEK2CERRDA K20    W     N38320161W110051335                       E0097     NAR           ERRDA                    241482605
-SUSAP KASEK2CHEPEB K20    W     N39225214W106531903                       E0084     NAR           HEPEB                    241492605
-SUSAP KASEK2CLLAXX K20    W     N38163380W108374626                       E0091     NAR           LLAXX                    241502605
-SUSAP KASEK2CLOYYD K20    W     N39094125W107241319                       E0086     NAR           LOYYD                    241512605
-SUSAP KASEK2CMAFMU K20    W     N39152320W106523241                       E0084     NAR           MAFMU                    241522605
-SUSAP KASEK2CPEEDY K20    W     N38062936W109134299                       E0093     NAR           PEEDY                    241532605
-SUSAP KASEK2CPRTTY K20    W     N38481103W108380740                       E0091     NAR           PRTTY                    241542605
-SUSAP KASEK2CRUEDI K20    W     N39225075W106413254                       E0083     NAR           RUEDI                    241552605
-SUSAP KASEK2CSLAPE K20    W     N39084111W109273094                       E0095     NAR           SLAPE                    241562605
-SUSAP KASEK2CSLIPY K20    W     N37481409W109273808                       E0094     NAR           SLIPY                    241572504
-SUSAP KASEK2CSNMAS K20    W     N39091393W106524676                       E0084     NAR           SNMAS                    241582605
-SUSAP KASEK2CTREEI K20    W     N39124867W106372395                       E0083     NAR           TREEI                    241592605
-SUSAP KASEK2CTRRBO K20    W     N37381357W108371643                       E0090     NAR           TRRBO                    241602605
-SUSAP KASEK2FRNV-F ADBL   010DBL  K2D 0VE AR   HF                     16640080    + 13700     18000                 B PC   242692111
-SUSAP KASEK2FRNV-F R      010DBL  K2D 0V  I    IF                                 + 13700     18000                 B PC   242702111
-SUSAP KASEK2FRNV-F R      011HEPEBK2PC0E    010TF                                 + 12900                           B PC   242712111
-SUSAP KASEK2FRNV-F R      020ALLIXK2PC0E  F 010TF                                 + 12200                 MAFMU K2PCB PC   242722111
-SUSAP KASEK2FRNV-F R      030MAFMUK2PC0EY M 031TF                                   08772             -649          B PC   242732111
-SUSAP KASEK2FRNV-F R      040         0  M     CA                     1664        + 08238                           B PC   242742111
-SUSAP KASEK2FRNV-F R      050LINDZK2EA0E   R010DF                                                  190              B-PC   242752111
-SUSAP KASEK2FRNV-F R      060GLENOK2EA0EY   010TF                                 + 14000                           B PC   242762111
-SUSAP KASEK2FRNV-F R      070GLENOK2EA0EE  L   HM                     06720080    + 14000                           B PC   242772111
-SUSAP KASEK2GRW15    0080061510 N39135583W106522333         +2327107680000050100D                                          242782504
-SUSAP KASEK2GRW33    0080063310 N39125095W106515237         +2369907820100050100D                                          242792405
+SUSAP KASEK2CALLIX K20    W     N39202249W106530347                       E0084     NAR           ALLIX                    241072605
+SUSAP KASEK2CBIGLP K20    W     N39181047W106391146                       E0083     NAR           BIGLP                    241082605
+SUSAP KASEK2CBOYET K20    W     N39171675W106532482                       E0084     NAR           BOYET                    241092605
+SUSAP KASEK2CBURRD K20    W     N38570965W108073353                       E0089     NAR           BURRD                    241102605
+SUSAP KASEK2CDUUMB K20    W     N39061102W107361253                       E0087     NAR           DUUMB                    241112605
+SUSAP KASEK2CERRDA K20    W     N38320161W110051335                       E0097     NAR           ERRDA                    241122605
+SUSAP KASEK2CHEPEB K20    W     N39225214W106531903                       E0084     NAR           HEPEB                    241132605
+SUSAP KASEK2CLLAXX K20    W     N38163380W108374626                       E0091     NAR           LLAXX                    241142605
+SUSAP KASEK2CLOYYD K20    W     N39094125W107241319                       E0086     NAR           LOYYD                    241152605
+SUSAP KASEK2CMAFMU K20    W     N39152320W106523241                       E0084     NAR           MAFMU                    241162605
+SUSAP KASEK2CPEEDY K20    W     N38062936W109134299                       E0093     NAR           PEEDY                    241172605
+SUSAP KASEK2CPRTTY K20    W     N38481103W108380740                       E0091     NAR           PRTTY                    241182605
+SUSAP KASEK2CRUEDI K20    W     N39225075W106413254                       E0083     NAR           RUEDI                    241192605
+SUSAP KASEK2CSLAPE K20    W     N39084111W109273094                       E0095     NAR           SLAPE                    241202605
+SUSAP KASEK2CSLIPY K20    W     N37481409W109273808                       E0094     NAR           SLIPY                    241212504
+SUSAP KASEK2CSNMAS K20    W     N39091393W106524676                       E0084     NAR           SNMAS                    241222605
+SUSAP KASEK2CTREEI K20    W     N39124867W106372395                       E0083     NAR           TREEI                    241232605
+SUSAP KASEK2CTRRBO K20    W     N37381357W108371643                       E0090     NAR           TRRBO                    241242605
+SUSAP KASEK2FRNV-F ADBL   010DBL  K2D 0VE AR   HF                     16640080    + 13700     18000                 B PC   242332111
+SUSAP KASEK2FRNV-F R      010DBL  K2D 0V  I    IF                                 + 13700     18000                 B PC   242342111
+SUSAP KASEK2FRNV-F R      011HEPEBK2PC0E    010TF                                 + 12900                           B PC   242352111
+SUSAP KASEK2FRNV-F R      020ALLIXK2PC0E  F 010TF                                 + 12200                 MAFMU K2PCB PC   242362111
+SUSAP KASEK2FRNV-F R      030MAFMUK2PC0EY M 031TF                                   08772             -649          B PC   242372111
+SUSAP KASEK2FRNV-F R      040         0  M     CA                     1664        + 08238                           B PC   242382111
+SUSAP KASEK2FRNV-F R      050LINDZK2EA0E   R010DF                                                  190              B-PC   242392111
+SUSAP KASEK2FRNV-F R      060GLENOK2EA0EY   010TF                                 + 14000                           B PC   242402111
+SUSAP KASEK2FRNV-F R      070GLENOK2EA0EE  L   HM                     06720080    + 14000                           B PC   242412111
+SUSAP KASEK2GRW15    0080061510 N39135583W106522333         +2327107680000050100D                                          242422504
+SUSAP KASEK2GRW33    0080063310 N39125095W106515237         +2369907820100050100D                                          242432405

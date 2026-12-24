@@ -1,147 +1,147 @@
-SUSAP KEGEK2CAIGLE K20    R     N39402309W106422595                       E0084     NAR           AIGLE                    821002605
-SUSAP KEGEK2CALOHA K20    W     N39395524W106422844                       E0084     NAR           ALOHA                    821012605
-SUSAP KEGEK2CAPRES K20    W     N39435161W107050924                       E0086     NAR           APRES                    821022605
-SUSAP KEGEK2CAQULA K20    R     N39413497W106342161                       E0083     NAR           AQULA                    821032605
-SUSAP KEGEK2CAWACC K20    W     N39395906W106444030                       E0084     NAR           AWACC                    821042605
-SUSAP KEGEK2CBAAHN K20    W     N40013971W107202892                       E0087     NAR           BAAHN                    821052605
-SUSAP KEGEK2CBELGN K20    W     N40074685W106141187                       E0082     NAR           BELGN                    821062605
-SUSAP KEGEK2CBEVVR K20    W     N39372686W107065359                       E0086     NAR           BEVVR                    821072605
-SUSAP KEGEK2CBIGBL K20    W     N40040934W103394114                       E0068     NAR           BIGBL                    821082605
-SUSAP KEGEK2CBKPCK K20    W     N40225948W103171765                       E0067     NAR           BKPCK                    821092504
-SUSAP KEGEK2CCFKWG K20    A     N39352266W106544272                       E0085     NAR           CFKWG(CNF)               821102605
-SUSAP KEGEK2CCFKWQ K20    A     N39372828W107021162                       E0085     NAR           CFKWQ(CNF)               821112605
-SUSAP KEGEK2CCFMJT K20    A     N39375652W107020953                       E0085     NAR           CFMJT(CNF)               821122605
-SUSAP KEGEK2CCIPKU K20    R     N39385991W106514202                       E0084     NAR           CIPKU                    821132605
-SUSAP KEGEK2CCOBVU K20    W     N39383175W106551735                       E0085     NAR           COBVU                    821142605
-SUSAP KEGEK2CCOPER K20    W     N39344494W106591209                       E0085     NAR           COPER                    821152605
-SUSAP KEGEK2CCULCH K20    W     N40005238W106260381                       E0083     NAR           CULCH                    821162605
-SUSAP KEGEK2CCYKEL K20    W     N39343029W107022478                       E0085     NAR           CYKEL                    821172605
-SUSAP KEGEK2CDAGMY K20    W     N39404522W107055801                       E0086     NAR           DAGMY                    821182605
-SUSAP KEGEK2CDUCES K20    W     N40033680W106344796                       E0084     NAR           DUCES                    821192504
-SUSAP KEGEK2CELDRA K20    W     N40015817W104370315                       E0074     NAR           ELDRA                    821202504
-SUSAP KEGEK2CEYTAY K20    W     N39362769W106583483                       E0085     NAR           EYTAY                    821212605
-SUSAP KEGEK2CFAPUT K20    W     N39400559W106405224                       E0084     NAR           FAPUT                    821222605
-SUSAP KEGEK2CFITTR K20    W     N39563975W106355596                       E0084     NAR           FITTR                    821232504
-SUSAP KEGEK2CGGIRO K20    W     N40032956W106382838                       E0084     NAR           GGIRO                    821242605
-SUSAP KEGEK2CGORMN K20    W     N39471351W107113587                       E0086     NAR           GORMN                    821252605
-SUSAP KEGEK2CGORRE K20    W     N40070323W105374859                       E0079     NAR           GORRE                    821262605
-SUSAP KEGEK2CGRODY K20    W     N39452941W107062582                       E0086     NAR           GRODY                    821272605
-SUSAP KEGEK2CHADIE K20    W     N39494267W106370374                       E0084     NAR           HADIE                    821282504
-SUSAP KEGEK2CHARNA K20    W     N39383749W107063139                       E0086     NAR           HARNA                    821292605
-SUSAP KEGEK2CHIKNG K20    W     N39383340W103123764                       E0066     NAR           HIKNG                    821302504
-SUSAP KEGEK2CHNDES K20    W     N39345351W107034779                       E0085     NAR           HNDES                    821312605
-SUSAP KEGEK2CJAPEM K20    W     N39415286W106381981                       E0083     NAR           JAPEM                    821322605
-SUSAP KEGEK2CKIRLE K20    R     N39453955W107055298                       E0086     NAR           KIRLE                    821332605
-SUSAP KEGEK2CKOMBY K20    W     N39400220W106412378                       E0084     NAR           KOMBY                    821342605
-SUSAP KEGEK2CLAAND K20    W     N40050280W106485523                       E0085     NAR           LAAND                    821352605
-SUSAP KEGEK2CLPINE K20    W     N39401432W104275704                       E0072     NAR           LPINE                    821362605
-SUSAP KEGEK2CLVLND K20    W     N40082087W105123284                       E0077     NAR           LVLND                    821372605
-SUSAP KEGEK2CMASBC K20    W     N39394689W106434595                       E0084     NAR           MASBC                    821382605
-SUSAP KEGEK2CMELVL K20    R     N39485009W107075419                       E0086     NAR           MELVL                    821392605
-SUSAP KEGEK2CMUKPE K20    W     N39551766W106313422                       E0083     NAR           MUKPE                    821402605
-SUSAP KEGEK2CNEPRY K20    W     N39384293W106533513                       E0085     NAR           NEPRY                    821412605
-SUSAP KEGEK2COPNUZ K20    W     N39392572W106470188                       E0084     NAR           OPNUZ                    821422605
-SUSAP KEGEK2CPARIZ K20    W     N39530776W106413991                       E0084     NAR           PARIZ                    821432605
-SUSAP KEGEK2CPOWRS K20    W     N39414351W106383599                       E0083     NAR           POWRS                    821442605
-SUSAP KEGEK2CQNDRY K20    C     N39523259W106294563                       E0083     NAR           QNDRY                    821452605
-SUSAP KEGEK2CROSEZ K20    W     N39390863W106493937                       E0084     NAR           ROSEZ                    821462605
-SUSAP KEGEK2CRUBAY K20    W     N39544425W106134394                       E0082     NAR           RUBAY                    821472605
-SUSAP KEGEK2CSPRKT K20    W     N39574650W107315666                       E0088     NAR           SPRKT                    821482605
-SUSAP KEGEK2CVAAIL K20    W     N40052122W106110966                       E0082     NAR           VAAIL                    821492605
-SUSAP KEGEK2CWAMIB K20    W     N39373067W107043597                       E0085     NAR           WAMIB                    821502605
-SUSAP KEGEK2CWASHI K20    R     N39400816W106440730                       E0084     NAR           WASHI                    821512605
-SUSAP KEGEK2CWEHAL K20    C     N39411247W106365323                       E0083     NAR           WEHAL                    821522605
-SUSAP KEGEK2CWIZZR K20    W     N40050518W103064753                       E0065     NAR           WIZZR                    821532605
-SUSAP KEGEK2CZAMRU K20    W     N39541455W106510559                       E0085     NAR           ZAMRU                    821542605
-SUSAP KEGEK2CZEDPO K20    W     N39425764W107053626                       E0086     NAR           ZEDPO                    821552605
-SUSAP KEGEK2CZILOP K20    W     N39473100W106555549                       E0085     NAR           ZILOP                    821562605
-SUSAP KEGEK2CZODSY K20    W     N39371380W107035492                       E0085     NAR           ZODSY                    821572605
-SUSAP KEGEK2FH25-X ACULCH 010CULCHK2PC0E  A    IF                                 + 14000     18000210              A-FS   822302405
-SUSAP KEGEK2FH25-X ACULCH 020MUKPEK2PC0E    010TF                                 + 14000                           A FS   822312401
-SUSAP KEGEK2FH25-X ACULCH 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822322401
-SUSAP KEGEK2FH25-X ADUCES 010DUCESK2PC0E  A    IF                                 + 14000     18000210              A-FS   822332405
-SUSAP KEGEK2FH25-X ADUCES 020FITTRK2PC0E    010TF                                 + 14000                           A FS   822342401
-SUSAP KEGEK2FH25-X ADUCES 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822352401
-SUSAP KEGEK2FH25-X H      010HADIEK2PC0E  I    IF                                 + 12700     18000180              A-FS   822362401
-SUSAP KEGEK2FH25-X H      011JAPEMK2PC0E    031TF                                 + 10400                           A FS   822372401
-SUSAP KEGEK2FH25-X H      012FAPUTK2PC0E    031TF                                 + 10100                           A FS   822382401
-SUSAP KEGEK2FH25-X H      020ALOHAK2PC1E  F 152TF                                 + 10000                 RW25  K2PGA FS   822392401
-SUSAP KEGEK2FH25-X H      020ALOHAK2PC2W                                                A132                          FS   822402401
-SUSAP KEGEK2FH25-X H      030RW25 K2PG0G  M 132TF                                   06595             -350          A FS   822412401
-SUSAP KEGEK2FH25-X H      040COBVUK2PC0E M     TF                                                                   A FS   822422401
-SUSAP KEGEK2FH25-X H      050EYTAYK2PC0E   L132RF       0031802529    19090034                            CFKWG K2PCA FS   822432401
-SUSAP KEGEK2FH25-X H      060CYKELK2PC0E   R132RF       0029701909    26430038                            CFKWQ K2PCA FS   822442401
-SUSAP KEGEK2FH25-X H      070HARNAK2PC0E   R132RF       0034402643    00240059                     185    CFMJT K2PCA-FS   822452401
-SUSAP KEGEK2FH25-X H      080DAGMYK2PC0E    041TF                                                                   A FS   822462401
-SUSAP KEGEK2FH25-X H      090APRESK2PC0E    010TF                                                                   A FS   822472401
-SUSAP KEGEK2FH25-X H      100JESIEK2EA0EY   010TF                                 + 15000                           A FS   822482401
-SUSAP KEGEK2FH25-X H      110JESIEK2EA0EE  L   HM                     08450100    + 15000                           A FS   822492401
-SUSAP KEGEK2FH25-Z ACULCH 010CULCHK2PC0E  A    IF                                 + 14000     18000210              A-FS   822502405
-SUSAP KEGEK2FH25-Z ACULCH 020MUKPEK2PC0E    010TF                                 + 14000                           A FS   822512401
-SUSAP KEGEK2FH25-Z ACULCH 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822522401
-SUSAP KEGEK2FH25-Z ADUCES 010DUCESK2PC0E  A    IF                                 + 14000     18000210              A-FS   822532405
-SUSAP KEGEK2FH25-Z ADUCES 020FITTRK2PC0E    010TF                                 + 14000                           A FS   822542401
-SUSAP KEGEK2FH25-Z ADUCES 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822552401
-SUSAP KEGEK2FH25-Z H      010HADIEK2PC0E  I    IF                                 + 12700     18000180              A-FS   822562401
-SUSAP KEGEK2FH25-Z H      011JAPEMK2PC0E    031TF                                 + 10400                           A FS   822572401
-SUSAP KEGEK2FH25-Z H      012FAPUTK2PC0E    031TF                                 + 10100                           A FS   822582401
-SUSAP KEGEK2FH25-Z H      020ALOHAK2PC1E  F 152TF                                 + 10000                 RW25  K2PGA FS   822592401
-SUSAP KEGEK2FH25-Z H      020ALOHAK2PC2W                                                A112                          FS   822602401
-SUSAP KEGEK2FH25-Z H      030RW25 K2PG0G  M 112TF                                   06595             -350          A FS   822612401
-SUSAP KEGEK2FH25-Z H      040COBVUK2PC0E M  112TF                                                                   A FS   822622401
-SUSAP KEGEK2FH25-Z H      050EYTAYK2PC0E   L112RF       0031802529    19090034                            CFKWG K2PCA FS   822632401
-SUSAP KEGEK2FH25-Z H      060CYKELK2PC0E   R112RF       0029701909    26430038                            CFKWQ K2PCA FS   822642401
-SUSAP KEGEK2FH25-Z H      070HARNAK2PC0E   R112RF       0034402643    00240059                     185    CFMJT K2PCA-FS   822652401
-SUSAP KEGEK2FH25-Z H      080DAGMYK2PC0E    041TF                                                                   A FS   822662401
-SUSAP KEGEK2FH25-Z H      090APRESK2PC0E    010TF                                                                   A FS   822672401
-SUSAP KEGEK2FH25-Z H      100JESIEK2EA0EY   010TF                                 + 15000                           A FS   822682401
-SUSAP KEGEK2FH25-Z H      110JESIEK2EA0EE  L   HM                     08450100    + 15000                           A FS   822692401
-SUSAP KEGEK2FR25-Y ACULCH 010CULCHK2PC0E  A    IF                                 + 14000     18000210              A-JS   822702405
-SUSAP KEGEK2FR25-Y ACULCH 020MUKPEK2PC0E       TF                                 + 14000                           A JS   822712401
-SUSAP KEGEK2FR25-Y ACULCH 030HADIEK2PC0EE B    TF                                 + 13100          180              A-JS   822722401
-SUSAP KEGEK2FR25-Y ADUCES 010DUCESK2PC0E  A    IF                                 + 14000     18000210              A-JS   822732405
-SUSAP KEGEK2FR25-Y ADUCES 020FITTRK2PC0E       TF                                 + 14000                           A JS   822742401
-SUSAP KEGEK2FR25-Y ADUCES 030HADIEK2PC0EE B    TF                                 + 13100          180              A-JS   822752401
-SUSAP KEGEK2FR25-Y R      010HADIEK2PC0E  I    IF                                 + 13100     18000180              A-JS   822762401
-SUSAP KEGEK2FR25-Y R      011JAPEMK2PC0E       TF                                 + 11500                           A JS   822772401
-SUSAP KEGEK2FR25-Y R      020KOMBYK2PC1E  F    TF                                 + 10600                 RW25  K2PGA JS   822782401
-SUSAP KEGEK2FR25-Y R      020KOMBYK2PC2WALP        N          ALNAV                                                   JS   822792401
-SUSAP KEGEK2FR25-Y R      021MASBCK2PC0E S     TF                                 V 0986009860        -377          A JS   822802401
-SUSAP KEGEK2FR25-Y R      022OPNUZK2PC0E S     TF                                 V 0884008840        -377          A JS   822812401
-SUSAP KEGEK2FR25-Y R      023ROSEZK2PC0E S     TF                                 V 0802008020        -377          A JS   822822401
-SUSAP KEGEK2FR25-Y R      030RW25 K2PG0GY M    TF                                   06595             -377          A JS   822832401
-SUSAP KEGEK2FR25-Y R      040         0  M     CA                     2531        + 06947                           A JS   822842401
-SUSAP KEGEK2FR25-Y R      050WAMIBK2PC0E       DF                                                                   A JS   822852401
-SUSAP KEGEK2FR25-Y R      060ZEDPOK2PC0E       TF                                                  165              A-JS   822862401
-SUSAP KEGEK2FR25-Y R      070JESIEK2EA0EY      TF                                 + 15000                           A JS   822872401
-SUSAP KEGEK2FR25-Y R      080JESIEK2EA0EE  L   HM                     08450100    + 15000                           A JS   822882401
-SUSAP KEGEK2FRNV-D AFIDLE 010FIDLEK2EA0E  A    IF                                             18000210              B-PC   822891808
-SUSAP KEGEK2FRNV-D AFIDLE 020POWRSK2PC0EE B 010TF                     30310071    + 12100                           B PC   822901808
-SUSAP KEGEK2FRNV-D ARLG   010RLG  K2D 0V       IF                                             18000                 B PC   822911808
-SUSAP KEGEK2FRNV-D ARLG   020KIMBLK2EA0E  A 020TF                     20290138    + 14000                           B PC   822921808
-SUSAP KEGEK2FRNV-D ARLG   030POWRSK2PC0EE B 010TF                     18760070    + 12100                           B PC   822931808
-SUSAP KEGEK2FRNV-D R      010POWRSK2PC0E  I    IF                                 + 12100     18000                 B PC   822941808
-SUSAP KEGEK2FRNV-D R      020AWACCK2PC0E  F 010TF                     24070050    + 11100                 NEPRY K2PCB PC   822951808
-SUSAP KEGEK2FRNV-D R      030NEPRYK2PC0EY M 031TF                     25060070      06547              000          B PC   822962204
-SUSAP KEGEK2FRNV-D R      040         0  M     CA                     2506        + 06947                           B PC   822971808
-SUSAP KEGEK2FRNV-D R      050ZODSYK2PC0E    010DF                                 + 14600          185              B-PC   822981808
-SUSAP KEGEK2FRNV-D R      060GRODYK2PC0E    010TF                     33780085                     185              B-PC   822991808
-SUSAP KEGEK2FRNV-D R      070JESIEK2EA0EY   010TF                     02490192    + 14600                           B PC   823001808
-SUSAP KEGEK2FRNV-D R      080JESIEK2EA0EE  L   HM                     18380100    + 14600                           B PC   823011808
-SUSAP KEGEK2FX25   ARLG   010RLG  K2D 0V       IF                                             18000                 0 DS   823021308
-SUSAP KEGEK2FX25   ARLG   020QNDRYK2PC0E       TF                                 + 14000                           0 DS   823031902
-SUSAP KEGEK2FX25   ARLG   030VOAXAK2EA0E  A    TF                                 + 13800                           0 DS   823042007
-SUSAP KEGEK2FX25   ARLG   040AQULAK2PC0E       TF                                 + 12900                           0 DS   823051808
-SUSAP KEGEK2FX25   ARLG   050WEHALK2PC0EE B    CF IESJK2      0700015225000020PI  + 12200                           0 DS   823061808
-SUSAP KEGEK2FX25   X      010WEHALK2PC0E  I    IF IESJK2      07000152        PI  + 12200     18000                 0 DS   823071808
-SUSAP KEGEK2FX25   X      011AIGLEK2PC0E       CF IESJK2      0699010825000044PI  + 10400                           0 DS   823081808
-SUSAP KEGEK2FX25   X      020WASHIK2PC0E  F    CF IESJK2      0699009525000013PI  + 09800                 SXW   K2D 0 DS   823091808
-SUSAP KEGEK2FX25   X      030CIPKUK2PC0EY M    CF IESJK2      0699003525000060PI    07394             -380          0 DS   823101902
-SUSAP KEGEK2FX25   X      040SXW  K2D 0VYM     DF                                                                   0 DS   823111902
-SUSAP KEGEK2FX25   X      050JESIEK2EA0EY  R   TFY                                + 14600                           0 DS   823121808
-SUSAP KEGEK2FX25   X      060JESIEK2EA0EE  L   HM                     1807T015    + 14600                           0 DS   823131808
-SUSAP KEGEK2GRW07    0090000730 N39382770W106555432         +1955506461000050150D                                          823141808
-SUSAP KEGEK2GRW25    0090002530 N39383878W106541310         +1979606540100055150IIESJL                                     823152504
-SUSAP KEGEK2IIESJL   010975RW25 N39381970W1065608892500N39384148W1065425851242 09490434380E00905506529                     823161905
-SUSAP KEGEK2PR25-Y RW25 001Y0000W25B0N3938387845W10654130950+197960377N3938262770W10656072975106750312000550F400000B3071C46823172401
-SUSAP KEGEK2PR25-Y RW25 002E      +19933+19933LP        75965                                                              823182401
+SUSAP KEGEK2CAIGLE K20    R     N39402309W106422595                       E0084     NAR           AIGLE                    821152605
+SUSAP KEGEK2CALOHA K20    W     N39395524W106422844                       E0084     NAR           ALOHA                    821162605
+SUSAP KEGEK2CAPRES K20    W     N39435161W107050924                       E0086     NAR           APRES                    821172605
+SUSAP KEGEK2CAQULA K20    R     N39413497W106342161                       E0083     NAR           AQULA                    821182605
+SUSAP KEGEK2CAWACC K20    W     N39395906W106444030                       E0084     NAR           AWACC                    821192605
+SUSAP KEGEK2CBAAHN K20    W     N40013971W107202892                       E0087     NAR           BAAHN                    821202605
+SUSAP KEGEK2CBELGN K20    W     N40074685W106141187                       E0082     NAR           BELGN                    821212605
+SUSAP KEGEK2CBEVVR K20    W     N39372686W107065359                       E0086     NAR           BEVVR                    821222605
+SUSAP KEGEK2CBIGBL K20    W     N40040934W103394114                       E0068     NAR           BIGBL                    821232605
+SUSAP KEGEK2CBKPCK K20    W     N40225948W103171765                       E0067     NAR           BKPCK                    821242504
+SUSAP KEGEK2CCFKWG K20    A     N39352266W106544272                       E0085     NAR           CFKWG(CNF)               821252605
+SUSAP KEGEK2CCFKWQ K20    A     N39372828W107021162                       E0085     NAR           CFKWQ(CNF)               821262605
+SUSAP KEGEK2CCFMJT K20    A     N39375652W107020953                       E0085     NAR           CFMJT(CNF)               821272605
+SUSAP KEGEK2CCIPKU K20    R     N39385991W106514202                       E0084     NAR           CIPKU                    821282605
+SUSAP KEGEK2CCOBVU K20    W     N39383175W106551735                       E0085     NAR           COBVU                    821292605
+SUSAP KEGEK2CCOPER K20    W     N39344494W106591209                       E0085     NAR           COPER                    821302605
+SUSAP KEGEK2CCULCH K20    W     N40005238W106260381                       E0083     NAR           CULCH                    821312605
+SUSAP KEGEK2CCYKEL K20    W     N39343029W107022478                       E0085     NAR           CYKEL                    821322605
+SUSAP KEGEK2CDAGMY K20    W     N39404522W107055801                       E0086     NAR           DAGMY                    821332605
+SUSAP KEGEK2CDUCES K20    W     N40033680W106344796                       E0084     NAR           DUCES                    821342504
+SUSAP KEGEK2CELDRA K20    W     N40015817W104370315                       E0074     NAR           ELDRA                    821352504
+SUSAP KEGEK2CEYTAY K20    W     N39362769W106583483                       E0085     NAR           EYTAY                    821362605
+SUSAP KEGEK2CFAPUT K20    W     N39400559W106405224                       E0084     NAR           FAPUT                    821372605
+SUSAP KEGEK2CFITTR K20    W     N39563975W106355596                       E0084     NAR           FITTR                    821382504
+SUSAP KEGEK2CGGIRO K20    W     N40032956W106382838                       E0084     NAR           GGIRO                    821392605
+SUSAP KEGEK2CGORMN K20    W     N39471351W107113587                       E0086     NAR           GORMN                    821402605
+SUSAP KEGEK2CGORRE K20    W     N40070323W105374859                       E0079     NAR           GORRE                    821412605
+SUSAP KEGEK2CGRODY K20    W     N39452941W107062582                       E0086     NAR           GRODY                    821422605
+SUSAP KEGEK2CHADIE K20    W     N39494267W106370374                       E0084     NAR           HADIE                    821432504
+SUSAP KEGEK2CHARNA K20    W     N39383749W107063139                       E0086     NAR           HARNA                    821442605
+SUSAP KEGEK2CHIKNG K20    W     N39383340W103123764                       E0066     NAR           HIKNG                    821452504
+SUSAP KEGEK2CHNDES K20    W     N39345351W107034779                       E0085     NAR           HNDES                    821462605
+SUSAP KEGEK2CJAPEM K20    W     N39415286W106381981                       E0083     NAR           JAPEM                    821472605
+SUSAP KEGEK2CKIRLE K20    R     N39453955W107055298                       E0086     NAR           KIRLE                    821482605
+SUSAP KEGEK2CKOMBY K20    W     N39400220W106412378                       E0084     NAR           KOMBY                    821492605
+SUSAP KEGEK2CLAAND K20    W     N40050280W106485523                       E0085     NAR           LAAND                    821502605
+SUSAP KEGEK2CLPINE K20    W     N39401432W104275704                       E0072     NAR           LPINE                    821512605
+SUSAP KEGEK2CLVLND K20    W     N40082087W105123284                       E0077     NAR           LVLND                    821522605
+SUSAP KEGEK2CMASBC K20    W     N39394689W106434595                       E0084     NAR           MASBC                    821532605
+SUSAP KEGEK2CMELVL K20    R     N39485009W107075419                       E0086     NAR           MELVL                    821542605
+SUSAP KEGEK2CMUKPE K20    W     N39551766W106313422                       E0083     NAR           MUKPE                    821552605
+SUSAP KEGEK2CNEPRY K20    W     N39384293W106533513                       E0085     NAR           NEPRY                    821562605
+SUSAP KEGEK2COPNUZ K20    W     N39392572W106470188                       E0084     NAR           OPNUZ                    821572605
+SUSAP KEGEK2CPARIZ K20    W     N39530776W106413991                       E0084     NAR           PARIZ                    821582605
+SUSAP KEGEK2CPOWRS K20    W     N39414351W106383599                       E0083     NAR           POWRS                    821592605
+SUSAP KEGEK2CQNDRY K20    C     N39523259W106294563                       E0083     NAR           QNDRY                    821602605
+SUSAP KEGEK2CROSEZ K20    W     N39390863W106493937                       E0084     NAR           ROSEZ                    821612605
+SUSAP KEGEK2CRUBAY K20    W     N39544425W106134394                       E0082     NAR           RUBAY                    821622605
+SUSAP KEGEK2CSPRKT K20    W     N39574650W107315666                       E0088     NAR           SPRKT                    821632605
+SUSAP KEGEK2CVAAIL K20    W     N40052122W106110966                       E0082     NAR           VAAIL                    821642605
+SUSAP KEGEK2CWAMIB K20    W     N39373067W107043597                       E0085     NAR           WAMIB                    821652605
+SUSAP KEGEK2CWASHI K20    R     N39400816W106440730                       E0084     NAR           WASHI                    821662605
+SUSAP KEGEK2CWEHAL K20    C     N39411247W106365323                       E0083     NAR           WEHAL                    821672605
+SUSAP KEGEK2CWIZZR K20    W     N40050518W103064753                       E0065     NAR           WIZZR                    821682605
+SUSAP KEGEK2CZAMRU K20    W     N39541455W106510559                       E0085     NAR           ZAMRU                    821692605
+SUSAP KEGEK2CZEDPO K20    W     N39425764W107053626                       E0086     NAR           ZEDPO                    821702605
+SUSAP KEGEK2CZILOP K20    W     N39473100W106555549                       E0085     NAR           ZILOP                    821712605
+SUSAP KEGEK2CZODSY K20    W     N39371380W107035492                       E0085     NAR           ZODSY                    821722605
+SUSAP KEGEK2FH25-X ACULCH 010CULCHK2PC0E  A    IF                                 + 14000     18000210              A-FS   822452405
+SUSAP KEGEK2FH25-X ACULCH 020MUKPEK2PC0E    010TF                                 + 14000                           A FS   822462401
+SUSAP KEGEK2FH25-X ACULCH 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822472401
+SUSAP KEGEK2FH25-X ADUCES 010DUCESK2PC0E  A    IF                                 + 14000     18000210              A-FS   822482405
+SUSAP KEGEK2FH25-X ADUCES 020FITTRK2PC0E    010TF                                 + 14000                           A FS   822492401
+SUSAP KEGEK2FH25-X ADUCES 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822502401
+SUSAP KEGEK2FH25-X H      010HADIEK2PC0E  I    IF                                 + 12700     18000180              A-FS   822512401
+SUSAP KEGEK2FH25-X H      011JAPEMK2PC0E    031TF                                 + 10400                           A FS   822522401
+SUSAP KEGEK2FH25-X H      012FAPUTK2PC0E    031TF                                 + 10100                           A FS   822532401
+SUSAP KEGEK2FH25-X H      020ALOHAK2PC1E  F 152TF                                 + 10000                 RW25  K2PGA FS   822542401
+SUSAP KEGEK2FH25-X H      020ALOHAK2PC2W                                                A132                          FS   822552401
+SUSAP KEGEK2FH25-X H      030RW25 K2PG0G  M 132TF                                   06595             -350          A FS   822562401
+SUSAP KEGEK2FH25-X H      040COBVUK2PC0E M     TF                                                                   A FS   822572401
+SUSAP KEGEK2FH25-X H      050EYTAYK2PC0E   L132RF       0031802529    19090034                            CFKWG K2PCA FS   822582401
+SUSAP KEGEK2FH25-X H      060CYKELK2PC0E   R132RF       0029701909    26430038                            CFKWQ K2PCA FS   822592401
+SUSAP KEGEK2FH25-X H      070HARNAK2PC0E   R132RF       0034402643    00240059                     185    CFMJT K2PCA-FS   822602401
+SUSAP KEGEK2FH25-X H      080DAGMYK2PC0E    041TF                                                                   A FS   822612401
+SUSAP KEGEK2FH25-X H      090APRESK2PC0E    010TF                                                                   A FS   822622401
+SUSAP KEGEK2FH25-X H      100JESIEK2EA0EY   010TF                                 + 15000                           A FS   822632401
+SUSAP KEGEK2FH25-X H      110JESIEK2EA0EE  L   HM                     08450100    + 15000                           A FS   822642401
+SUSAP KEGEK2FH25-Z ACULCH 010CULCHK2PC0E  A    IF                                 + 14000     18000210              A-FS   822652405
+SUSAP KEGEK2FH25-Z ACULCH 020MUKPEK2PC0E    010TF                                 + 14000                           A FS   822662401
+SUSAP KEGEK2FH25-Z ACULCH 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822672401
+SUSAP KEGEK2FH25-Z ADUCES 010DUCESK2PC0E  A    IF                                 + 14000     18000210              A-FS   822682405
+SUSAP KEGEK2FH25-Z ADUCES 020FITTRK2PC0E    010TF                                 + 14000                           A FS   822692401
+SUSAP KEGEK2FH25-Z ADUCES 030HADIEK2PC0EE B 010TF                                 + 12700          180              A-FS   822702401
+SUSAP KEGEK2FH25-Z H      010HADIEK2PC0E  I    IF                                 + 12700     18000180              A-FS   822712401
+SUSAP KEGEK2FH25-Z H      011JAPEMK2PC0E    031TF                                 + 10400                           A FS   822722401
+SUSAP KEGEK2FH25-Z H      012FAPUTK2PC0E    031TF                                 + 10100                           A FS   822732401
+SUSAP KEGEK2FH25-Z H      020ALOHAK2PC1E  F 152TF                                 + 10000                 RW25  K2PGA FS   822742401
+SUSAP KEGEK2FH25-Z H      020ALOHAK2PC2W                                                A112                          FS   822752401
+SUSAP KEGEK2FH25-Z H      030RW25 K2PG0G  M 112TF                                   06595             -350          A FS   822762401
+SUSAP KEGEK2FH25-Z H      040COBVUK2PC0E M  112TF                                                                   A FS   822772401
+SUSAP KEGEK2FH25-Z H      050EYTAYK2PC0E   L112RF       0031802529    19090034                            CFKWG K2PCA FS   822782401
+SUSAP KEGEK2FH25-Z H      060CYKELK2PC0E   R112RF       0029701909    26430038                            CFKWQ K2PCA FS   822792401
+SUSAP KEGEK2FH25-Z H      070HARNAK2PC0E   R112RF       0034402643    00240059                     185    CFMJT K2PCA-FS   822802401
+SUSAP KEGEK2FH25-Z H      080DAGMYK2PC0E    041TF                                                                   A FS   822812401
+SUSAP KEGEK2FH25-Z H      090APRESK2PC0E    010TF                                                                   A FS   822822401
+SUSAP KEGEK2FH25-Z H      100JESIEK2EA0EY   010TF                                 + 15000                           A FS   822832401
+SUSAP KEGEK2FH25-Z H      110JESIEK2EA0EE  L   HM                     08450100    + 15000                           A FS   822842401
+SUSAP KEGEK2FR25-Y ACULCH 010CULCHK2PC0E  A    IF                                 + 14000     18000210              A-JS   822852405
+SUSAP KEGEK2FR25-Y ACULCH 020MUKPEK2PC0E       TF                                 + 14000                           A JS   822862401
+SUSAP KEGEK2FR25-Y ACULCH 030HADIEK2PC0EE B    TF                                 + 13100          180              A-JS   822872401
+SUSAP KEGEK2FR25-Y ADUCES 010DUCESK2PC0E  A    IF                                 + 14000     18000210              A-JS   822882405
+SUSAP KEGEK2FR25-Y ADUCES 020FITTRK2PC0E       TF                                 + 14000                           A JS   822892401
+SUSAP KEGEK2FR25-Y ADUCES 030HADIEK2PC0EE B    TF                                 + 13100          180              A-JS   822902401
+SUSAP KEGEK2FR25-Y R      010HADIEK2PC0E  I    IF                                 + 13100     18000180              A-JS   822912401
+SUSAP KEGEK2FR25-Y R      011JAPEMK2PC0E       TF                                 + 11500                           A JS   822922401
+SUSAP KEGEK2FR25-Y R      020KOMBYK2PC1E  F    TF                                 + 10600                 RW25  K2PGA JS   822932401
+SUSAP KEGEK2FR25-Y R      020KOMBYK2PC2WALP        N          ALNAV                                                   JS   822942401
+SUSAP KEGEK2FR25-Y R      021MASBCK2PC0E S     TF                                 V 0986009860        -377          A JS   822952401
+SUSAP KEGEK2FR25-Y R      022OPNUZK2PC0E S     TF                                 V 0884008840        -377          A JS   822962401
+SUSAP KEGEK2FR25-Y R      023ROSEZK2PC0E S     TF                                 V 0802008020        -377          A JS   822972401
+SUSAP KEGEK2FR25-Y R      030RW25 K2PG0GY M    TF                                   06595             -377          A JS   822982401
+SUSAP KEGEK2FR25-Y R      040         0  M     CA                     2531        + 06947                           A JS   822992401
+SUSAP KEGEK2FR25-Y R      050WAMIBK2PC0E       DF                                                                   A JS   823002401
+SUSAP KEGEK2FR25-Y R      060ZEDPOK2PC0E       TF                                                  165              A-JS   823012401
+SUSAP KEGEK2FR25-Y R      070JESIEK2EA0EY      TF                                 + 15000                           A JS   823022401
+SUSAP KEGEK2FR25-Y R      080JESIEK2EA0EE  L   HM                     08450100    + 15000                           A JS   823032401
+SUSAP KEGEK2FRNV-D AFIDLE 010FIDLEK2EA0E  A    IF                                             18000210              B-PC   823041808
+SUSAP KEGEK2FRNV-D AFIDLE 020POWRSK2PC0EE B 010TF                     30310071    + 12100                           B PC   823051808
+SUSAP KEGEK2FRNV-D ARLG   010RLG  K2D 0V       IF                                             18000                 B PC   823061808
+SUSAP KEGEK2FRNV-D ARLG   020KIMBLK2EA0E  A 020TF                     20290138    + 14000                           B PC   823071808
+SUSAP KEGEK2FRNV-D ARLG   030POWRSK2PC0EE B 010TF                     18760070    + 12100                           B PC   823081808
+SUSAP KEGEK2FRNV-D R      010POWRSK2PC0E  I    IF                                 + 12100     18000                 B PC   823091808
+SUSAP KEGEK2FRNV-D R      020AWACCK2PC0E  F 010TF                     24070050    + 11100                 NEPRY K2PCB PC   823101808
+SUSAP KEGEK2FRNV-D R      030NEPRYK2PC0EY M 031TF                     25060070      06547              000          B PC   823112204
+SUSAP KEGEK2FRNV-D R      040         0  M     CA                     2506        + 06947                           B PC   823121808
+SUSAP KEGEK2FRNV-D R      050ZODSYK2PC0E    010DF                                 + 14600          185              B-PC   823131808
+SUSAP KEGEK2FRNV-D R      060GRODYK2PC0E    010TF                     33780085                     185              B-PC   823141808
+SUSAP KEGEK2FRNV-D R      070JESIEK2EA0EY   010TF                     02490192    + 14600                           B PC   823151808
+SUSAP KEGEK2FRNV-D R      080JESIEK2EA0EE  L   HM                     18380100    + 14600                           B PC   823161808
+SUSAP KEGEK2FX25   ARLG   010RLG  K2D 0V       IF                                             18000                 0 DS   823171308
+SUSAP KEGEK2FX25   ARLG   020QNDRYK2PC0E       TF                                 + 14000                           0 DS   823181902
+SUSAP KEGEK2FX25   ARLG   030VOAXAK2EA0E  A    TF                                 + 13800                           0 DS   823192007
+SUSAP KEGEK2FX25   ARLG   040AQULAK2PC0E       TF                                 + 12900                           0 DS   823201808
+SUSAP KEGEK2FX25   ARLG   050WEHALK2PC0EE B    CF IESJK2      0700015225000020PI  + 12200                           0 DS   823211808
+SUSAP KEGEK2FX25   X      010WEHALK2PC0E  I    IF IESJK2      07000152        PI  + 12200     18000                 0 DS   823221808
+SUSAP KEGEK2FX25   X      011AIGLEK2PC0E       CF IESJK2      0699010825000044PI  + 10400                           0 DS   823231808
+SUSAP KEGEK2FX25   X      020WASHIK2PC0E  F    CF IESJK2      0699009525000013PI  + 09800                 SXW   K2D 0 DS   823241808
+SUSAP KEGEK2FX25   X      030CIPKUK2PC0EY M    CF IESJK2      0699003525000060PI    07394             -380          0 DS   823251902
+SUSAP KEGEK2FX25   X      040SXW  K2D 0VYM     DF                                                                   0 DS   823261902
+SUSAP KEGEK2FX25   X      050JESIEK2EA0EY  R   TFY                                + 14600                           0 DS   823271808
+SUSAP KEGEK2FX25   X      060JESIEK2EA0EE  L   HM                     1807T015    + 14600                           0 DS   823281808
+SUSAP KEGEK2GRW07    0090000730 N39382770W106555432         +1955506461000050150D                                          823291808
+SUSAP KEGEK2GRW25    0090002530 N39383878W106541310         +1979606540100055150IIESJL                                     823302504
+SUSAP KEGEK2IIESJL   010975RW25 N39381970W1065608892500N39384148W1065425851242 09490434380E00905506529                     823311905
+SUSAP KEGEK2PR25-Y RW25 001Y0000W25B0N3938387845W10654130950+197960377N3938262770W10656072975106750312000550F400000B3071C46823322401
+SUSAP KEGEK2PR25-Y RW25 002E      +19933+19933LP        75965                                                              823332401
